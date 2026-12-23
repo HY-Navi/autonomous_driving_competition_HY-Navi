@@ -1,0 +1,22 @@
+차량 Jetson 원격 접속 가이드.pdf
+본선 OT.pdf
+/src/checks/.sensor.lock
+/jetson/hanyang_finals/
+/data/
+/logs/
+/config/local.*
+.env
+.env.*
+*.pem
+*.key
+*.bag
+*.db3
+*.mcap
+*.mp4
+*.avi
+.venv/
+__pycache__/
+.pytest_cache/
+build/
+install/
+log/
