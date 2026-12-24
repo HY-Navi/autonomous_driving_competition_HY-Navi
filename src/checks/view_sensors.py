@@ -1,8 +1,6 @@
 """Display live camera and LiDAR side by side on the Jetson's VNC desktop."""
 
-import os
 import signal
-import subprocess
 import time
 
 import cv2
@@ -13,6 +11,8 @@ from hanyang_finals.lidar_view import LidarView, SIZE, WINDOW
 from rclpy.qos import qos_profile_sensor_data
 from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import Image
+
+from .runtime import sensor_launch
 
 
 class SensorView(LidarView):
@@ -68,23 +68,14 @@ def main():
         signal.signal(event, stop)
     rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     node = SensorView()
-    sensors = subprocess.Popen([
-        'ros2', 'launch', 'hanyang_finals', 'vehicle_test.launch.py',
-        'motor_check:=false', 'show_camera:=false', 'show_lidar:=false',
-    ], start_new_session=True)
     try:
-        while not stopping and not node.closed and rclpy.ok():
-            if sensors.poll() is not None:
-                raise SystemExit('센서 실행이 종료됐습니다. 위의 장치 로그를 확인하세요.')
-            rclpy.spin_once(node, timeout_sec=0.1)
+        with sensor_launch('hanyang_finals', 'vehicle_test.launch.py', 'motor_check:=false',
+                           'show_camera:=false', 'show_lidar:=false', timeout=8) as sensors:
+            while not stopping and not node.closed and rclpy.ok():
+                if sensors.poll() is not None:
+                    raise SystemExit('센서 실행이 종료됐습니다. 위의 장치 로그를 확인하세요.')
+                rclpy.spin_once(node, timeout_sec=0.1)
     finally:
-        if sensors.poll() is None:
-            sensors.send_signal(signal.SIGINT)
-            try:
-                sensors.wait(timeout=8)
-            except subprocess.TimeoutExpired:
-                os.killpg(sensors.pid, signal.SIGKILL)
-                sensors.wait()
         node.destroy_node()
         cv2.destroyAllWindows()
         rclpy.try_shutdown()

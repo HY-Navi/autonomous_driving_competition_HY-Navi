@@ -1,6 +1,5 @@
 """Jetson device, sensor and wheel checks. Run from the repository root."""
 import argparse
-import fcntl
 import os
 from pathlib import Path
 import signal
@@ -8,6 +7,7 @@ import subprocess
 import sys
 
 from .ros_env import ros_environment
+from .runtime import device_lock, motor_lock, sensor_launch
 from .vnc_display import setup_vnc_display
 
 
@@ -50,25 +50,15 @@ def check_devices():
 
 
 def check_sensor(mode, env):
-    launch = subprocess.Popen(
-        ['ros2', 'launch', str(HERE / 'single_sensor.launch.py'), SENSORS[mode]],
-        env=env, start_new_session=True)
-    try:
-        result = subprocess.run([sys.executable, '-m', 'src.checks.check_sensor', mode],
-                                env=env, timeout=25)
+    with sensor_launch(str(HERE / 'single_sensor.launch.py'), SENSORS[mode], env=env) as launch:
+        try:
+            result = subprocess.run([sys.executable, '-m', 'src.checks.check_sensor', mode],
+                                    env=env, timeout=25)
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError('센서 점검 제한 시간 25초를 넘겼습니다.') from error
         if launch.poll() is not None:
             raise RuntimeError('센서 실행이 종료됐습니다. 위의 장치 로그를 확인하세요.')
         return result.returncode
-    except subprocess.TimeoutExpired as error:
-        raise RuntimeError('센서 점검 제한 시간 25초를 넘겼습니다.') from error
-    finally:
-        if launch.poll() is None:
-            launch.send_signal(signal.SIGINT)
-            try:
-                launch.wait(timeout=4)
-            except subprocess.TimeoutExpired:
-                os.killpg(launch.pid, signal.SIGKILL)
-                launch.wait()
 
 
 def main(argv=None):
@@ -90,8 +80,10 @@ def main(argv=None):
         setup_vnc_display()
     env = ros_environment(overlays=OVERLAYS)
     if args.mode == 'neutral':
-        return os.execvpe('ros2', ['ros2', 'run', 'hanyang_finals', 'motor_check',
-                                  '--port', '/dev/arduino'], env)
+        with motor_lock() as lock:
+            os.set_inheritable(lock.fileno(), True)
+            return os.execvpe('ros2', ['ros2', 'run', 'hanyang_finals', 'motor_check',
+                                      '--port', '/dev/arduino'], env)
     if args.mode == 'wheel':
         return os.execve(sys.executable, [sys.executable, '-m', 'src.checks.check_wheel',
                                          args.direction, '--confirmed'], env)
@@ -102,11 +94,7 @@ def main(argv=None):
         env['ROS_AUTOMATIC_DISCOVERY_RANGE'] = 'LOCALHOST'
     else:
         env['ROS_LOCALHOST_ONLY'] = '1'
-    with (HERE / '.sensor.lock').open('a') as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as error:
-            raise RuntimeError('센서 점검이 이미 실행 중입니다. 기존 점검을 먼저 종료하세요.') from error
+    with device_lock(HERE / '.sensor.lock', '센서 점검') as lock:
         if args.mode == 'view':
             # The viewer replaces this process and holds the lock until exit.
             os.set_inheritable(lock.fileno(), True)

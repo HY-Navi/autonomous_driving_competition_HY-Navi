@@ -2,7 +2,7 @@
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-from ..static import geometry, pose
+from ..static import geometry, material_colors, pose
 
 
 URDF = Path(__file__).resolve().with_name('orda_car.urdf')
@@ -69,8 +69,7 @@ def add_vehicle(root, x, y, yaw):
     robot = ET.parse(URDF)
     asset = root.find('asset')
     links = {link.get('name'): link for link in robot.findall('link')}
-    colors = {m.get('name'): m.find('color').get('rgba') for m in robot.findall('.//material')
-              if m.find('color') is not None}
+    colors = material_colors(robot)
     bodies = {'base_link': ET.SubElement(root.find('worldbody'), 'body', name='base_link',
                                          pos=f'{x} {y} 0.042', euler=f'0 0 {yaw}')}
     ET.SubElement(bodies['base_link'], 'freejoint', name='base')

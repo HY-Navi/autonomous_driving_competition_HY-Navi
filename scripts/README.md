@@ -4,6 +4,9 @@
 
 | 작업 | 명령 |
 |---|---|
+| [실차 WASD](../src/control/README.md) · 현장 점검 후 PC에서 실행 | `python -m src.control.wasd --drive` |
+| [핫스팟](../config/jetson-vnc/README.md)에서 Jetson IP 찾기 | `python -m scripts.jetson find` |
+| Jetson SSH와 VNC 터널 열기 | `python -m scripts.jetson ssh` |
 | PC에서 WASD 모의 주행 | `python -m sim.wasd` |
 | 로컬에서 차량과 맵을 함께 확인 | `python -m sim.scene --gui` |
 | 노이즈와 지연이 있는 샘플 생성 | `python -m sim.sensor_demo` |

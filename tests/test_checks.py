@@ -12,7 +12,10 @@ import unittest
 from unittest.mock import Mock, patch
 
 from src.checks import check_vehicle as checks
+from src.checks import check_wheel
+from src.checks.runtime import motor_lock
 from src.checks.vnc_display import setup_vnc_display
+from src.vehicle import wasd_receiver
 
 
 class ChecksTest(unittest.TestCase):
@@ -20,6 +23,7 @@ class ChecksTest(unittest.TestCase):
         stack = contextlib.ExitStack()
         self.addCleanup(stack.close)
         root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        stack.enter_context(patch.object(Path, 'home', return_value=root))
         stack.enter_context(patch.object(checks, 'HERE', root))
         stack.enter_context(patch.object(checks, 'ros_environment',
                                         side_effect=lambda **kw: {'ROS_DISTRO': 'humble'}))
@@ -90,6 +94,9 @@ class ChecksTest(unittest.TestCase):
             with patch.object(sys.stdin, 'isatty', return_value=tty), \
                     contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 checks.main(['wheel', 'left', *flags])
+            with patch.object(sys.stdin, 'isatty', return_value=tty), \
+                    contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                check_wheel.main(['left', *flags])
         self.execute.assert_not_called()
         with patch.object(sys.stdin, 'isatty', return_value=True):
             checks.main(['wheel', 'left', '--confirmed'])
@@ -98,6 +105,20 @@ class ChecksTest(unittest.TestCase):
         checks.main(['neutral'])
         self.assertEqual(self.cli.call_args.args[1],
                          ['ros2', 'run', 'hanyang_finals', 'motor_check', '--port', '/dev/arduino'])
+
+    def test_wasd_and_motor_checks_share_exclusive_lock(self):
+        with motor_lock(), patch.object(sys.stdin, 'isatty', return_value=True), \
+                patch('signal.signal'), patch.object(check_wheel, 'check_wheel') as wheel, \
+                patch.object(wasd_receiver, 'motor_bridge') as bridge:
+            with self.assertRaisesRegex(RuntimeError, '이미 실행'):
+                checks.main(['neutral'])
+            with self.assertRaisesRegex(RuntimeError, '이미 실행'):
+                check_wheel.main(['forward', '--confirmed'])
+            with self.assertRaisesRegex(RuntimeError, '실행 중'):
+                wasd_receiver.run()
+        self.cli.assert_not_called()
+        wheel.assert_not_called()
+        bridge.assert_not_called()
 
 
 if __name__ == '__main__':

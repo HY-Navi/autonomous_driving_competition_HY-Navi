@@ -1,6 +1,6 @@
 # HY-Navi | 자율주행 경진대회 본선
 
-현재는 **카메라·라이다 진단과 MuJoCo 차량·트랙 시뮬레이션**을 진행한다. 카메라 단독 주행은 보류했다.
+PC에서 [실차를 WASD로 조작](src/control/README.md)하거나 [MuJoCo 트랙에서 연습](sim/README.md#wasd-주행-연습)할 수 있다. [센서 진단](docs/sensors.md)은 카메라와 라이다를 기록하고 분석한다. 카메라 단독 자율주행은 보류했다.
 
 ## 차량 없이 시작하기
 
@@ -17,9 +17,12 @@ python -m unittest discover -s tests -v
 
 `sim.sensor_demo`는 모의 데이터에 노이즈와 지연을 넣어 `data/demo-*/`에 CSV·진단 사진과 시간별 그래프를 담은 `report.html`을 남긴다. 위 명령은 실차와 통신하지 않는다.
 
+## 작업별 안내
+
 | 하고 싶은 일 | 안내 |
 |---|---|
 | PC에서 WASD로 모의 주행 | [키보드 연습](sim/README.md#wasd-주행-연습) · `python -m sim.wasd` |
+| PC 키보드로 실차 조작 | [실차 WASD 준비와 실행](src/control/README.md) · [Jetson 수신기와 모터 명령](src/vehicle/README.md) |
 | 핫스팟으로 SSH와 VNC 연결 | [새 환경과 재접속 절차](https://app.notion.com/p/440243d742fa8037820bea96e8a79f36) · [Jetson 설정](config/jetson-vnc/README.md) |
 | 실제 센서 토픽 또는 rosbag 분석 | [센서 진단기](src/debug/sensors.py) · [카메라·라이다 디버깅](docs/sensors.md) · [실행 명령](scripts/README.md) |
 | URDF를 불러와 관측값 생성 | [시뮬레이션](sim/README.md) · [차량](sim/vehicle/README.md) · [트랙](sim/track/README.md) |
@@ -34,6 +37,6 @@ python -m unittest discover -s tests -v
 
 **작업 원칙** · 한 번에 한 가지를 바꾸고 변경 전후 결과를 함께 올린다. 원본 영상과 로그는 로컬 data/에 두고 공유 가능한 요약만 올린다. 계정·비밀번호, 배포 자료와 제공 코드는 공개 가능 여부를 확인하기 전까지 올리지 않는다.
 
-실차의 대회 제공 패키지는 Jetson의 `~/hanyang_finals`에 있다. 로컬 `jetson/hanyang_finals`에는 Jetson에서 가져온 소스 사본을 보관한다. 팀 장치 점검 도구는 로컬 `src/checks`와 Jetson의 `~/hy-navi-tools/src/checks`에 둔다.
+실차는 Jetson의 `~/hanyang_finals`에 설치된 대회 패키지를 사용한다. PC의 `jetson/hanyang_finals`는 선택 사항인 로컬 사본으로 Git에서 제외한다. 개인 설정은 `config/local.yaml`에 보관한다. 실차 WASD는 실행할 때마다 수신기를 SSH로 전달한다. 별도 장치 점검 도구가 필요하면 [Jetson 복사 절차](src/checks/README.md)를 따른다.
 
 [Baidu Apollo](https://github.com/ApolloAuto/apollo)의 문서·기능·실행 도구 분리와 [NVIDIA ROS 2 Benchmark](https://github.com/NVIDIA-ISAAC-ROS/ros2_benchmark)의 결과 디렉터리를 참고했다.

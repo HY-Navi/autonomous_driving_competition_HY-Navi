@@ -5,20 +5,28 @@ import signal
 import sys
 import time
 
-from hanyang_finals.motor import (
-    ARDUINO_PORT, MOTOR_PERIOD_S, NEUTRAL, open_arduino, wait_for_arduino,
-    write_motor_command,
-)
+from .runtime import motor_lock
 
 
-def main():
-    parser = argparse.ArgumentParser(description='고정된 차량에서 바퀴 동작을 한 번 확인합니다.')
+def main(argv=None):
+    parser = argparse.ArgumentParser(description='고정된 차량에서 바퀴 동작을 한 번 확인합니다.',
+                                     allow_abbrev=False)
     parser.add_argument('direction', choices=('left', 'right', 'forward'))
     parser.add_argument('--confirmed', action='store_true',
                         help='차체 고정, 구동륜 분리, 즉시 구동 차단 수단 확인')
-    options = parser.parse_args()
+    options = parser.parse_args(argv)
     if not options.confirmed or not sys.stdin.isatty():
         parser.error('차체 고정 및 구동 차단 수단을 확인한 뒤 대화형 SSH에서 --confirmed를 붙여 실행하세요.')
+
+    with motor_lock():
+        return check_wheel(options.direction)
+
+
+def check_wheel(direction):
+    from hanyang_finals.motor import (
+        ARDUINO_PORT, MOTOR_PERIOD_S, NEUTRAL, open_arduino, wait_for_arduino,
+        write_motor_command,
+    )
 
     stopping = False
 
@@ -36,8 +44,7 @@ def main():
             arduino.read(1024)
             time.sleep(max(0.0, min(MOTOR_PERIOD_S, deadline - time.monotonic())))
 
-    direction = {'left': (80, 90), 'right': (100, 90), 'forward': (90, 98)}
-    command = direction[options.direction]
+    command = {'left': (80, 90), 'right': (100, 90), 'forward': (90, 98)}[direction]
     duration = 2.0
     try:
         with open_arduino(ARDUINO_PORT) as arduino:
@@ -57,4 +64,7 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (OSError, RuntimeError) as error:
+        sys.exit(str(error))

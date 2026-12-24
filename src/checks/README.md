@@ -48,6 +48,8 @@ python -m src.checks.check_vehicle view
 
 ## 바퀴
 
+중립·바퀴 점검과 [실차 WASD](../control/README.md)는 같은 잠금을 사용한다. 이전 버전에서 갱신할 때는 `runtime.py`를 포함한 `src/checks/*.py` 전체를 복사한다.
+
 정지 상태에서 `python -m src.checks.check_vehicle neutral`로 Arduino 연결을 확인한다. 응답 여부만으로 실제 바퀴 작동 여부를 판단할 수 없다.
 
 다른 차량 제어 프로그램을 종료한다. 승인된 방법으로 차량을 고정하고 구동륜을 띄운 상태에서 현장의 구동 차단 수단을 준비한다. **다음 명령은 실제로 바퀴를 움직인다.** 대화형 터미널에서 한 번에 한 방향만 실행하고 방향과 정지를 눈으로 확인한다.

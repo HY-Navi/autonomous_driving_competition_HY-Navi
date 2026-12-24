@@ -2,6 +2,12 @@
 from xml.etree import ElementTree as ET
 
 
+def material_colors(robot):
+    """Resolve named URDF materials shared by map and vehicle visuals."""
+    return {m.get('name'): m.find('color').get('rgba') for m in robot.findall('.//material')
+            if m.find('color') is not None}
+
+
 def pose(element):
     origin = element.find('origin')
     if origin is None:
@@ -36,8 +42,7 @@ def add_static(root, path):
     robot = ET.parse(path)
     asset = root.find('asset')
     bodies = {}
-    colors = {m.get('name'): m.find('color').get('rgba') for m in robot.findall('.//material')
-              if m.find('color') is not None}
+    colors = material_colors(robot)
     joints = {j.find('child').get('link'): j for j in robot.findall('joint')}
     for link in robot.findall('link'):
         name = link.get('name')

@@ -9,6 +9,7 @@ import mujoco as mj
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
+from src.control.keyboard import KeyBindings
 from .manual import PracticeCar, PracticeKeys
 
 
@@ -191,68 +192,30 @@ def main():
     display = Display(practice)
     image = ImageTk.PhotoImage(Image.new('RGB', size))
     tk.Label(root, image=image, borderwidth=0).pack()
-    pending = {}
-    focused = True
     next_step = monotonic()
     last_frame = None
 
-    def press(event):
-        key = event.keysym.lower()
-        if not focused:
-            return 'break'
-        if key in pending:
-            root.after_cancel(pending.pop(key))  # X11 auto-repeat sends release + press.
-            return 'break'
-        if key == 'escape':
-            root.quit()
-        elif key == 'tab':
-            practice.view = (practice.view + 1) % len(VIEWS)
-        elif key == 'r':
-            practice.reset()
-        else:
-            practice.keys.press(key)
-        return 'break'
+    def switch_view():
+        practice.view = (practice.view + 1) % len(VIEWS)
 
-    def release(event):
-        key = event.keysym.lower()
-
-        def finish():
-            pending.pop(key, None)
-            practice.keys.release(key)
-
-        pending[key] = root.after_idle(finish)
-        return 'break'
-
-    def focus(event):
-        nonlocal focused
-        focused = event.type == tk.EventType.FocusIn
-        if not focused:
-            for action in pending.values():
-                root.after_cancel(action)
-            pending.clear()
-            practice.keys.clear()
+    bindings = KeyBindings(root, practice.keys, shortcuts={'tab': switch_view, 'r': practice.reset})
 
     def tick():
         nonlocal next_step, last_frame
         practice.step()
         # Skip GPU readback while parked, but continue stepping until the car stops.
-        state = (focused, practice.view, frozenset(practice.keys.held), practice.keys.command(),
+        state = (bindings.focused, practice.view, frozenset(practice.keys.held), practice.keys.command(),
                  practice.at_edge, round(practice.distance, 3),
                  round(hypot(*practice.car.data.qvel[:2]), 3),
                  round(float(practice.car.data.joint('front_left_steering_joint').qpos[0]), 3))
         if state != last_frame:
-            frame = display.frame(focused)
+            frame = display.frame(bindings.focused)
             image.paste(frame if size == frame.size else frame.resize(size))
             last_frame = state
         now = monotonic()
         next_step = max(next_step + PERIOD, now)
         root.after(max(1, round((next_step - now) * 1000)), tick)
 
-    root.bind('<KeyPress>', press)
-    root.bind('<KeyRelease>', release)
-    root.bind('<FocusOut>', focus)
-    root.bind('<FocusIn>', focus)
-    root.protocol('WM_DELETE_WINDOW', root.quit)
     try:
         tick()
         root.mainloop()
