@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!-- OT p.38. Fixed base, metres, origin at mat centre. Paint is visual only. -->
+<robot name="hy_navi_track">
+  <link name="track">
+    <inertial>
+      <mass value="0"/>
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/>
+    </inertial>
+    <collision name="flat_floor">
+      <origin xyz="0 0 -0.01"/>
+      <geometry><box size="8.60 5.92 0.02"/></geometry>
+    </collision>
+    <visual name="mat">
+      <origin xyz="0 0 -0.01"/>
+      <geometry><box size="8.60 5.92 0.02"/></geometry>
+      <material name="charcoal"><color rgba="0.137255 0.121569 0.12549 1"/></material>
+    </visual>
+    <visual name="white_lines_and_checker">
+      <origin xyz="0 0 0.0005"/>
+      <geometry><mesh filename="white.obj"/></geometry>
+      <material name="white"><color rgba="1 1 1 1"/></material>
+    </visual>
+    <visual name="yellow_dashes">
+      <origin xyz="0 0 0.0005"/>
+      <geometry><mesh filename="yellow.obj"/></geometry>
+      <material name="yellow"><color rgba="0.9843 0.7804 0.0275 1"/></material>
+    </visual>
+    <visual name="infield_print">
+      <origin xyz="0 0.17 0.0005"/>
+      <geometry><mesh filename="infield.obj"/></geometry>
+    </visual>
+  </link>
+</robot>

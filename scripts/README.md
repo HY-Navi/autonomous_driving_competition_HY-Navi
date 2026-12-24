@@ -4,4 +4,6 @@
 
 장치 작동 확인은 [checks](../src/checks/README.md), 원인 분석은 [debug](../src/debug/README.md)에서 시작한다.
 
+PC에서 [WASD 연습](../sim/README.md#wasd-주행-연습)은 `conda activate mujoco` 후 `python -m sim.wasd`로 실행한다. [핫스팟 연결](../config/jetson-vnc/README.md)은 같은 환경에서 `python -m scripts.jetson ssh`로 시작한다.
+
 [첫 화면](../README.md)

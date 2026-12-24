@@ -6,6 +6,13 @@
 2. 기록 담당자는 [시험 기록 양식](results/README.md)을 복사해 성공과 실패를 모두 남긴다.
 3. 다음 기능을 고를 때는 [대회 분석과 일정](docs/02-roadmap.md)을 확인한다.
 
+## 수동조작과 원격 접속
+
+| 작업 | 방법 |
+|---|---|
+| PC에서 WASD로 모의 주행 | [키보드 연습](sim/README.md#wasd-주행-연습) · `python -m sim.wasd` |
+| 핫스팟으로 SSH와 VNC 연결 | [새 환경과 재접속 절차](https://app.notion.com/p/440243d742fa8037820bea96e8a79f36) · [Jetson 설정](config/jetson-vnc/README.md) |
+
 ## Jetson에서 점검하기
 
 차량에 ROS 2 Humble과 대회 제공 패키지 `~/ros2_ws`, `~/hanyang_finals`가 빌드되어 있어야 한다. PC에서 차량용 랜선을 연결하고 TigerVNC로 접속한 뒤, 이미 도구가 설치된 차량에서는 다음 한 줄로 센서 화면을 연다.

@@ -1,0 +1,164 @@
+<?xml version="1.0"?>
+<!-- Optional OT mission fixtures. Fixed world placement in metres. Local +X faces the driver. -->
+<robot name="hy_navi_mission">
+  <material name="stand"><color rgba="0.72 0.81 0.85 0.60"/></material>
+  <material name="ring"><color rgba="0.93 0.055 0.07 1"/></material>
+  <material name="paper"><color rgba="1 1 0.98 1"/></material>
+  <material name="ink"><color rgba="0.025 0.029 0.034 1"/></material>
+  <material name="housing"><color rgba="0.13 0.14 0.15 1"/></material>
+  <link name="mission_origin">
+    <inertial><mass value="0"/><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/></inertial>
+  </link>
+
+  <joint name="place_40" type="fixed">
+    <parent link="mission_origin"/><child link="sign_40"/>
+    <origin xyz="3.77 0.17 0.24" rpy="0 0 -1.570796327"/>
+  </joint>
+  <link name="sign_40">
+    <inertial><mass value="0"/><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/></inertial>
+    <visual>
+      <origin xyz="0 0 -0.237"/><geometry><box size="0.10 0.09 0.006"/></geometry>
+      <material name="stand"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 -0.150"/><geometry><box size="0.006 0.034 0.168"/></geometry>
+      <material name="stand"/>
+    </visual>
+    <visual>
+      <origin rpy="0 1.570796327 0"/><geometry><cylinder radius="0.070" length="0.006"/></geometry>
+      <material name="stand"/>
+    </visual>
+    <visual>
+      <origin xyz="0.005 0 0"/><geometry><mesh filename="disc.obj" scale="0.067 0.067 0.067"/></geometry>
+      <material name="ring"/>
+    </visual>
+    <visual>
+      <origin xyz="0.0055 0 0"/><geometry><mesh filename="disc.obj" scale="0.052 0.052 0.052"/></geometry>
+      <material name="paper"/>
+    </visual>
+    <visual>
+      <origin xyz="0.006 0 0"/><geometry><mesh filename="40.obj"/></geometry>
+      <material name="ink"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.237"/><geometry><box size="0.10 0.09 0.006"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 -0.150"/><geometry><box size="0.006 0.034 0.168"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.0015 0 0" rpy="0 1.570796327 0"/><geometry><cylinder radius="0.070" length="0.009"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="place_80" type="fixed">
+    <parent link="mission_origin"/><child link="sign_80"/>
+    <origin xyz="-0.341 2.44 0.24" rpy="0 0 0"/>
+  </joint>
+  <link name="sign_80">
+    <inertial><mass value="0"/><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/></inertial>
+    <visual>
+      <origin xyz="0 0 -0.237"/><geometry><box size="0.10 0.09 0.006"/></geometry>
+      <material name="stand"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 -0.150"/><geometry><box size="0.006 0.034 0.168"/></geometry>
+      <material name="stand"/>
+    </visual>
+    <visual>
+      <origin rpy="0 1.570796327 0"/><geometry><cylinder radius="0.070" length="0.006"/></geometry>
+      <material name="stand"/>
+    </visual>
+    <visual>
+      <origin xyz="0.005 0 0"/><geometry><mesh filename="disc.obj" scale="0.067 0.067 0.067"/></geometry>
+      <material name="ring"/>
+    </visual>
+    <visual>
+      <origin xyz="0.0055 0 0"/><geometry><mesh filename="disc.obj" scale="0.052 0.052 0.052"/></geometry>
+      <material name="paper"/>
+    </visual>
+    <visual>
+      <origin xyz="0.006 0 0"/><geometry><mesh filename="80.obj"/></geometry>
+      <material name="ink"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.237"/><geometry><box size="0.10 0.09 0.006"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 -0.150"/><geometry><box size="0.006 0.034 0.168"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.0015 0 0" rpy="0 1.570796327 0"/><geometry><cylinder radius="0.070" length="0.009"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="place_signal" type="fixed">
+    <parent link="mission_origin"/><child link="traffic_light"/>
+    <origin xyz="-1.10 2.44 0.24"/>
+  </joint>
+  <link name="traffic_light">
+    <inertial><mass value="0"/><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/></inertial>
+    <visual>
+      <origin xyz="0 0 -0.235"/><geometry><box size="0.10 0.11 0.010"/></geometry>
+      <material name="housing"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 -0.169"/><geometry><cylinder radius="0.012" length="0.122"/></geometry>
+      <material name="housing"/>
+    </visual>
+    <visual>
+      <geometry><box size="0.04 0.086 0.216"/></geometry>
+      <material name="housing"/>
+    </visual>
+    <visual>
+      <origin xyz="0.023 0 0.068" rpy="0 1.570796327 0"/>
+      <geometry><cylinder radius="0.033" length="0.006"/></geometry><material name="ink"/>
+    </visual>
+    <visual>
+      <origin xyz="0.023 0 0" rpy="0 1.570796327 0"/>
+      <geometry><cylinder radius="0.033" length="0.006"/></geometry><material name="ink"/>
+    </visual>
+    <visual>
+      <origin xyz="0.023 0 -0.068" rpy="0 1.570796327 0"/>
+      <geometry><cylinder radius="0.033" length="0.006"/></geometry><material name="ink"/>
+    </visual>
+    <visual>
+      <origin xyz="0.027 0 0" rpy="0 1.570796327 0"/>
+      <geometry><cylinder radius="0.026" length="0.002"/></geometry>
+      <material name="unlit_amber"><color rgba="0.17 0.10 0.012 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.235"/><geometry><box size="0.10 0.11 0.010"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 -0.169"/><geometry><cylinder radius="0.012" length="0.122"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.004 0 0"/><geometry><box size="0.048 0.086 0.216"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="red_lens" type="fixed">
+    <parent link="traffic_light"/><child link="signal_red"/>
+    <origin xyz="0.027 0 0.068"/>
+  </joint>
+  <link name="signal_red">
+    <inertial><mass value="0"/><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/></inertial>
+    <visual>
+      <origin rpy="0 1.570796327 0"/><geometry><cylinder radius="0.026" length="0.002"/></geometry>
+      <material name="unlit_red"><color rgba="0.18 0.018 0.014 1"/></material>
+    </visual>
+  </link>
+
+  <joint name="green_lens" type="fixed">
+    <parent link="traffic_light"/><child link="signal_green"/>
+    <origin xyz="0.027 0 -0.068"/>
+  </joint>
+  <link name="signal_green">
+    <inertial><mass value="0"/><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/></inertial>
+    <visual>
+      <origin rpy="0 1.570796327 0"/><geometry><cylinder radius="0.026" length="0.002"/></geometry>
+      <material name="unlit_green"><color rgba="0.012 0.16 0.04 1"/></material>
+    </visual>
+  </link>
+</robot>

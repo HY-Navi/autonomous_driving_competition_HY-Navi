@@ -1,0 +1,9 @@
+[Unit]
+Description=Keep the original Jetson wired VNC address available
+
+[Socket]
+ListenStream=192.168.100.1:5902
+FreeBind=yes
+
+[Install]
+WantedBy=sockets.target

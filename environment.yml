@@ -1,0 +1,13 @@
+name: mujoco
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - mujoco-python=3.17
+  - numpy=1.26
+  - pillow
+  - tk
+  - opencv=4.13=qt*
+  - pyserial
+  - pyyaml
