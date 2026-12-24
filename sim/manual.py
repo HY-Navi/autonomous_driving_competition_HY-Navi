@@ -6,12 +6,6 @@ import mujoco as mj
 
 from . import scene
 
-# Keep the practice speed independent of wheel size. At this speed the scaled
-# URDF follows a 1.0275 m turn with a 0.1072 rad target on both front wheels.
-FORWARD_MPS = 0.32
-TURN_UNITS = 7
-TURN_RAD = 0.1072
-
 
 class PracticeKeys:
     """Keep simultaneous key presses separate from the inputs allowed to move."""
@@ -38,7 +32,7 @@ class PracticeKeys:
 
     def command(self):
         active = self.held - self.blocked
-        steer = 90 + TURN_UNITS * (('d' in active) - ('a' in active))
+        steer = 90 + 7 * (('d' in active) - ('a' in active))
         return steer, 98 if 'w' in active else 90
 
 
@@ -48,12 +42,12 @@ class PracticeCar:
     def __init__(self):
         self.model, self.data = scene.load()
         self._start = copy(self.data)
-        self.drive_rad_s = FORWARD_MPS / self.model.geom('rear_left_outer').size[0]
 
     def step(self, steer, speed):
         """Apply one 30 Hz command. Only speed 98 drives the rear wheels."""
-        angle = max(-0.35, min(0.35, (90 - steer) * TURN_RAD / TURN_UNITS))
-        wheel_speed = self.drive_rad_s if speed == 98 else 0.0
+        # At 8 rad/s, ±7 command units give a turning radius of about 1.03 m.
+        angle = max(-0.35, min(0.35, (90 - steer) * 0.039))
+        wheel_speed = 8.0 if speed == 98 else 0.0
         for side in ('left', 'right'):
             self.data.actuator('steering_' + side).ctrl[0] = angle
             self.data.actuator('drive_' + side).ctrl[0] = wheel_speed

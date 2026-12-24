@@ -1,6 +1,5 @@
 <?xml version="1.0"?>
-<!-- SI units. The simulation uses 7/19 of the original STEP dimensions.
-     base_link lies midway between axles, one tire radius above the road.
+<!-- SI units. base_link is halfway between the axles, 40 mm above a level road.
      Meshes come from orda_car.step. Dynamics and steering limits are estimates.
      See README.md for frames, collision approximations and calibration. -->
 <robot name="orda_car">
@@ -11,79 +10,79 @@
 
   <link name="base_link">
     <inertial>
-      <origin xyz="0 0 0.020263157895"/>
+      <origin xyz="0 0 0.055"/>
       <mass value="2.0"/>
-      <inertia ixx="0.00126006459" ixy="0" ixz="0" iyy="0.0048230839806" iyz="0" izz="0.0051963526787"/>
+      <inertia ixx="0.009283333" ixy="0" ixz="0" iyy="0.035533333" iyz="0" izz="0.038283333"/>
     </inertial>
     <visual name="cab">
-      <geometry><mesh filename="meshes/cab.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <geometry><mesh filename="meshes/cab.stl"/></geometry>
       <material name="ivory"/>
     </visual>
     <visual name="side_skirt_left">
-      <geometry><mesh filename="meshes/side_skirt_left.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <geometry><mesh filename="meshes/side_skirt_left.stl"/></geometry>
       <material name="ivory"/>
     </visual>
     <visual name="side_skirt_right">
-      <geometry><mesh filename="meshes/side_skirt_right.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <geometry><mesh filename="meshes/side_skirt_right.stl"/></geometry>
       <material name="ivory"/>
     </visual>
     <visual name="chassis">
-      <geometry><mesh filename="meshes/chassis.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <geometry><mesh filename="meshes/chassis.stl"/></geometry>
       <material name="graphite"><color rgba="0.2 0.2 0.2 1"/></material>
     </visual>
     <visual name="axles">
-      <geometry><mesh filename="meshes/axles.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <geometry><mesh filename="meshes/axles.stl"/></geometry>
       <material name="steel"/>
     </visual>
     <visual name="board">
-      <geometry><mesh filename="meshes/board.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <geometry><mesh filename="meshes/board.stl"/></geometry>
       <material name="board_gray"><color rgba="0.251 0.251 0.251 1"/></material>
     </visual>
     <visual name="jetson">
-      <geometry><mesh filename="meshes/jetson.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <geometry><mesh filename="meshes/jetson.stl"/></geometry>
       <material name="jetson_gray"><color rgba="0.4 0.4 0.4 1"/></material>
     </visual>
     <visual name="arduino_mega">
-      <geometry><mesh filename="meshes/arduino_mega.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <geometry><mesh filename="meshes/arduino_mega.stl"/></geometry>
       <material name="steel_blue"><color rgba="0.275 0.51 0.706 1"/></material>
     </visual>
     <visual name="cover_plate">
-      <geometry><mesh filename="meshes/cover_plate.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <geometry><mesh filename="meshes/cover_plate.stl"/></geometry>
       <material name="acrylic"><color rgba="0.678 0.847 0.902 0.45"/></material>
     </visual>
     <visual name="camera_mount">
-      <geometry><mesh filename="meshes/camera_mount.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <geometry><mesh filename="meshes/camera_mount.stl"/></geometry>
       <material name="white"><color rgba="1 1 1 1"/></material>
     </visual>
 
-    <!-- Keep the wheel arches free. Lowest body point is 7.37 mm above ground. -->
+    <!-- Keep the wheel arches free. Lowest body point is 20 mm above ground. -->
     <collision name="cab_upper">
-      <origin xyz="0.057105263158 0 0.040710526316"/>
-      <geometry><box size="0.058947368421 0.07 0.047526315789"/></geometry>
+      <origin xyz="0.155 0 0.1105"/>
+      <geometry><box size="0.16 0.19 0.129"/></geometry>
     </collision>
     <collision name="cab_front">
-      <origin xyz="0.076631578947 0 0.0047894736842"/>
-      <geometry><box size="0.019894736842 0.07 0.024315789474"/></geometry>
+      <origin xyz="0.208 0 0.013"/>
+      <geometry><box size="0.054 0.19 0.066"/></geometry>
     </collision>
     <collision name="cab_back">
-      <origin xyz="0.030210526316 0 0.0047894736842"/>
-      <geometry><box size="0.0051578947368 0.07 0.024315789474"/></geometry>
+      <origin xyz="0.082 0 0.013"/>
+      <geometry><box size="0.014 0.19 0.066"/></geometry>
     </collision>
     <collision name="rear_frame">
-      <origin xyz="-0.023947368421 0 0.016578947368"/>
-      <geometry><box size="0.10315789474 0.023578947368 0.014736842105"/></geometry>
+      <origin xyz="-0.065 0 0.045"/>
+      <geometry><box size="0.28 0.064 0.04"/></geometry>
     </collision>
     <collision name="electronics">
-      <origin xyz="-0.0175 0 0.030394736842"/>
-      <geometry><box size="0.086578947368 0.060789473684 0.014368421053"/></geometry>
+      <origin xyz="-0.0475 0 0.0825"/>
+      <geometry><box size="0.235 0.165 0.039"/></geometry>
     </collision>
     <collision name="left_skirt">
-      <origin xyz="-0.0016578947368 0.031315789474 0.0014736842105"/>
-      <geometry><box size="0.057842105263 0.0073684210526 0.017684210526"/></geometry>
+      <origin xyz="-0.0045 0.085 0.004"/>
+      <geometry><box size="0.157 0.02 0.048"/></geometry>
     </collision>
     <collision name="right_skirt">
-      <origin xyz="-0.0016578947368 -0.031315789474 0.0014736842105"/>
-      <geometry><box size="0.057842105263 0.0073684210526 0.017684210526"/></geometry>
+      <origin xyz="-0.0045 -0.085 0.004"/>
+      <geometry><box size="0.157 0.02 0.048"/></geometry>
     </collision>
   </link>
 
@@ -91,29 +90,29 @@
   <joint name="front_left_steering_joint" type="revolute">
     <parent link="base_link"/>
     <child link="front_left_knuckle"/>
-    <origin xyz="0.049736842105 0.031315789474 0"/>
+    <origin xyz="0.135 0.085 0"/>
     <axis xyz="0 0 1"/>
-    <limit lower="-0.45" upper="0.45" effort="0.067867036011" velocity="4"/>
-    <dynamics damping="0.0013573407202"/>
+    <limit lower="-0.45" upper="0.45" effort="0.5" velocity="4"/>
+    <dynamics damping="0.01"/>
   </joint>
   <link name="front_left_knuckle">
     <inertial>
       <mass value="0.01"/>
-      <inertia ixx="5.4293628809e-08" ixy="0" ixz="0" iyy="5.4293628809e-08" iyz="0" izz="5.4293628809e-08"/>
+      <inertia ixx="4e-7" ixy="0" ixz="0" iyy="4e-7" iyz="0" izz="4e-7"/>
     </inertial>
   </link>
   <joint name="front_right_steering_joint" type="revolute">
     <parent link="base_link"/>
     <child link="front_right_knuckle"/>
-    <origin xyz="0.049736842105 -0.031315789474 0"/>
+    <origin xyz="0.135 -0.085 0"/>
     <axis xyz="0 0 1"/>
-    <limit lower="-0.45" upper="0.45" effort="0.067867036011" velocity="4"/>
-    <dynamics damping="0.0013573407202"/>
+    <limit lower="-0.45" upper="0.45" effort="0.5" velocity="4"/>
+    <dynamics damping="0.01"/>
   </joint>
   <link name="front_right_knuckle">
     <inertial>
       <mass value="0.01"/>
-      <inertia ixx="5.4293628809e-08" ixy="0" ixz="0" iyy="5.4293628809e-08" iyz="0" izz="5.4293628809e-08"/>
+      <inertia ixx="4e-7" ixy="0" ixz="0" iyy="4e-7" iyz="0" izz="4e-7"/>
     </inertial>
   </link>
 
@@ -122,109 +121,109 @@
     <parent link="front_left_knuckle"/>
     <child link="front_left_wheel"/>
     <axis xyz="0 1 0"/>
-    <limit effort="0.11052631579" velocity="60"/>
-    <dynamics damping="1.3573407202e-05"/>
+    <limit effort="0.3" velocity="60"/>
+    <dynamics damping="0.0001"/>
   </joint>
   <link name="front_left_wheel">
     <inertial>
       <mass value="0.05"/>
-      <inertia ixx="2.9409053463e-06" ixy="0" ixz="0" iyy="5.4293628809e-06" iyz="0" izz="2.9409053463e-06"/>
+      <inertia ixx="2.166667e-5" ixy="0" ixz="0" iyy="4e-5" iyz="0" izz="2.166667e-5"/>
     </inertial>
     <visual>
-      <geometry><mesh filename="meshes/wheel.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <geometry><mesh filename="meshes/wheel.stl"/></geometry>
       <material name="rubber"/>
     </visual>
     <collision>
       <origin rpy="-1.570796327 0 0"/>
-      <geometry><cylinder radius="0.014736842105" length="0.0073684210526"/></geometry>
+      <geometry><cylinder radius="0.04" length="0.02"/></geometry>
     </collision>
   </link>
   <joint name="front_right_wheel_joint" type="continuous">
     <parent link="front_right_knuckle"/>
     <child link="front_right_wheel"/>
     <axis xyz="0 1 0"/>
-    <limit effort="0.11052631579" velocity="60"/>
-    <dynamics damping="1.3573407202e-05"/>
+    <limit effort="0.3" velocity="60"/>
+    <dynamics damping="0.0001"/>
   </joint>
   <link name="front_right_wheel">
     <inertial>
       <mass value="0.05"/>
-      <inertia ixx="2.9409053463e-06" ixy="0" ixz="0" iyy="5.4293628809e-06" iyz="0" izz="2.9409053463e-06"/>
+      <inertia ixx="2.166667e-5" ixy="0" ixz="0" iyy="4e-5" iyz="0" izz="2.166667e-5"/>
     </inertial>
     <visual>
       <origin rpy="0 0 3.141592654"/>
-      <geometry><mesh filename="meshes/wheel.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <geometry><mesh filename="meshes/wheel.stl"/></geometry>
       <material name="rubber"/>
     </visual>
     <collision>
       <origin rpy="-1.570796327 0 0"/>
-      <geometry><cylinder radius="0.014736842105" length="0.0073684210526"/></geometry>
+      <geometry><cylinder radius="0.04" length="0.02"/></geometry>
     </collision>
   </link>
 
-  <!-- Dual rear tires, 1.84 mm clear gap. A pair rotates as one rigid body. -->
+  <!-- Dual rear tires, 5 mm clear gap. A pair rotates as one rigid body. -->
   <joint name="rear_left_wheel_joint" type="continuous">
     <parent link="base_link"/>
     <child link="rear_left_wheel"/>
-    <origin xyz="-0.049736842105 0.026710526316 0"/>
+    <origin xyz="-0.135 0.0725 0"/>
     <axis xyz="0 1 0"/>
-    <limit effort="0.11052631579" velocity="60"/>
-    <dynamics damping="1.3573407202e-05"/>
+    <limit effort="0.3" velocity="60"/>
+    <dynamics damping="0.0001"/>
   </joint>
   <link name="rear_left_wheel">
     <inertial>
       <mass value="0.1"/>
-      <inertia ixx="8.0026542105e-06" ixy="0" ixz="0" iyy="1.0858725762e-05" iyz="0" izz="8.0026542105e-06"/>
+      <inertia ixx="5.895833e-5" ixy="0" ixz="0" iyy="8e-5" iyz="0" izz="5.895833e-5"/>
     </inertial>
     <visual name="rear_left_outer">
-      <origin xyz="0 0.0046052631579 0"/>
-      <geometry><mesh filename="meshes/wheel.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <origin xyz="0 0.0125 0"/>
+      <geometry><mesh filename="meshes/wheel.stl"/></geometry>
       <material name="rubber"/>
     </visual>
     <visual name="rear_left_inner">
-      <origin xyz="0 -0.0046052631579 0"/>
-      <geometry><mesh filename="meshes/wheel.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <origin xyz="0 -0.0125 0"/>
+      <geometry><mesh filename="meshes/wheel.stl"/></geometry>
       <material name="rubber"/>
     </visual>
     <collision name="rear_left_outer">
-      <origin xyz="0 0.0046052631579 0" rpy="-1.570796327 0 0"/>
-      <geometry><cylinder radius="0.014736842105" length="0.0073684210526"/></geometry>
+      <origin xyz="0 0.0125 0" rpy="-1.570796327 0 0"/>
+      <geometry><cylinder radius="0.04" length="0.02"/></geometry>
     </collision>
     <collision name="rear_left_inner">
-      <origin xyz="0 -0.0046052631579 0" rpy="-1.570796327 0 0"/>
-      <geometry><cylinder radius="0.014736842105" length="0.0073684210526"/></geometry>
+      <origin xyz="0 -0.0125 0" rpy="-1.570796327 0 0"/>
+      <geometry><cylinder radius="0.04" length="0.02"/></geometry>
     </collision>
   </link>
   <joint name="rear_right_wheel_joint" type="continuous">
     <parent link="base_link"/>
     <child link="rear_right_wheel"/>
-    <origin xyz="-0.049736842105 -0.026710526316 0"/>
+    <origin xyz="-0.135 -0.0725 0"/>
     <axis xyz="0 1 0"/>
-    <limit effort="0.11052631579" velocity="60"/>
-    <dynamics damping="1.3573407202e-05"/>
+    <limit effort="0.3" velocity="60"/>
+    <dynamics damping="0.0001"/>
   </joint>
   <link name="rear_right_wheel">
     <inertial>
       <mass value="0.1"/>
-      <inertia ixx="8.0026542105e-06" ixy="0" ixz="0" iyy="1.0858725762e-05" iyz="0" izz="8.0026542105e-06"/>
+      <inertia ixx="5.895833e-5" ixy="0" ixz="0" iyy="8e-5" iyz="0" izz="5.895833e-5"/>
     </inertial>
     <visual name="rear_right_outer">
-      <origin xyz="0 -0.0046052631579 0" rpy="0 0 3.141592654"/>
-      <geometry><mesh filename="meshes/wheel.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <origin xyz="0 -0.0125 0" rpy="0 0 3.141592654"/>
+      <geometry><mesh filename="meshes/wheel.stl"/></geometry>
       <material name="rubber"/>
     </visual>
     <visual name="rear_right_inner">
-      <origin xyz="0 0.0046052631579 0" rpy="0 0 3.141592654"/>
-      <geometry><mesh filename="meshes/wheel.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <origin xyz="0 0.0125 0" rpy="0 0 3.141592654"/>
+      <geometry><mesh filename="meshes/wheel.stl"/></geometry>
       <material name="rubber"/>
     </visual>
     <collision name="rear_right_outer">
-      <origin xyz="0 -0.0046052631579 0" rpy="-1.570796327 0 0"/>
-      <geometry><cylinder radius="0.014736842105" length="0.0073684210526"/></geometry>
+      <origin xyz="0 -0.0125 0" rpy="-1.570796327 0 0"/>
+      <geometry><cylinder radius="0.04" length="0.02"/></geometry>
     </collision>
     <collision name="rear_right_inner">
-      <origin xyz="0 0.0046052631579 0" rpy="-1.570796327 0 0"/>
-      <geometry><cylinder radius="0.014736842105" length="0.0073684210526"/></geometry>
+      <origin xyz="0 0.0125 0" rpy="-1.570796327 0 0"/>
+      <geometry><cylinder radius="0.04" length="0.02"/></geometry>
     </collision>
   </link>
 
@@ -232,21 +231,21 @@
   <joint name="camera_joint" type="fixed">
     <parent link="base_link"/>
     <child link="camera_link"/>
-    <origin xyz="0.092932290832 0 0.07" rpy="0 0.184729565 0"/>
+    <origin xyz="0.2522447894 0 0.19" rpy="0 0.184729565 0"/>
   </joint>
   <link name="camera_link">
     <inertial>
-      <origin xyz="-0.0055263157895 0 0"/>
+      <origin xyz="-0.015 0 0"/>
       <mass value="0.079"/>
-      <inertia ixx="1.1616573878e-05" ixy="0" ixz="0" iyy="1.6084487535e-06" iyz="0" izz="1.1616573878e-05"/>
+      <inertia ixx="8.558333e-5" ixy="0" ixz="0" iyy="1.185e-5" iyz="0" izz="8.558333e-5"/>
     </inertial>
     <visual>
-      <geometry><mesh filename="meshes/camera.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <geometry><mesh filename="meshes/camera.stl"/></geometry>
       <material name="black"/>
     </visual>
     <collision>
-      <origin xyz="-0.0055263157895 0 0"/>
-      <geometry><box size="0.011052631579 0.040526315789 0.011052631579"/></geometry>
+      <origin xyz="-0.015 0 0"/>
+      <geometry><box size="0.03 0.11 0.03"/></geometry>
     </collision>
   </link>
   <joint name="camera_optical_joint" type="fixed">
@@ -257,7 +256,7 @@
   <link name="camera_optical_frame">
     <inertial>
       <mass value="0.001"/>
-      <inertia ixx="1.3234072022e-09" ixy="0" ixz="0" iyy="1.3234072022e-09" iyz="0" izz="2.4432132964e-09"/>
+      <inertia ixx="9.75e-9" ixy="0" ixz="0" iyy="9.75e-9" iyz="0" izz="1.8e-8"/>
     </inertial>
   </link>
 
@@ -265,21 +264,21 @@
   <joint name="laser_joint" type="fixed">
     <parent link="base_link"/>
     <child link="laser"/>
-    <origin xyz="0.053421052632 0 0.081052631579" rpy="0 0 3.141592654"/>
+    <origin xyz="0.145 0 0.22" rpy="0 0 3.141592654"/>
   </joint>
   <link name="laser">
     <inertial>
-      <origin xyz="0 0 -0.0064473684211"/>
+      <origin xyz="0 0 -0.0175"/>
       <mass value="0.1"/>
-      <inertia ixx="7.5784852355e-06" ixy="0" ixz="0" iyy="7.5784852355e-06" iyz="0" izz="8.3137119114e-06"/>
+      <inertia ixx="5.583333e-5" ixy="0" ixz="0" iyy="5.583333e-5" iyz="0" izz="6.125e-5"/>
     </inertial>
     <visual>
-      <geometry><mesh filename="meshes/lidar.stl" scale="0.36842105263 0.36842105263 0.36842105263"/></geometry>
+      <geometry><mesh filename="meshes/lidar.stl"/></geometry>
       <material name="black"/>
     </visual>
     <collision>
-      <origin xyz="0 0 -0.0064473684211"/>
-      <geometry><cylinder radius="0.012894736842" length="0.020263157895"/></geometry>
+      <origin xyz="0 0 -0.0175"/>
+      <geometry><cylinder radius="0.035" length="0.055"/></geometry>
     </collision>
   </link>
 </robot>

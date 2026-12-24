@@ -1,9 +1,16 @@
-# 실행 도구
+# 실행 명령
 
-녹화본 재생과 실차 실행 도구를 모은다. 각 도구에 실행 위치, 명령, 정상 출력과 종료 방법을 적는다. 기본은 모터 출력 차단이다.
+저장소 최상위에서 `conda activate mujoco`를 실행한 뒤 아래 명령을 사용한다. 실시간 진단기는 이미 발행 중인 센서 토픽만 읽는다.
 
-장치 작동 확인은 [checks](../src/checks/README.md), 원인 분석은 [debug](../src/debug/README.md)에서 시작한다.
+| 작업 | 명령 |
+|---|---|
+| PC에서 WASD 모의 주행 | `python -m sim.wasd` |
+| 로컬에서 차량과 맵을 함께 확인 | `python -m sim.scene --gui` |
+| 노이즈와 지연이 있는 샘플 생성 | `python -m sim.sensor_demo` |
+| ROS 2 실시간 진단 창 | `python -m src.debug.sensors --show` |
+| 60초 동안 CSV만 기록 | `python -m src.debug.sensors --seconds 60 --no-images` |
+| 이전 진단 요약 | `python -m src.debug.sensors report data/기록폴더명` |
 
-PC에서 [WASD 연습](../sim/README.md#wasd-주행-연습)은 `conda activate mujoco` 후 `python -m sim.wasd`로 실행한다. [핫스팟 연결](../config/jetson-vnc/README.md)은 같은 환경에서 `python -m scripts.jetson ssh`로 시작한다.
+진단 중 터미널 Enter 또는 창에서 `m`을 눌러 시험 구간을 구분한다. 창에서 `q` 또는 Esc, 터미널에서 Ctrl+C로 진단을 종료한다. 별도로 시작한 센서와 주행 프로그램은 계속 실행된다.
 
-[첫 화면](../README.md)
+[센서 설정과 해석](../docs/sensors.md) · [시뮬레이션 준비](../sim/README.md) · [기존 장치 점검](../src/checks/README.md)

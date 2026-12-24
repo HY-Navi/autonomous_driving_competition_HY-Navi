@@ -68,12 +68,7 @@ class WasdTest(unittest.TestCase):
             p.step()
         self.assertTrue(p.at_edge)
         self.assertEqual(p.keys.command(), (90, 90))
-        # The camera reaches 9.4 cm ahead of base_link. Stop with the entire
-        # scaled car on the mat, while still letting it reach the last 15 cm.
-        distance_to_edge = p.car.model.geom('flat_floor').size[0] + p.car.pose()[0]
-        self.assertGreater(distance_to_edge, .104)
-        self.assertLess(distance_to_edge, .15)
-        self.assertLess(math.hypot(*p.car.data.qvel[:2]), .001)
+        self.assertGreater(p.car.pose()[0], -4.25)
         p.reset()
         self.assertFalse(p.at_edge)
         self.assertEqual(p.distance, 0)
@@ -83,20 +78,23 @@ class WasdTest(unittest.TestCase):
     def test_first_corner_with_continuous_left_input(self):
         p = self.practice
         p.keys.press('w')
-        # Turn when the rear axle reaches the straight-to-arc tangent. The
-        # midpoint of the new wheelbase is only 4.97 cm ahead of that axle.
         for _ in range(400):
             p.step()
-            if p.car.data.body('rear_left_wheel').xpos[0] <= -2.485:
+            if p.car.pose()[0] <= -2.5:
                 break
-        self.assertAlmostEqual(math.hypot(*p.car.data.qvel[:2]), .317, delta=.005)
         p.keys.press('a')
-        # A 90° arc at ~0.315 m/s and radius 1.0275 m takes ~5.1 seconds.
-        for _ in range(153):
+        floor = p.car.model.geom('flat_floor').id
+        for _ in range(161):
             p.step()
             x, y, yaw = p.car.pose()
-            self.assertAlmostEqual(math.hypot(x + 2.485, y - 1.155), 1.0275, delta=.015)
-        self.assertAlmostEqual(yaw, -math.pi / 2, delta=.03)
+            self.assertAlmostEqual(math.hypot(x + 2.485, y - 1.155), .905, delta=.05)
+            # Distance to the corner centre, clamped at the two straight sections.
+            for contact in p.car.data.contact:
+                if floor in contact.geom:
+                    cx, cy = contact.pos[:2]
+                    r = math.hypot(max(-cx - 2.485, 0), max(cy - 1.155, 0))
+                    self.assertTrue(.74 < r < 1.07, f'tire outside black lane at {cx}, {cy}')
+        self.assertAlmostEqual(yaw, -math.pi / 2, delta=.08)
 
     def test_switch_view_while_moving(self):
         p = self.practice

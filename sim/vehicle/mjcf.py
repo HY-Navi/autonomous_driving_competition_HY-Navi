@@ -21,11 +21,10 @@ def _inertial(body, link):
 def _geoms(body, link, asset, colors):
     name = link.get('name')
     for i, visual in enumerate(link.findall('visual')):
-        mesh = visual.find('geometry/mesh')
-        path = URDF.parent / mesh.get('filename')
+        path = URDF.parent / visual.find('geometry/mesh').get('filename')
         key = f'orda_{path.stem}'
         if asset.find(f"mesh[@name='{key}']") is None:
-            ET.SubElement(asset, 'mesh', name=key, file=str(path), scale=mesh.get('scale', '1 1 1'))
+            ET.SubElement(asset, 'mesh', name=key, file=str(path))
         rgba = colors[visual.find('material').get('name')]
         label = visual.get('name', f'{name}_{i}')
         ET.SubElement(body, 'geom', name=f'{label}_visual', type='mesh', mesh=key,
@@ -48,36 +47,32 @@ def _joint(body, spec):
         hinge.set('range', f"{limit.get('lower')} {limit.get('upper')}")
 
 
-def _actuators(parent, robot, side, radius):
-    # The reference gains were tuned with 40 mm tires. Inertia at fixed mass
-    # and the wheel torque needed per rad/s of speed error both scale as r².
-    gain_scale = (radius / .04) ** 2
+def _actuators(parent, robot, side):
     steering = f'front_{side}_steering_joint'
     limit = robot.find(f"joint[@name='{steering}']/limit")
     effort = limit.get('effort')
     ET.SubElement(parent, 'position', name=f'steering_{side}', joint=steering,
-                  kp=str(3.5 * gain_scale), kv=str(.05 * gain_scale), forcerange=f'-{effort} {effort}',
+                  kp='3.5', kv='0.05', forcerange=f'-{effort} {effort}',
                   ctrlrange=f"{limit.get('lower')} {limit.get('upper')}")
     drive = f'rear_{side}_wheel_joint'
     limit = robot.find(f"joint[@name='{drive}']/limit")
     effort, velocity = limit.get('effort'), limit.get('velocity')
     ET.SubElement(parent, 'velocity', name=f'drive_{side}', joint=drive,
-                  kv=str(.0225 * gain_scale), forcerange=f'-{effort} {effort}',
+                  kv='0.0225', forcerange=f'-{effort} {effort}',
                   ctrlrange=f'-{velocity} {velocity}')
 
 
 def add_vehicle(root, x, y, yaw):
     """Append one car to a radian, fixed-axis XYZ scene, 2 mm above the road."""
-    # Tight cylinder/box contact accuracy prevents idle drift on the small tires.
+    # At 40 mm tire radius, loose cylinder/box contact accuracy causes idle drift.
     root.find('option').attrib.setdefault('ccd_tolerance', '1e-10')
     robot = ET.parse(URDF)
     asset = root.find('asset')
     links = {link.get('name'): link for link in robot.findall('link')}
     colors = {m.get('name'): m.find('color').get('rgba') for m in robot.findall('.//material')
               if m.find('color') is not None}
-    radius = float(links['front_left_wheel'].find('collision/geometry/cylinder').get('radius'))
     bodies = {'base_link': ET.SubElement(root.find('worldbody'), 'body', name='base_link',
-                                         pos=f'{x} {y} {radius + .002}', euler=f'0 0 {yaw}')}
+                                         pos=f'{x} {y} 0.042', euler=f'0 0 {yaw}')}
     ET.SubElement(bodies['base_link'], 'freejoint', name='base')
     for joint in robot.findall('joint'):
         parent = bodies[joint.find('parent').get('link')]
@@ -91,4 +86,4 @@ def add_vehicle(root, x, y, yaw):
     ET.SubElement(bodies['camera_optical_frame'], 'camera', name='front', fovy='60',
                   quat='0 1 0 0')
     for side in ('left', 'right'):
-        _actuators(root.find('actuator'), robot, side, radius)
+        _actuators(root.find('actuator'), robot, side)

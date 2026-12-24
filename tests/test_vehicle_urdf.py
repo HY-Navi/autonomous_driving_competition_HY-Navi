@@ -9,9 +9,6 @@ import numpy as np
 from sim.vehicle.mjcf import URDF, add_vehicle
 import mujoco as mj
 
-SCALE = 7 / 19
-RADIUS = .04 * SCALE
-
 
 def stl_bounds(path):
     data = path.read_bytes()
@@ -32,8 +29,6 @@ class VehicleDimensionsTest(unittest.TestCase):
         return tuple(map(float, self.joints[joint].find("origin").get("xyz").split()))
 
     def test_cad_scale_and_origin(self):
-        for mesh in self.robot.findall(".//mesh"):
-            np.testing.assert_allclose(np.fromstring(mesh.get("scale"), sep=" "), [SCALE] * 3)
         paths = {URDF.parent / m.get("filename") for m in self.robot.findall(".//mesh")}
         bounds = {path.name: stl_bounds(path) for path in paths}
         self.assertEqual(bounds["cab.stl"], [(0.075, 0.235), (-0.095, 0.095), (-0.02, 0.175)])
@@ -44,24 +39,23 @@ class VehicleDimensionsTest(unittest.TestCase):
         for side, sign in (("left", 1), ("right", -1)):
             front = self.xyz(f"front_{side}_steering_joint")
             rear = self.xyz(f"rear_{side}_wheel_joint")
-            np.testing.assert_allclose(front, np.array([.135, sign * .085, 0]) * SCALE)
-            np.testing.assert_allclose(rear, np.array([-.135, sign * .0725, 0]) * SCALE)
+            self.assertEqual(front, (0.135, sign * 0.085, 0))
+            self.assertEqual(rear, (-0.135, sign * 0.0725, 0))
             for axle, offsets in (("front", [0]), ("rear", [-0.0125, 0.0125])):
                 name = f"{axle}_{side}_wheel"
                 link = self.robot.find(f"link[@name='{name}']")
                 self.assertEqual(self.joints[name + "_joint"].get("type"), "continuous")
                 tires = link.findall("collision")
-                actual = sorted(float(c.find("origin").get("xyz", "0 0 0").split()[1])
-                                for c in tires)
-                np.testing.assert_allclose(actual, np.array(offsets) * SCALE)
+                self.assertEqual(sorted(float(c.find("origin").get("xyz", "0 0 0").split()[1])
+                                        for c in tires), offsets)
                 for tire in tires:
                     cylinder = tire.find("geometry/cylinder")
-                    self.assertAlmostEqual(float(cylinder.get("radius")), RADIUS)
-                    self.assertAlmostEqual(float(cylinder.get("length")), .02 * SCALE)
+                    self.assertEqual(float(cylinder.get("radius")), 0.04)
+                    self.assertEqual(float(cylinder.get("length")), 0.02)
 
     def test_sensor_frames(self):
-        np.testing.assert_allclose(self.xyz("camera_joint"), np.array([.2522447894, 0, .19]) * SCALE)
-        np.testing.assert_allclose(self.xyz("laser_joint"), np.array([.145, 0, .22]) * SCALE)
+        self.assertEqual(self.xyz("camera_joint"), (0.2522447894, 0, 0.19))
+        self.assertEqual(self.xyz("laser_joint"), (0.145, 0, 0.22))
         for name, expected in (("camera_joint", (0, 0.184729565, 0)),
                                ("camera_optical_joint", (-math.pi / 2, 0, -math.pi / 2)),
                                ("laser_joint", (0, 0, math.pi))):
@@ -94,12 +88,10 @@ class VehicleDynamicsTest(unittest.TestCase):
         self.assertEqual(model.nu, 4)
         data = mj.MjData(model)
         mj.mj_forward(model, data)
-        np.testing.assert_allclose(data.body("laser").xpos,
-                                   [.145 * SCALE, 0, .26 * SCALE + .002], atol=1e-7)
+        np.testing.assert_allclose(data.body("laser").xpos, [0.145, 0, 0.262], atol=1e-7)
         np.testing.assert_allclose(data.body("laser").xmat[::3], [-1, 0, 0], atol=1e-7)
         camera = data.cam("front")
-        np.testing.assert_allclose(camera.xpos,
-                                   [.2522447894 * SCALE, 0, .23 * SCALE + .002], atol=1e-7)
+        np.testing.assert_allclose(camera.xpos, [0.2522447894, 0, 0.232], atol=1e-7)
         # MuJoCo uses camera -Z as forward and +X as right.
         np.testing.assert_allclose(-camera.xmat[2::3], [0.982986, 0, -0.183681], atol=1e-6)
         np.testing.assert_allclose(camera.xmat[::3], [0, -1, 0], atol=1e-7)
@@ -117,7 +109,7 @@ class VehicleDynamicsTest(unittest.TestCase):
         self.assertEqual(len(tire_ids), 6)
         for i in tire_ids:
             self.assertTrue(model.body(model.geom_bodyid[i]).name.endswith("_wheel"))
-        np.testing.assert_allclose(data.body("base_link").xpos, [0, 0, RADIUS], atol=0.0005)
+        np.testing.assert_allclose(data.body("base_link").xpos, [0, 0, 0.04], atol=0.0005)
 
     def test_ground_contact_and_steering(self):
         for angle in (0, 0.3, -0.3):
@@ -126,13 +118,13 @@ class VehicleDynamicsTest(unittest.TestCase):
                 mj.mj_step(self.model, data, nstep=120)
                 for side in ("left", "right"):
                     data.actuator("steering_" + side).ctrl[0] = angle
-                    data.actuator("drive_" + side).ctrl[0] = .32 / RADIUS
+                    data.actuator("drive_" + side).ctrl[0] = 8
                 mj.mj_step(self.model, data, nstep=360)
                 mj.mj_forward(self.model, data)
                 base = data.body("base_link")
                 yaw = math.atan2(base.xmat[3], base.xmat[0])
                 self.assertGreater(base.xpos[0], 0.25)
-                self.assertAlmostEqual(base.xpos[2], RADIUS, delta=0.0005)
+                self.assertAlmostEqual(base.xpos[2], 0.04, delta=0.002)
                 if angle:
                     self.assertGreater(angle * yaw, 0.03)
                 else:

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>센서 진단 기록 · HY-Navi</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#f3f5f8;color:#172638;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main {max-width:1260px;margin:auto;padding:32px 4vw}
+header,.row,nav {display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,.row {justify-content:space-between}
+b {font-weight:700}
+.brand {color:#2166c5;font-weight:800;letter-spacing:2px;font-size:13px}
+h1,h2,p,figure {margin:0}
+h1 {font-size:28px;letter-spacing:-1px}
+h2 {font-size:18px}
+small,p {color:#52647a;font-size:14px}
+section,figure {background:white;border:1px solid #d9e1eb;border-radius:12px;padding:18px 22px;min-width:0}
+section {margin-top:20px}
+select,button {font:inherit;color:inherit;cursor:pointer;border:1px solid #ced9e4;border-radius:6px;padding:6px 10px;background:white}
+button:disabled {cursor:default;opacity:.45}
+nav>span:before {content:"";display:inline-block;background:var(--c);width:14px;height:3px;vertical-align:middle;margin-right:5px}
+canvas {width:100%;height:205px;display:block;cursor:crosshair}
+.grid {display:grid;grid-template-columns:2fr 3fr;gap:16px;margin-top:16px}
+.grid section {margin:0}
+#hits {position:relative;max-height:300px;overflow:auto;margin:14px 0}
+#hits button {display:grid;grid-template-columns:70px auto;text-align:left;width:100%;font-size:14px;gap:8px;border:0;border-bottom:1px solid #e6ebf2;border-radius:0;padding:10px}
+#hits button:hover {background:#f2f6fb}
+#hits button[aria-current=true] {background:#e8f1ff;box-shadow:inset 3px 0 #2166c5;color:#124e9f}
+figure small {display:block;margin:6px 0}
+img {max-width:100%;display:block;margin:12px auto 4px;border-radius:5px}
+footer {margin-top:18px;font-size:13px;color:#52647a}
+a {color:#154e9f}
+@media(max-width:850px){.grid{grid-template-columns:1fr} main{padding:18px 3vw} #hits {max-height:180px} section,figure{padding:12px}}
+</style>
+<main>
+<header>
+  <div><div class="brand">HY-NAVI</div><h1>센서 진단 기록</h1></div>
+  <p id="totals"></p>
+</header>
+<section>
+  <div class="row">
+    <nav>
+      <select id="field" aria-label="표시할 시간">
+        <option value="age_ms">헤더부터 수신까지</option>
+        <option value="arrival_ms">수신 간격</option>
+        <option value="stamp_ms">헤더 시각 간격</option>
+      </select>
+      <span style="--c:#1466d4">카메라</span><span style="--c:#db6208">라이다</span>
+    </nav>
+    <small>그래프를 누르면 가장 가까운 이상 기록으로 이동합니다.</small>
+  </div>
+  <canvas id="chart" aria-label="센서별 시간 변화와 구간 경계"></canvas>
+</section>
+<div class="grid">
+  <section>
+    <div class="row">
+      <h2>이상 기록</h2>
+      <nav>
+        <select id="marker" aria-label="구간 선택"><option value="">전체 구간</option></select>
+        <select id="sensor" aria-label="센서 선택">
+          <option value="">모든 센서</option><option value="camera">카메라</option><option value="lidar">라이다</option>
+        </select>
+      </nav>
+    </div>
+    <div id="hits"></div>
+    <div class="row"><button id="prev">이전</button><small id="count"></small><button id="next">다음</button></div>
+  </section>
+  <figure>
+    <h2 id="title"></h2>
+    <p id="detail"></p>
+    <a id="photo" target="_blank" rel="noopener"></a>
+    <small id="caption"></small>
+  </figure>
+</div>
+<footer>시각은 기록 시작 후 경과 시간입니다. M은 수동으로 표시한 시험 구간입니다. 카메라 지연은 헤더 시각부터 진단기가 메시지를 받을 때까지 측정합니다. <a href="metrics.csv">CSV 열기</a></footer>
+</main>
+<script>
+'use strict';
+const data = /*DATA*/ null || {fields:[], values:[]};
+const rows = data.values.map(values => Object.fromEntries(data.fields.map((k,i)=>[k,values[i]])));
+const el = id=>document.getElementById(id);
+const names = {camera:'카메라',lidar:'라이다'};
+const colors = {camera:'#1466d4',lidar:'#db6208'};
+const labels = {stale:'수신 중단',missing:'입력 없음',old:'수신 지연',source_gap:'헤더 간격 증가',
+  arrival_gap:'수신 간격 증가',pixel_spikes:'픽셀 이상',range_spike:'거리 급변',low_returns:'무효점 증가',
+  repeat:'영상 반복',brightness_jump:'밝기 급변',invalid_message:'메시지 오류',stamp_reset:'시각 역전·반복',
+  no_stamp:'시각 없음',future_stamp:'미래 시각',snapshot_error:'사진 저장 실패'};
+const series = Object.keys(names).map(name => rows.filter(r=>r.sensor===name && r.seq));
+const markers = rows.filter(r=>r.sensor==='marker');
+const photos = rows.filter(r=>/^\d+\.\d+-(camera|lidar)\.jpg$/.test(r.snapshot));
+const end = Math.max(.001,Number(rows.at(-1)?.elapsed_s || 0));
+const time = r=>Number(r.elapsed_s).toFixed(3)+'s';
+const eventText = r=>r.events.split('|').map(e=>labels[e]||e).join(' · ');
+const size = 50;
+let hits=[], selected=0;
+el('totals').textContent = (data.demo?'모의 기록  ·  ':'')+end.toFixed(2)+'초  ·  카메라 '+series[0].length+'장  ·  라이다 '+series[1].length+'회';
+for (const m of new Set(rows.map(r=>r.marker))) el('marker').add(new Option('M'+m,m));
+
+function draw() {
+  const c=el('chart'), d=window.devicePixelRatio || 1, w=c.clientWidth, h=c.clientHeight;
+  c.width=w*d; c.height=h*d;
+  const ctx=c.getContext('2d'), key=el('field').value;
+  ctx.scale(d,d);
+  const x=t=>60+(w-80)*t/end;
+  let peak=1, low=0;
+  for(const r of rows) if(r[key]!==''){peak=Math.max(peak,+r[key]);low=Math.min(low,+r[key])}
+  const y=v=>h-28-(v-low)/(peak-low)*(h-60);
+  const line=(a,b,u,v,color)=>{
+    ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(u,v);ctx.stroke();
+  };
+  ctx.font='12px sans-serif';ctx.fillStyle='#52647a';ctx.textAlign='right';
+  for(let i=0;i<=4;i++){
+    const v=low+(peak-low)*i/4;
+    line(60,y(v),w-20,y(v),'#e1e7ef');
+    ctx.fillText(v.toFixed(peak-low<10?2:0),52,y(v)+4,50);
+  }
+  ctx.fillText('ms',52,18);
+  ctx.textAlign='center';
+  const ticks=w>560?8:4;
+  for(let i=0;i<=ticks;i++)ctx.fillText((i*end/ticks).toFixed(end<10?2:1)+'s',x(i*end/ticks),h-5,46);
+  let last=35;
+  for(const r of markers){
+    const a=x(r.elapsed_s);
+    line(a,24,a,h-28,'#aab9ca');
+    if(a-last>30){ctx.fillText('M'+r.marker,a,18);last=a}
+  }
+  for(const samples of series){
+    if(!samples.length) continue;
+    ctx.strokeStyle=ctx.fillStyle=colors[samples[0].sensor];ctx.lineWidth=1.9;ctx.beginPath();
+    let prev;
+    for(const r of samples){
+      if(r[key]===''){prev=null;continue}
+      const a=x(r.elapsed_s),b=y(+r[key]);
+      const gap=prev && r.elapsed_s-prev.elapsed_s > (r.sensor==='camera' ? .4 : .5);
+      if(!prev || gap)ctx.moveTo(a,b);else ctx.lineTo(a,b);
+      if(r.events || !prev)ctx.fillRect(a-1.6,b-1.6,3.2,3.2);
+      prev=r;
+    }
+    ctx.stroke();
+  }
+  if(hits.length){
+    const a=x(hits[selected].elapsed_s);
+    ctx.setLineDash([4,3]);ctx.lineWidth=1;line(a,24,a,h-28,'#263751');
+  }
+}
+function present(index,scroll=true) {
+  selected=index;
+  const start=Math.floor(index/size)*size,r=hits[index],list=el('hits');
+  const lastScroll=list.scrollTop;
+  list.replaceChildren();
+  hits.slice(start,start+size).forEach((item,i)=>{
+    const b=document.createElement('button'),a=document.createElement('b'),v=document.createElement('span');
+    a.textContent=time(item);
+    v.textContent='M'+item.marker+' · '+names[item.sensor]+' · '+eventText(item);
+    b.append(a,v);b.setAttribute('aria-current',String(item===r));
+    b.onclick=()=>present(start+i,false);list.append(b);
+    if(scroll && item===r)list.scrollTop=b.offsetTop-30;
+  });
+  if(!scroll)list.scrollTop=lastScroll;
+  el('count').textContent=(r?index+1:0)+' / '+hits.length+'건';
+  el('prev').disabled=index===0;el('next').disabled=index+1>=hits.length;
+  el('title').textContent=r ? time(r)+' · M'+r.marker+' · '+names[r.sensor] : '선택한 조건에 이상 기록이 없습니다.';
+  const details=[];
+  if(r){
+    if(r.age_ms!=='')details.push('지연 '+r.age_ms+' ms');
+    if(r.arrival_ms!=='')details.push('수신 간격 '+r.arrival_ms+' ms');
+    if(r.events.includes('pixel_spikes'))details.push('영상 '+r.hot_cell+' · '+r.hot_pct+'%');
+    if(r.spike_deg)details.push('첫 이상점 '+r.spike_deg+'°');
+    if(r.invalid_sector_deg)details.push('무효점 집중 '+r.invalid_sector_deg+'°');
+  }
+  el('detail').textContent=r ? [eventText(r),...details].join('  /  ') : '';
+  const a=el('photo');a.replaceChildren();a.removeAttribute('href');
+  const shot=r && photos.reduce((best,p)=>!best || Math.abs(p.elapsed_s-r.elapsed_s)<Math.abs(best.elapsed_s-r.elapsed_s)?p:best,null);
+  el('caption').textContent=r?'저장된 사진 없음':'';
+  if(shot){
+    const img=new Image();img.alt='카메라와 라이다 진단 화면';
+    img.onerror=()=>{a.replaceChildren();el('caption').textContent='이 폴더에 사진 파일이 없습니다.'};
+    img.src=a.href=shot.snapshot;a.append(img);
+    el('caption').textContent=(shot===r?'해당 시점':'가장 가까운 사진')+' · '+time(shot)+' · M'+shot.marker+' · 클릭하면 원본 크기로 열립니다.';
+  }
+  draw();
+}
+function filter(){
+  hits=rows.filter(r=>r.events && (!el('marker').value || r.marker===el('marker').value)
+    && (!el('sensor').value || r.sensor===el('sensor').value));
+  present(0);
+}
+el('sensor').onchange=el('marker').onchange=filter;
+el('prev').onclick=()=>present(selected-1);el('next').onclick=()=>present(selected+1);
+el('field').onchange=draw;
+el('chart').onclick=e=>{
+  if(!hits.length)return;
+  const t=(e.offsetX-60)*end/(e.target.clientWidth-80);
+  let best=0;
+  hits.forEach((r,i)=>{if(Math.abs(r.elapsed_s-t)<Math.abs(hits[best].elapsed_s-t))best=i});
+  present(best);
+};
+window.addEventListener('resize',draw);
+filter();
+</script>
+</html>

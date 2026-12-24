@@ -1,7 +1,7 @@
 [Unit]
-Description=Forward wired VNC clients to the local TigerVNC session
+Description=Forward wired and SSH clients to TigerVNC on display :2
 Requires=jetson-vnc.service
 After=jetson-vnc.service
 
 [Service]
-ExecStart=/lib/systemd/systemd-socket-proxyd --exit-idle-time=60s 127.0.0.1:5902
+ExecStart=/lib/systemd/systemd-socket-proxyd --exit-idle-time=60s 127.0.0.1:5912

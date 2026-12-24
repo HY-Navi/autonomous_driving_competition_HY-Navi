@@ -43,8 +43,8 @@ class Practice:
         self.view = 0
         self.trail = deque(maxlen=600)
         self.distance = 0.
-        # Allow 10 cm to the nose, 2.7 cm braking, one 30 Hz step and 1 cm spare.
-        self.limits = self.car.model.geom('flat_floor').size[:2] - .15
+        # Leave room for the chassis and stopping distance before the floor ends.
+        self.limits = self.car.model.geom('flat_floor').size[:2] - .26
         self.at_edge = False
 
     def reset(self):

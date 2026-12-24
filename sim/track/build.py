@@ -7,14 +7,15 @@ import subprocess
 HERE = Path(__file__).resolve().parent
 # Outer edges of the regular loop, excluding the lower passing lane.
 WIDTH, HEIGHT, CENTER_Y = 7.18, 4.18, 0.17
-LINE, BLACK = 0.015, 0.125
+LINE, BLACK = 0.035, 0.33
 PITCH = LINE + BLACK
+LANE_WIDTH = PITCH + LINE
 RADIUS = 1.105
 BAY_HALF = 2.605
 CHECKER_X, STOP_X = -1.0, -0.341
 TOP = CENTER_Y + HEIGHT / 2
 BOTTOM = CENTER_Y - HEIGHT / 2
-START_Y = TOP - LINE - BLACK / 2
+START_Y = TOP - LANE_WIDTH / 2
 
 
 class Paint:
@@ -53,17 +54,19 @@ def outline(white, inset):
         left = x - LINE if side > 0 else -x
         white.rect(left, CENTER_Y - cy, left + LINE, CENTER_Y + cy)
         for vertical in (-1, 1):
-            end = math.pi / 2
-            if vertical < 0 and inset == 0:
-                end = math.acos((BAY_HALF - LINE - cx) / (r - LINE))
+            joins_bay = vertical < 0 and inset == 0
+            outer_end = inner_end = math.pi / 2
+            if joins_bay:
+                # Each edge meets its own vertical edge of the passing lane.
+                outer_end = math.acos((BAY_HALF - cx) / r)
+                inner_end = math.acos((BAY_HALF - LINE - cx) / (r - LINE))
             previous = None
             # At most 1 degree per segment, chord error < 0.05 mm.
             for i in range(91):
-                t = end * i / 90
                 outer, inner = [
-                    (side * (cx + radius * math.cos(t)),
-                     CENTER_Y + vertical * (cy + radius * math.sin(t)))
-                    for radius in (r, r - LINE)
+                    (side * (cx + radius * math.cos(end * i / 90)),
+                     CENTER_Y + vertical * (cy + radius * math.sin(end * i / 90)))
+                    for radius, end in ((r, outer_end), (r - LINE, inner_end))
                 ]
                 if previous:
                     a, b = previous
@@ -72,6 +75,11 @@ def outline(white, inset):
                     else:
                         white.quad(b, inner, outer, a)
                 previous = outer, inner
+            if joins_bay:
+                # Reuse the last arc vertices so the white side has no gap or overlap.
+                y = BOTTOM - PITCH + LINE
+                left, right = sorted((outer, inner))
+                white.quad((left[0], y), (right[0], y), right, left)
 
 
 def markings():
@@ -81,8 +89,6 @@ def markings():
     # U-shaped passing lane, no physical divider or white line under the dashes.
     bottom = BOTTOM - PITCH
     white.rect(-BAY_HALF, bottom, BAY_HALF, bottom + LINE)
-    for x in (-BAY_HALF, BAY_HALF - LINE):
-        white.rect(x, bottom + LINE, x + LINE, BOTTOM + LINE)
     # 15 cm paint, 10 cm gap, clipped to a 5 m interval as on OT page 38.
     for i in range(-10, 11):
         x = i * 0.25

@@ -40,15 +40,11 @@ class VehicleBoundsTest(unittest.TestCase):
                       for i, group in enumerate(cls.model.geom_group) if group in (1, 2)}
 
     def test_overall_dimensions_mm(self):
-        original = np.array([460., 190., 270.])
-        box = np.array([170., 70., 115.])
-        scale = min(box / original)
         for group, label in ((1, "visual"), (2, "collision")):
             with self.subTest(group=label):
                 boxes = np.array([b for i, b in self.bounds.items() if self.model.geom_group[i] == group])
                 dimensions = boxes[:, 1].max(axis=0) - boxes[:, 0].min(axis=0)
-                np.testing.assert_allclose(dimensions, original * scale, atol=0.001, rtol=0)
-                self.assertTrue(np.all(dimensions <= box + .001))
+                np.testing.assert_allclose(dimensions, [460, 190, 270], atol=0.001, rtol=0)
 
     def test_round_tires_match_contact_surfaces(self):
         model = self.model

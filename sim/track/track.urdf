@@ -1,5 +1,7 @@
 <?xml version="1.0"?>
-<!-- OT p.38. Fixed base, metres, origin at mat centre. Paint is visual only. -->
+<!-- OT p.38. Fixed base, metres, origin at mat centre. Paint is visual only.
+     Regular loop 7.18 x 4.18 m. A 0.33 m black lane plus two 0.035 m lines
+     spans 0.40 m. The passing section shares a dashed centre line (0.765 m total). -->
 <robot name="hy_navi_track">
   <link name="track">
     <inertial>

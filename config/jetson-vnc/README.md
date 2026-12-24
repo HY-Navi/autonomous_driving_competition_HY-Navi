@@ -18,26 +18,19 @@ SSH 터미널을 열어 둔다. TigerVNC Viewer에서 **`127.0.0.1::15902`**로 
 - `python -m scripts.jetson check`는 SSH 도착 주소와 VNC 서버의 응답을 확인한다. 로그인과 화면 수신은 Viewer에서 별도로 확인한다.
 - 랜선으로 초기 연결할 때는 `python -m scripts.jetson wired`가 PC의 기존 `Orin-NX` 프로필 중 `enp12s0` 및 `192.168.100.2/24`에 맞는 프로필을 활성화한다. 장치가 다르면 `--device 장치명`을 붙인다. `wifi`는 유선 SSH에서 무선 접속을 시도한다. 권한을 요구하면 기존 유선 Viewer에서 Jetson의 Wi-Fi 메뉴를 사용한다.
 
-## 해당 차량에 적용한 설정
+## Jetson의 VNC 연결 경로
 
-Jetson의 `~/.config/systemd/user/` 아래에 이 폴더의 서비스 설정 세 파일을 같은 구조로 배치했다. 원본 `jetson-vnc.service`가 유선 IP에만 연결돼 있던 지급 차량용이다. [추가 설정](jetson-vnc.service.d/hy-navi.conf)은 TigerVNC의 `:2` 화면과 TLSVnc 인증을 유지하고 내부 주소에서 수신한다. SSH 터널이 PC의 `127.0.0.1:15902`를 Jetson의 `127.0.0.1:5902`로 연결한다. 기존 유선 접속은 [소켓](hy-navi-vnc-wired.socket)과 [전달 서비스](hy-navi-vnc-wired.service)가 맡는다.
+지급 차량의 `jetson-vnc.service`와 `~/.vnc/jetson-ubuntu-session`을 사용한다. 이 폴더의 서비스 설정 세 파일은 Jetson의 `~/.config/systemd/user/` 아래에 같은 구조로 둔다.
 
-이 차량에서 랜선을 분리한 상태로 SSH와 VNC 화면을 확인했다. 설정 변경 후 유선 직결 재시험과 전원 재부팅 시험은 남아 있다.
+| 연결 | Jetson에서 받는 주소 |
+|---|---|
+| PC의 SSH 터널 `127.0.0.1:15902` | `127.0.0.1:5902` |
+| 유선 직결 | `192.168.100.1:5902` |
 
-### 원상 복구가 필요할 때만
+두 주소는 [소켓](hy-navi-vnc-wired.socket)이 받고 [전달 서비스](hy-navi-vnc-wired.service)가 TigerVNC의 `127.0.0.1:5912`로 연결한다. [서버 설정](jetson-vnc.service.d/hy-navi.conf)은 화면 번호 `:2`와 TLSVnc 인증을 유지한다. 이전 서버가 5902를 사용 중이면 새 소켓과 포트가 충돌한다. 설정을 바꿀 때는 유선 SSH를 유지한 채 이전 서버를 먼저 종료하고 세 파일을 함께 적용한다.
 
-VNC가 재시작되므로 작업을 저장하고 **유선 SSH에서** 실행한다. 세 파일을 별도 폴더로 옮기고 원본 서비스를 다시 불러온다. 무선 VNC 터널은 이 시점부터 사용할 수 없다.
+변경 후에는 유선과 무선에서 각각 화면이 열리는지, 재부팅 후에도 연결되는지 확인한다. `check`로는 서버 응답까지 확인할 수 있다.
 
-```bash
-(
-set -eu
-cd "$HOME/.config/systemd/user"
-backup=$(mktemp -d "$HOME/hy-navi-vnc-backup.XXXXXXXX")
-echo "$backup"
-systemctl --user disable --now hy-navi-vnc-wired.socket
-systemctl --user stop hy-navi-vnc-wired.service
-mv jetson-vnc.service.d/hy-navi.conf hy-navi-vnc-wired.socket hy-navi-vnc-wired.service "$backup/"
-systemctl --user daemon-reload
-systemctl --user restart jetson-vnc.service
-)
-```
+### 원상 복구
+
+VNC가 재시작되므로 작업을 저장하고 유선 SSH로 접속한다. 사용자 서비스에서 `hy-navi-vnc-wired.socket`의 자동 시작을 해제하고 소켓과 전달 서비스를 중지한다. 위 세 파일만 별도 폴더로 옮겨 보관한다. 이후 `systemctl --user daemon-reload`와 `systemctl --user restart jetson-vnc.service`를 순서대로 실행해 원래 유선 연결을 확인한다.
