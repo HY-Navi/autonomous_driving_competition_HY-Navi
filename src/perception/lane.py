@@ -1,0 +1,530 @@
+"""Lane perception: paint mask, bird's eye view, lane lines, centre target point.
+
+Neither MuJoCo nor ROS appears here. The camera is described by plain numbers and
+the input is one BGR frame, so the same code runs on simulator frames now and on
+the car's camera topic later. Lengths are metres, angles radians, + is to the left.
+
+Reference: Aninnom/ERICAR ericar_driver/lane_vision.py, which traces back to the
+ORDA mentoring answer.py. The pipeline shape is theirs; the geometry, the paint
+colours and the lane widths are this track's.
+"""
+import math
+
+import cv2
+import numpy as np
+
+
+# The track paints white lines on a dark mat, with a yellow dashed centre in one
+# section. Thresholds are HSV; the simulator renders paint close to pure white.
+WHITE = (np.array([0, 0, 150]), np.array([180, 70, 255]))
+YELLOW = (np.array([18, 90, 90]), np.array([38, 255, 255]))
+
+
+class Camera:
+    """Pinhole camera fixed to the car, looking forward and tilted down.
+
+    forward, above_ground: lens position in metres, measured from base_link (the
+    midpoint of the two axles) and from the ground.
+    pitch: downward tilt in radians, so the optical axis points below horizontal.
+    fovy: vertical field of view in radians. MuJoCo stores exactly this.
+    size: (width, height) of the frames this camera produces, in pixels.
+    """
+
+    def __init__(self, forward, above_ground, pitch, fovy, size):
+        self.forward, self.above_ground, self.pitch = forward, above_ground, pitch
+        self.fovy, self.size = fovy, size
+        # Square pixels, so one focal length serves both axes.
+        self.focal = size[1] / 2 / math.tan(fovy / 2)
+
+    def ground_limit(self):
+        """Closest ground distance ahead of base_link that the frame can show.
+
+        The bottom row looks down at pitch + fovy/2; anything nearer falls below
+        the frame. Worth checking before choosing a lookahead the camera cannot see.
+        """
+        below = self.pitch + self.fovy / 2
+        return self.forward + self.above_ground / math.tan(below)
+
+    def project(self, forward, left):
+        """Ground points (metres ahead of and left of base_link) to pixel columns/rows.
+
+        Returns (x, y) float arrays plus a mask of the points that land in frame.
+        Points at or behind the horizon get a False mask entry.
+        """
+        width, height = self.size
+        dx = forward - self.forward
+        depth = math.cos(self.pitch) * dx + math.sin(self.pitch) * self.above_ground
+        up = math.sin(self.pitch) * dx - math.cos(self.pitch) * self.above_ground
+        safe = np.maximum(depth, 1e-3)
+        x = (width - 1) / 2 - self.focal * left / safe
+        y = (height - 1) / 2 - self.focal * up / safe
+        inside = (depth > 0) & (x >= 0) & (x <= width - 1) & (y >= 0) & (y <= height - 1)
+        return x, y, inside
+
+
+class BirdsEye:
+    """Resample a camera frame onto a fixed metric grid of the ground.
+
+    Rows run from `far` at the top to `near` at the bottom, columns span
+    `view_width` centred on base_link, so one pixel is a constant number of
+    metres and a lane keeps its width wherever it appears.
+
+    `far` is 1.60 m because that is as far as this lens is worth reading. Counting
+    the image rows that actually cover each 20 cm band of ground, from a straight,
+    car on the lane centre:
+
+        0.6-0.8 m   86 rows,  2.3 mm of ground per row
+        1.4-1.6 m   13 rows, 15.4 mm
+        1.6-1.8 m    9 rows, 22.2 mm
+        2.2-2.4 m    6 rows, 33.3 mm
+
+    The grid runs at 381 rows per metre, so a band at 2.2 m asks 76 grid rows of
+    6 real ones: that is interpolation, not sight. Pushing far to 2.00 m turned a
+    completed lap into a failure at 8.1 m. The lens sits 0.23 m up with 10.6 deg
+    of downtilt, which is what compresses distance into so few rows; raising or
+    tilting the camera is the only way to see further, not a larger grid.
+
+    Measured on this track, 1.20 m wide beat 2.00 m in a closed-loop lap (103 mm
+    worst offset against 651 mm): the wider window pulls in paint from the next
+    straight once the car is in a corner and the search starts on the wrong line.
+    Dropping `far` from 1.60 to 1.30 was worse again, so the long rows earn their
+    keep even though the lens barely resolves them.
+    """
+
+    def __init__(self, camera, *, near=0.55, far=1.60, view_width=1.20,
+                 width_px=240, height_px=400):
+        self.camera = camera
+        self.near, self.far, self.view_width = near, far, view_width
+        self.width_px, self.height_px = width_px, height_px
+        self.scale = width_px / view_width              # pixels per metre across
+        self.row_m = (far - near) / (height_px - 1)     # metres per row down
+        rows, cols = np.indices((height_px, width_px), dtype=np.float32)
+        forward = far - rows / (height_px - 1) * (far - near)
+        left = (0.5 - cols / (width_px - 1)) * view_width
+        x, y, inside = camera.project(forward, left)
+        # Send out-of-frame cells to -1 so remap fills them with the border value.
+        self.map_x = np.where(inside, x, -1).astype(np.float32)
+        self.map_y = np.where(inside, y, -1).astype(np.float32)
+        self.inside = inside
+
+    def forward_at(self, row):
+        """Metres ahead of base_link for a grid row."""
+        return self.far - row / (self.height_px - 1) * (self.far - self.near)
+
+    def row_at(self, forward):
+        """Grid row for a distance ahead of base_link."""
+        return (self.far - forward) / (self.far - self.near) * (self.height_px - 1)
+
+    def left_at(self, col):
+        """Metres left of base_link for a grid column."""
+        return (0.5 - col / (self.width_px - 1)) * self.view_width
+
+    def warp(self, image):
+        """Resample one frame or mask onto the grid."""
+        return cv2.remap(image, self.map_x, self.map_y, cv2.INTER_NEAREST,
+                         borderMode=cv2.BORDER_CONSTANT)
+
+
+def paint_masks(bgr):
+    """Split a BGR frame into white and yellow paint masks."""
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    return cv2.inRange(hsv, *WHITE), cv2.inRange(hsv, *YELLOW)
+
+
+class LaneFinder:
+    """Grid of paint to one pure pursuit target point on the lane centre.
+
+    `pursuit_distance` was swept in a closed-loop run, worst offset from the lane
+    centre over 900 frames, with the corner hold of src.control.pursuit in place:
+
+        0.60  1361 mm   0.76   361 mm   0.80   133 mm
+        0.70   376 mm   0.77    99 mm   0.85   156 mm
+        0.75   369 mm   0.78    97 mm   0.90   245 mm
+
+    Short lookaheads lose because the lens cannot see inside 0.655 m of the rear
+    axle, so the target has to be extrapolated. Note the step between 0.76 and
+    0.77, not a smooth optimum: below it the car leaves the first corner too wide
+    to find the lane again on the next straight, and everything after is lost. So
+    err high rather than low, since 0.78 upwards decays gently while 0.02 m lower
+    falls off a cliff.
+
+    The two lines sit `lane_width` apart centre to centre: sim/track/build.py
+    makes that LINE + BLACK = 0.365 m, and the grid measures 0.366 m. The corner
+    arcs are concentric (outer 1.105 m, lane centre 0.905 m), so unlike the track
+    ERICAR drove, this lane keeps one width and needs no widening by curvature.
+
+    The target is reported from the rear axle, not from base_link, because that
+    is the point a front-steered car turns about. `reference_behind` is how far
+    the rear axle sits behind the grid origin.
+    """
+
+    def __init__(self, bev, *, lane_width=0.365, windows=12, margin=0.09,
+                 minimum_pixels=25, pursuit_distance=0.78, reference_behind=0.135,
+                 refit_tolerance=0.02, smoothing=0.55, extrapolate=0.25,
+                 max_curvature=5.0, lookahead_gain=1.80, lookahead_max=1.40,
+                 lookahead_smoothing=0.08, forget_after=15):
+        self.bev, self.lane_width = bev, lane_width
+        self.windows, self.margin = windows, margin
+        self.minimum_pixels, self.refit_tolerance = minimum_pixels, refit_tolerance
+        self.pursuit_distance, self.reference_behind = pursuit_distance, reference_behind
+        self.pursuit_floor = pursuit_distance   # follow_speed never goes below it
+        self.forget_after = forget_after        # blind frames before the name memory goes
+        self.smoothing, self.extrapolate = smoothing, extrapolate
+        self.max_curvature = max_curvature
+        self.lookahead_gain, self.lookahead_max = lookahead_gain, lookahead_max
+        self.lookahead_smoothing = lookahead_smoothing
+        self.previous_centre = None   # grid column, seeds the next search
+        self.named_centre = None      # grid column, names a lone line
+        self.blind = 0                # frames in a row with no fit at all
+
+    def find_starts(self, grid):
+        """Columns to start the lowest window on, from a histogram of the near rows."""
+        band = grid[int(self.bev.height_px * 0.72):]
+        histogram = band.sum(axis=0) / 255.0
+        middle = self.previous_centre if self.previous_centre is not None else self.bev.width_px / 2
+        middle = int(np.clip(middle, 1, self.bev.width_px - 1))
+        starts = {}
+        for side, columns in (('left', np.arange(middle)), ('right', np.arange(middle, self.bev.width_px))):
+            if len(columns) and histogram[columns].max() >= 2:
+                starts[side] = int(columns[histogram[columns].argmax()])
+        return starts
+
+    def sliding_window(self, rows, cols, start, side, boxes):
+        """Walk windows up the grid collecting paint, carrying the last shift along.
+
+        Carrying the shift is what lets the window stay on a line that curves away;
+        without it the window falls off the line a third of the way up a corner.
+        """
+        margin = self.margin * self.bev.scale
+        picked, last, missing, x = [], None, 0, float(start)
+        height = self.bev.height_px
+        for i in range(self.windows):
+            low, high = height - (i + 1) * height // self.windows, height - i * height // self.windows
+            boxes.append(dict(side=side, x0=x - margin, x1=x + margin, y0=low, y1=high))
+            inside = np.flatnonzero((rows >= low) & (rows < high) & (np.abs(cols - x) < margin))
+            if len(inside) >= self.minimum_pixels:
+                mean = float(cols[inside].mean())
+                x = mean + (0.0 if last is None else float(np.clip(mean - last, -margin, margin)))
+                last, missing = mean, 0
+                picked.extend(inside.tolist())
+            elif picked:
+                missing += 1
+                if missing > 1:
+                    break
+        return picked
+
+    def label_lines(self, fits, spans, counts):
+        """Drop a line that was found twice, then name what is left by where it sits.
+
+        Once the lane curves out of the histogram band both searches can walk onto
+        the same painted line. Averaging the two centre estimates that come out of
+        that puts the target half a lane off, which steers the wrong way into a
+        corner, so the duplicate has to go before anything else uses the fits.
+
+        The side a line was searched from is only a guess. With both lines the
+        near ends decide; with one, see `name_single`.
+        """
+        if not fits:
+            return fits, spans
+        near = {s: float(np.polyval(fits[s], spans[s][1])) for s in fits}
+        if len(fits) == 2 and abs(near['left'] - near['right']) < 0.6 * self.lane_width * self.bev.scale:
+            keep = max(fits, key=lambda s: counts[s])
+            fits, spans, near = {keep: fits[keep]}, {keep: spans[keep]}, {keep: near[keep]}
+        if len(fits) == 1:
+            side = next(iter(fits))
+            name = self.name_single(fits[side])
+            return {name: fits[side]}, {name: spans[side]}
+        if near['left'] > near['right']:              # searches crossed over
+            fits = dict(left=fits['right'], right=fits['left'])
+            spans = dict(left=spans['right'], right=spans['left'])
+        return fits, spans
+
+    def name_single(self, fit):
+        """Name the only line in sight so that the lane centre stays continuous.
+
+        Naming it by which side of the car it sits on flips the moment the line
+        crosses the car's centreline, and in a corner it does. Measured on the top
+        left corner at 19 rad/s, the name went from right to left in one frame,
+        the reported error jumped +311 mm to -148 mm, the wheel unwound from 0.284
+        to 0.051 rad and the car took the rest of the corner at full speed, which
+        is the swing out onto the left straight.
+
+        A lane centre cannot move half a lane width in a thirtieth of a second, so
+        the name that keeps it where it was is the right one. With nothing yet
+        remembered the old rule stands, and when both lines come back into view
+        `label_lines` names them by position and corrects the memory.
+        """
+        row = self.bev.height_px * 0.8
+        at = float(np.polyval(fit, row))
+        if self.named_centre is None:
+            return 'left' if at < (self.bev.width_px - 1) / 2 else 'right'
+        half = self.lane_width / 2 * self.bev.scale
+        return min((('left', at + half), ('right', at - half)),
+                   key=lambda guess: abs(guess[1] - self.named_centre))[0]
+
+    def centre_points(self, side, fit, span):
+        """Points on the lane centre, offset inward from one fitted line.
+
+        Walking the normal inward from a single line keeps a target even when the
+        other line is missing, which is most of a corner.
+        """
+        bev = self.bev
+        rows = np.arange(span[0], span[1] + 1, 3.0)
+        if len(rows) < 3:
+            return None
+        cols = np.polyval(fit, rows)
+        slope = np.polyval(np.polyder(fit), rows)
+        forward = np.array([bev.forward_at(r) for r in rows])
+        left = np.array([bev.left_at(c) for c in cols])
+        # Travel direction along the line, in metres: up one row is row_m forward.
+        tf, tl = np.full_like(rows, bev.row_m), slope / bev.scale
+        norm = np.hypot(tf, tl)
+        tf, tl = tf / norm, tl / norm
+        # Inward is to the right of travel for the left line, to the left for the right one.
+        nf, nl = (tl, -tf) if side == 'left' else (-tl, tf)
+        half = self.lane_width / 2
+        return forward + half * nf, left + half * nl
+
+    def target(self, centres):
+        """The centre-line point `pursuit_distance` from the rear axle.
+
+        The centre points are fitted as lateral(ahead) in metres and the chord is
+        solved on that curve, so the target may sit nearer than the nearest point
+        the camera saw. That matters on this track: the lens cannot see inside
+        0.655 m of the rear axle, while the corner radius is only 0.905 m, and a
+        lookahead that large makes pure pursuit cut the corner. Extrapolation is
+        capped at `extrapolate` metres so a bad fit cannot invent a far-off target.
+        """
+        forward, left = centres
+        ahead = forward + self.reference_behind
+        usable = ahead > 0.05
+        if usable.sum() < 3:
+            return None
+        ahead, left = ahead[usable], left[usable]
+        curve = np.polyfit(ahead, left, 2)
+        floor = max(0.1, ahead.min() - self.extrapolate)
+        samples = np.linspace(floor, max(ahead.max(), floor + 0.05), 400)
+        chord = np.hypot(samples, np.polyval(curve, samples))
+        i = int(np.argmin(np.abs(chord - self.pursuit_distance)))
+        # Refuse a target the curve never actually reaches near the wanted chord.
+        if abs(chord[i] - self.pursuit_distance) > 0.12:
+            return None
+        return float(samples[i]), float(np.polyval(curve, samples[i]))
+
+    def follow_speed(self, velocity):
+        """Grow the lookahead with speed, before find(), once a frame.
+
+        Pure pursuit needs the target further out as the car goes faster, or it
+        aims at a point it has nearly reached. `pursuit_distance` alone capped the
+        lap at 8 rad/s at the wheels; scaled this way the car completes a lap at
+        11, which is 0.314 m/s against 0.226 m/s, and 11.5 fails.
+
+        The gain is not simply `pursuit_distance` over the speed it was tuned at,
+        which would be 2.44. That value tracked well enough through a corner but
+        left the lookahead long on the straights, where the car converges back to
+        the centre, and the return was too slow to finish inside the 1.97 m side
+        straights: the car came out of a corner 168 mm wide, overshot to 79 mm
+        inside, and met the next corner still leaning in. Measured over a lap,
+        worst distance from the lane centre by gain: 2.44 gave 168 mm, 2.20 gave
+        143, 2.00 gave 126, 1.90 gave 89, 1.80 gave 79, 1.60 gave 112. Shortening
+        it is also what let the speed rise: at 2.44 the car lapped at 12 rad/s at
+        the wheels, at 1.80 it laps at 19, which is 0.526 m/s against 0.332.
+
+        It is smoothed because following the measured speed directly
+        swung the lookahead 0.78 to 1.06 and back through one corner, and the
+        target jumped with it: the reported error went +0.49 to +0.14 in four
+        frames, which the jump guard then had to absorb.
+        """
+        want = min(self.lookahead_max, max(self.pursuit_floor, self.lookahead_gain * velocity))
+        self.pursuit_distance += self.lookahead_smoothing * (want - self.pursuit_distance)
+        return self.pursuit_distance
+
+    def on_yellow(self, fit, span, yellow, reach=4):
+        """Share of a fit's length that runs over yellow paint."""
+        rows = np.arange(int(span[0]), int(span[1]) + 1)
+        cols = np.clip(np.round(np.polyval(fit, rows)).astype(int), 0, self.bev.width_px - 1)
+        hits = 0
+        for row, col in zip(rows, cols):
+            lo, hi = max(0, col - reach), min(self.bev.width_px, col + reach + 1)
+            hits += yellow[row, lo:hi].any()
+        return hits / max(1, len(rows))
+
+    def name_by_yellow(self, fits, spans, yellow):
+        """Force the yellow divider to be the right line, whatever side it is on.
+
+        Position alone names the lines, and in the bottom left corner the loop's
+        white line falls away to the edge of the view while the yellow divider
+        sits left of the car. Named 'left', the divider puts the centre half a
+        lane further right, which is the middle of the passing bay, and the car
+        changed lane every time it came out of that corner. The divider is the
+        outer edge of the loop lane by construction, so it is always the right
+        line and the lane is always inside it.
+        """
+        if not fits or not yellow.any():
+            return fits, spans
+        painted = {s: self.on_yellow(fits[s], spans[s], yellow) for s in fits}
+        divider = max(painted, key=painted.get)
+        if painted[divider] < 0.5 or divider == 'right':
+            return fits, spans
+        other = next((s for s in fits if s != divider), None)
+        if other is not None and painted[other] >= 0.5:
+            return fits, spans                      # both on yellow, trust position
+        named = {'right': fits[divider]}, {'right': spans[divider]}
+        if other is not None:
+            named[0]['left'], named[1]['left'] = fits[other], spans[other]
+        return named
+
+    def keep_inside_yellow(self, white, yellow):
+        """Join the two paint grids, dropping everything beyond the yellow line.
+
+        The bottom of this track is two lanes wide: the loop lane, then a yellow
+        dashed divider, then a passing bay. Both lanes are a white line and a
+        yellow line 0.365 m apart, so paint alone cannot tell them apart, and the
+        car drove the length of the bottom straight in the bay, dead centre at
+        y = -2.08, until the bay ended at x = 2.605 and the lane vanished.
+
+        The yellow line is the one rule that separates them: it is the outer edge
+        of the loop lane and must stay on the right. Erasing the paint past it
+        leaves the bay invisible, and if the car is already in the bay the loop
+        lane is the only thing left to steer back to. Columns grow to the right.
+        """
+        spots = yellow.nonzero()
+        if len(spots[0]) < 60 or np.ptp(spots[0]) < 0.25 * self.bev.height_px:
+            return cv2.bitwise_or(white, yellow)     # no divider in sight
+        edge = np.polyval(np.polyfit(*spots, 2), np.arange(self.bev.height_px))
+        keep = np.arange(self.bev.width_px)[None, :] <= (edge + self.margin * self.bev.scale / 3)[:, None]
+        return cv2.bitwise_or(white, yellow) * keep.astype(np.uint8)
+
+    def crossings(self, grid, fits, *, share=0.5, min_fill=0.30, min_rows=4):
+        """Paint laid across the lane, which is what the finish markings are.
+
+        The two lane lines run up the sides of the grid and nothing else fills the
+        middle, so a band of paint there is a marking painted across the lane. How
+        much of the lane it fills says which one it is. Measured on this track,
+        approaching the finish on the top straight:
+
+            white stop line   fills 1.00 of the lane, 13 rows (35 mm)
+            checkerboard      fills 0.50, because it alternates by row
+
+        The window follows the lane centre taken from `fits` rather than the middle
+        of the grid: the car can sit 140 mm off centre, which is further than half
+        the window, and a window pinned to the grid would then read a lane line as
+        a marking.
+
+        Returns one dict per band, nearest first: `forward` to its middle in metres
+        from base_link, `fill` at its strongest row, and `length` in metres.
+        """
+        if not fits:
+            return []
+        bev = self.bev
+        rows = np.arange(bev.height_px)
+        half = self.lane_width * bev.scale / 2
+        if 'left' in fits and 'right' in fits:
+            centre = (np.polyval(fits['left'], rows) + np.polyval(fits['right'], rows)) / 2
+        elif 'left' in fits:
+            centre = np.polyval(fits['left'], rows) + half
+        else:
+            centre = np.polyval(fits['right'], rows) - half
+        reach = max(1, int(share * half))
+        columns = np.clip(np.round(centre)[:, None] + np.arange(-reach, reach + 1)[None, :],
+                          0, bev.width_px - 1).astype(int)
+        fill = grid[rows[:, None], columns].mean(axis=1) / 255.0
+        painted = fill >= min_fill
+        found, start = [], None
+        for row in range(bev.height_px + 1):
+            if row < bev.height_px and painted[row]:
+                start = row if start is None else start
+                continue
+            if start is not None:
+                if row - start >= min_rows:
+                    found.append(dict(
+                        forward=float(bev.forward_at((start + row - 1) / 2)),
+                        fill=float(fill[start:row].max()),
+                        length=float((row - start) * (bev.far - bev.near)
+                                     / (bev.height_px - 1))))
+                start = None
+        return sorted(found, key=lambda band: band['forward'])
+
+    def find(self, bgr):
+        """One frame to a lane result. `forward` and `error` are from the rear axle."""
+        bev = self.bev
+        white, yellow = paint_masks(bgr)
+        grid = self.keep_inside_yellow(bev.warp(white), bev.warp(yellow))
+        rows, cols = grid.nonzero()
+        result = dict(valid=False, error=0.0, forward=self.pursuit_distance, curvature=0.0,
+                      grid=grid, boxes=[], fits={}, spans={}, centres={}, targets={})
+        fits, spans, counts = {}, {}, {}
+        for side, start in self.find_starts(grid).items():
+            picked = self.sliding_window(rows, cols, start, side, result['boxes'])
+            if len(picked) < 3 * self.minimum_pixels:
+                continue
+            y, x = rows[picked], cols[picked]
+            if np.ptp(y) < 0.16 * bev.height_px:      # too short a stub to trust as a curve
+                continue
+            fit = np.polyfit(y, x, 2)
+            # Drop pixels the fit disagrees with and fit again: a stop line touching
+            # the lane line drags the curve sideways otherwise.
+            near = np.abs(x - np.polyval(fit, y)) < self.refit_tolerance * bev.scale
+            if near.sum() >= 3 * self.minimum_pixels and not near.all():
+                y, x = y[near], x[near]
+                fit = np.polyfit(y, x, 2)
+            fits[side], spans[side] = fit, (float(y.min()), float(y.max()))
+            counts[side] = len(y)
+        fits, spans = self.label_lines(fits, spans, counts)
+        fits, spans = self.name_by_yellow(fits, spans, bev.warp(yellow))
+        result.update(fits=fits, spans=spans)
+        if not fits:
+            self.previous_centre = None
+            self.blind += 1
+            if self.blind >= self.forget_after:
+                self.named_centre = None
+            return result
+        self.blind = 0
+
+        targets = {}
+        for side, fit in fits.items():
+            centres = self.centre_points(side, fit, spans[side])
+            if centres is None:
+                continue
+            result['centres'][side] = centres
+            point = self.target(centres)
+            if point is not None:
+                targets[side] = point
+        if not targets:
+            return result
+
+        forward, error = np.mean(list(targets.values()), axis=0)
+        # Remember the lane centre only with both lines; a single line gives a
+        # centre guess that would pin the next search to the wrong column.
+        row = bev.height_px * 0.8
+        columns = [np.polyval(f, row) + (self.lane_width / 2 * bev.scale) * (1 if s == 'left' else -1)
+                   for s, f in fits.items()]
+        centre = float(np.mean(columns))
+        if self.previous_centre is not None:
+            centre = self.smoothing * centre + (1 - self.smoothing) * self.previous_centre
+        self.previous_centre = centre if len(fits) == 2 else None
+        # Unlike previous_centre, which seeds the next search and is only trusted
+        # from two lines, this is kept through single line frames: naming a lone
+        # line is exactly what a corner needs and exactly when both lines are gone.
+        self.named_centre = centre
+        result.update(valid=True, forward=float(forward), error=float(error),
+                      fits=fits, spans=spans, targets=targets,
+                      curvature=max(self.line_curvature(f, spans[s]) for s, f in fits.items()))
+        # Refuse a fit the track cannot produce. The tightest painted line here is
+        # the inner edge of a corner, radius 0.7225 m, and a parabola through an
+        # arc reads a little higher than that, up to 3.4 measured on a real corner.
+        # Anything far above is a bad fit, not a tight bend. Over the bottom two
+        # lane section the finder locked onto the passing bay and reported 8.4,
+        # then 19.7, which is a 5 cm radius, and the sign of the error flipped
+        # with it; the car then held full lock the wrong way and left the mat.
+        if result['curvature'] > self.max_curvature:
+            result.update(valid=False, error=0.0, curvature=0.0)
+        return result
+
+    def line_curvature(self, fit, span):
+        """Largest curvature of one fitted line over the rows it covers, in 1/m."""
+        bev = self.bev
+        rows = np.arange(span[0], span[1] + 1, 3.0)
+        slope = np.polyval(np.polyder(fit), rows) / (bev.scale * bev.row_m)
+        return float(np.max(np.abs(2 * fit[0]) / bev.scale / bev.row_m ** 2
+                            / (1 + slope ** 2) ** 1.5))

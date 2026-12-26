@@ -1,6 +1,6 @@
 # HY-Navi | 자율주행 경진대회 본선
 
-PC에서 [실차를 WASD로 조작](src/control/README.md)하거나 [MuJoCo 트랙에서 연습](sim/README.md#wasd-주행-연습)할 수 있다. [센서 진단](docs/sensors.md)은 카메라와 라이다를 기록하고 분석한다. 카메라 단독 자율주행은 보류했다.
+PC에서 [실차를 WASD로 조작](src/control/README.md)하거나 [MuJoCo 트랙에서 연습](sim/README.md#wasd-주행-연습)할 수 있다. [센서 진단](docs/sensors.md)은 카메라와 라이다를 기록하고 분석한다. [카메라 단독 자율주행](sim/README.md#카메라-자율주행-1랩)은 시뮬레이터에서 1랩 주행과 정지까지 동작한다.
 
 ## 차량 없이 시작하기
 
@@ -21,6 +21,7 @@ python -m unittest discover -s tests -v
 
 | 하고 싶은 일 | 안내 |
 |---|---|
+| 카메라만으로 1랩 주행 후 정지 | [자율주행 1랩](sim/README.md#카메라-자율주행-1랩) · `python -m sim.lap` |
 | PC에서 WASD로 모의 주행 | [키보드 연습](sim/README.md#wasd-주행-연습) · `python -m sim.wasd` |
 | PC 키보드로 실차 조작 | [실차 WASD 준비와 실행](src/control/README.md) · [Jetson 수신기와 모터 명령](src/vehicle/README.md) |
 | 핫스팟으로 SSH와 VNC 연결 | [새 환경과 재접속 절차](https://app.notion.com/p/440243d742fa8037820bea96e8a79f36) · [Jetson 설정](config/jetson-vnc/README.md) |
