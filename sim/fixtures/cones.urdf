@@ -1,0 +1,452 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="hy_navi_cones">
+  <material name="cone_green">
+    <color rgba="0.56 0.82 0.31 1" />
+  </material>
+  <material name="cone_red">
+    <color rgba="0.85 0.15 0.12 1" />
+  </material>
+  <link name="cone_origin" />
+  <joint name="place_cone_red" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_red" />
+    <origin xyz="-2.4000 2.0600 0" />
+  </joint>
+  <link name="cone_red">
+    <visual name="cone_red_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_red" />
+    </visual>
+    <visual name="cone_red_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_red" />
+    </visual>
+    <collision name="cone_red_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_cone_0l" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_0l" />
+    <origin xyz="-1.9156 1.5664 0" />
+  </joint>
+  <link name="cone_0l">
+    <visual name="cone_0l_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <visual name="cone_0l_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <collision name="cone_0l_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_cone_0r" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_0r" />
+    <origin xyz="-2.2844 1.8736 0" />
+  </joint>
+  <link name="cone_0r">
+    <visual name="cone_0r_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <visual name="cone_0r_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <collision name="cone_0r_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_cone_1l" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_1l" />
+    <origin xyz="-2.1114 1.3314 0" />
+  </joint>
+  <link name="cone_1l">
+    <visual name="cone_1l_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <visual name="cone_1l_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <collision name="cone_1l_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_cone_1r" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_1r" />
+    <origin xyz="-2.4802 1.6387 0" />
+  </joint>
+  <link name="cone_1r">
+    <visual name="cone_1r_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <visual name="cone_1r_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <collision name="cone_1r_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_cone_2l" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_2l" />
+    <origin xyz="-2.2644 1.1346 0" />
+  </joint>
+  <link name="cone_2l">
+    <visual name="cone_2l_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <visual name="cone_2l_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <collision name="cone_2l_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_cone_2r" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_2r" />
+    <origin xyz="-2.6937 1.3493 0" />
+  </joint>
+  <link name="cone_2r">
+    <visual name="cone_2r_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <visual name="cone_2r_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <collision name="cone_2r_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_cone_3l" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_3l" />
+    <origin xyz="-2.4011 0.8611 0" />
+  </joint>
+  <link name="cone_3l">
+    <visual name="cone_3l_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <visual name="cone_3l_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <collision name="cone_3l_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_cone_3r" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_3r" />
+    <origin xyz="-2.8305 1.0757 0" />
+  </joint>
+  <link name="cone_3r">
+    <visual name="cone_3r_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <visual name="cone_3r_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <collision name="cone_3r_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_cone_4l" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_4l" />
+    <origin xyz="-2.5208 0.6017 0" />
+  </joint>
+  <link name="cone_4l">
+    <visual name="cone_4l_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <visual name="cone_4l_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <collision name="cone_4l_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_cone_4r" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_4r" />
+    <origin xyz="-2.9665 0.7800 0" />
+  </joint>
+  <link name="cone_4r">
+    <visual name="cone_4r_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <visual name="cone_4r_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <collision name="cone_4r_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_cone_5l" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_5l" />
+    <origin xyz="-2.6344 0.3178 0" />
+  </joint>
+  <link name="cone_5l">
+    <visual name="cone_5l_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <visual name="cone_5l_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <collision name="cone_5l_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_cone_5r" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_5r" />
+    <origin xyz="-3.0801 0.4960 0" />
+  </joint>
+  <link name="cone_5r">
+    <visual name="cone_5r_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <visual name="cone_5r_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <collision name="cone_5r_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_cone_6l" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_6l" />
+    <origin xyz="-2.6939 0.0732 0" />
+  </joint>
+  <link name="cone_6l">
+    <visual name="cone_6l_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <visual name="cone_6l_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <collision name="cone_6l_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_cone_6r" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_6r" />
+    <origin xyz="-3.1676 0.1505 0" />
+  </joint>
+  <link name="cone_6r">
+    <visual name="cone_6r_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <visual name="cone_6r_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <collision name="cone_6r_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_cone_7l" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_7l" />
+    <origin xyz="-2.7431 -0.2287 0" />
+  </joint>
+  <link name="cone_7l">
+    <visual name="cone_7l_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <visual name="cone_7l_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <collision name="cone_7l_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_cone_7r" type="fixed">
+    <parent link="cone_origin" />
+    <child link="cone_7r" />
+    <origin xyz="-3.2169 -0.1513 0" />
+  </joint>
+  <link name="cone_7r">
+    <visual name="cone_7r_body">
+      <geometry>
+        <mesh filename="cone.obj" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <visual name="cone_7r_plate">
+      <origin xyz="0 0 0.0030" />
+      <geometry>
+        <box size="0.1 0.1 0.006" />
+      </geometry>
+      <material name="cone_green" />
+    </visual>
+    <collision name="cone_7r_c">
+      <origin xyz="0 0 0.0750" />
+      <geometry>
+        <cylinder radius="0.05" length="0.15" />
+      </geometry>
+    </collision>
+  </link>
+</robot>

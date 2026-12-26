@@ -63,8 +63,14 @@ class PracticeKeys:
 class PracticeCar:
     """Steering angles and wheel speeds are practice estimates, uncalibrated on the car."""
 
-    def __init__(self):
-        self.model, self.data = scene.load()
+    def __init__(self, signal=None, cones=False):
+        """signal: None for a bare track, or 'red'/'green'/'off' to add the
+        speed signs and the traffic light. The fixtures are placed when the model
+        is built, so a run that wants them on a later lap has to load with them
+        and switch the lamp with scene.set_signal().
+
+        cones: True adds the second lap cones, one red one blocking the lane."""
+        self.model, self.data = scene.load(signal=signal, cones=cones)
         self._start = copy(self.data)
         self._renderer = None   # built on the first camera_rgb() call
 
