@@ -15,11 +15,16 @@ from xml.etree import ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
 
-# A small training cone. The dots on the diagram measure 8 to 9 cm across on a
-# mat whose yellow dashed line is a known 5.00 m, and a cone that wide is about
-# 15 cm tall. The height is the one number the top-down drawing cannot give.
-BASE_RADIUS, HEIGHT = 0.045, 0.150
-PLATE, PLATE_THICK = 0.090, 0.006
+# A traffic cone of the usual proportions, with its base about 0.45 of its
+# height. The height is set by the lidar, not by the drawing: the laser sweeps
+# at exactly 26.0 cm, so anything shorter than that is invisible to it, and a
+# 20 cm cone the size of the drawing's dots returned nothing at any distance.
+# At 35 cm the cone is 4.1 cm wide where the beam crosses it and comes back
+# with 34 rays at 0.4 m and still 9 at 3 m. The footprint is therefore wider
+# than the 8 to 11 cm dots on the event drawing; measure a real cone before
+# trusting either number.
+BASE_RADIUS, HEIGHT = 0.080, 0.350
+PLATE, PLATE_THICK = 0.180, 0.008
 SIDES = 20
 
 GREEN = '0.56 0.82 0.31 1'
@@ -34,21 +39,23 @@ RED = '0.85 0.15 0.12 1'
 # puts this one out once the car has passed the first corner, and it is what
 # sends the car into the infield. The diagram draws it green and twice the size
 # of the rest; it is red because that is what the team was told.
-LANE_CONE = (-1.43, 2.06)
+LANE_CONE = (-2.43, 2.06)
 
-# The way through the infield: five pairs running down from the top straight,
-# then a turn west into two rows that lead back out to the left straight.
+# The way through the infield: a gate just off the top straight, five pairs
+# running down, then a turn west into two rows that lead out to the left
+# straight. The topmost cone sits 3 cm clear of the lane's inner line, so the
+# path starts against the track rather than floating in the infield.
 SLALOM = [
-    (-2.23, +1.34),
-    (-1.82, +1.13), (-2.38, +1.13),
-    (-1.94, +0.91), (-2.48, +0.89),
-    (-1.86, +0.67), (-2.39, +0.66),
-    (-1.82, +0.46), (-2.36, +0.45),
-    (-1.96, +0.22), (-2.50, +0.22),
-    (-2.12, +0.00), (-2.67, +0.01), (-2.88, -0.02), (-3.12, -0.04),
-    (-2.20, -0.19),
-    (-2.39, -0.36),
-    (-2.65, -0.45), (-2.88, -0.47), (-3.10, -0.47),
+    (-2.23, +1.83),
+    (-1.82, +1.62), (-2.38, +1.62),
+    (-1.94, +1.40), (-2.48, +1.38),
+    (-1.86, +1.16), (-2.40, +1.15),
+    (-1.82, +0.95), (-2.36, +0.94),
+    (-1.96, +0.71), (-2.50, +0.71),
+    (-2.12, +0.49), (-2.67, +0.50), (-2.89, +0.47), (-3.12, +0.45),
+    (-2.20, +0.30),
+    (-2.39, +0.13),
+    (-2.65, +0.04), (-2.88, +0.02), (-3.10, +0.02),
 ]
 
 
@@ -74,7 +81,7 @@ def cones():
             [(f'cone_{i:02d}', x, y, GREEN) for i, (x, y) in enumerate(SLALOM)])
 
 
-def cones_urdf(path):
+def cones_urdf(path, mesh='cone.obj'):
     robot = ET.Element('robot', name='hy_navi_cones')
     ET.SubElement(ET.SubElement(robot, 'material', name='cone_green'),
                   'color', rgba=GREEN)
@@ -90,7 +97,7 @@ def cones_urdf(path):
         ET.SubElement(joint, 'origin', xyz=f'{x:.4f} {y:.4f} 0')
         link = ET.SubElement(robot, 'link', name=name)
         visual = ET.SubElement(link, 'visual', name=f'{name}_body')
-        ET.SubElement(ET.SubElement(visual, 'geometry'), 'mesh', filename='cone.obj')
+        ET.SubElement(ET.SubElement(visual, 'geometry'), 'mesh', filename=mesh)
         ET.SubElement(visual, 'material',
                       name='cone_red' if colour == RED else 'cone_green')
         plate = ET.SubElement(link, 'visual', name=f'{name}_plate')
