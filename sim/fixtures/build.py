@@ -15,25 +15,41 @@ from xml.etree import ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
 
-# A small training cone. The diagram's dots are about 10 cm across on a mat whose
-# long side is 7.18 m, and a cone that wide is about 15 cm tall.
-BASE_RADIUS, HEIGHT = 0.050, 0.150
-PLATE, PLATE_THICK = 0.100, 0.006
+# A small training cone. The dots on the diagram measure 8 to 9 cm across on a
+# mat whose yellow dashed line is a known 5.00 m, and a cone that wide is about
+# 15 cm tall. The height is the one number the top-down drawing cannot give.
+BASE_RADIUS, HEIGHT = 0.045, 0.150
+PLATE, PLATE_THICK = 0.090, 0.006
 SIDES = 20
 
 GREEN = '0.56 0.82 0.31 1'
 RED = '0.85 0.15 0.12 1'
 
-# The lane is blocked here, on the centre line of the top straight, near its left
-# end. This is the cone an official puts out once the car has passed the first
-# corner, and it is what sends the car into the infield.
-RED_CONE = (-2.40, 2.06)
+# Read off the event's second lap diagram, in metres, by locating each cone
+# against the yellow dashed line. The check: the loop's left edge came out at
+# -3.588 m against the -3.59 the track is built to, and the cone below landed
+# on y +2.058 against a lane centre of +2.06.
+#
+# The lane is blocked here, on the centre line of the top straight. An official
+# puts this one out once the car has passed the first corner, and it is what
+# sends the car into the infield. The diagram draws it green and twice the size
+# of the rest; it is red because that is what the team was told.
+LANE_CONE = (-1.43, 2.06)
 
-# Centre of the corridor through the infield, from where it leaves the top
-# straight to where it rejoins the left straight. Read off the diagram.
-CORRIDOR = [(-2.10, 1.72), (-2.45, 1.30), (-2.70, 0.80), (-2.90, 0.30), (-2.98, -0.19)]
-GATE = 0.48          # between the two cones of a pair, centre to centre
-PAIRS = 8
+# The way through the infield: five pairs running down from the top straight,
+# then a turn west into two rows that lead back out to the left straight.
+SLALOM = [
+    (-2.23, +1.34),
+    (-1.82, +1.13), (-2.38, +1.13),
+    (-1.94, +0.91), (-2.48, +0.89),
+    (-1.86, +0.67), (-2.39, +0.66),
+    (-1.82, +0.46), (-2.36, +0.45),
+    (-1.96, +0.22), (-2.50, +0.22),
+    (-2.12, +0.00), (-2.67, +0.01), (-2.88, -0.02), (-3.12, -0.04),
+    (-2.20, -0.19),
+    (-2.39, -0.36),
+    (-2.65, -0.45), (-2.88, -0.47), (-3.10, -0.47),
+]
 
 
 def cone_obj(path):
@@ -52,32 +68,10 @@ def cone_obj(path):
     path.write_text('\n'.join(lines) + '\n', encoding='ascii', newline='\n')
 
 
-def smooth(points, count):
-    """Resample a polyline to `count` evenly spaced points, with its direction."""
-    pts = [complex(*p) for p in points]
-    runs = [abs(b - a) for a, b in zip(pts, pts[1:])]
-    total = sum(runs)
-    out = []
-    for i in range(count):
-        want, walked = total * i / (count - 1), 0.0
-        for (a, b), run in zip(zip(pts, pts[1:]), runs):
-            if walked + run >= want or (a, b) == (pts[-2], pts[-1]):
-                step = (want - walked) / run
-                out.append((a + (b - a) * step, (b - a) / run))
-                break
-            walked += run
-    return out
-
-
 def cones():
     """Every cone as (name, x, y, colour)."""
-    placed = [('cone_red', *RED_CONE, RED)]
-    for i, (point, heading) in enumerate(smooth(CORRIDOR, PAIRS)):
-        across = heading * 1j * (GATE / 2)       # perpendicular to the corridor
-        for side, offset in (('l', across), ('r', -across)):
-            spot = point + offset
-            placed.append((f'cone_{i}{side}', spot.real, spot.imag, GREEN))
-    return placed
+    return ([('cone_lane', *LANE_CONE, RED)] +
+            [(f'cone_{i:02d}', x, y, GREEN) for i, (x, y) in enumerate(SLALOM)])
 
 
 def cones_urdf(path):
@@ -116,4 +110,4 @@ def cones_urdf(path):
 if __name__ == '__main__':
     cone_obj(HERE / 'cone.obj')
     cones_urdf(HERE / 'cones.urdf')
-    print(f'{len(cones())} cones: 1 red in the lane, {PAIRS * 2} green in {PAIRS} pairs')
+    print(f'{len(cones())} cones: 1 red in the lane, {len(SLALOM)} green through the infield')
