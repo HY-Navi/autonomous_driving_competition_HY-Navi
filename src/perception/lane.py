@@ -161,7 +161,7 @@ class LaneFinder:
     def __init__(self, bev, *, lane_width=0.365, windows=12, margin=0.09,
                  minimum_pixels=25, pursuit_distance=0.78, reference_behind=0.135,
                  refit_tolerance=0.02, smoothing=0.55, extrapolate=0.25,
-                 max_curvature=5.0, lookahead_gain=1.80, lookahead_max=1.40,
+                 max_curvature=5.0, lookahead_gain=1.80, lookahead_max=0.90,
                  lookahead_smoothing=0.08, forget_after=15):
         self.bev, self.lane_width = bev, lane_width
         self.windows, self.margin = windows, margin
@@ -329,6 +329,22 @@ class LaneFinder:
         143, 2.00 gave 126, 1.90 gave 89, 1.80 gave 79, 1.60 gave 112. Shortening
         it is also what let the speed rise: at 2.44 the car lapped at 12 rad/s at
         the wheels, at 1.80 it laps at 19, which is 0.526 m/s against 0.332.
+
+        `lookahead_max` is what lets the car take a corner without slowing at all.
+        A pure pursuit target 1.40 m away on a 0.905 m radius corner sits about
+        101 degrees round it, past the exit, so the geometry asks for almost no
+        steering and the car runs straight on: at full speed with the corner
+        slowdown switched off it left the lane after 4.6 m. Capping the lookahead
+        fixes it, and the useful range is broad. Worst distance from the lane
+        centre over a flat out lap:
+
+            0.78  328 mm, off the lane    0.95   83 mm
+            0.85   96 mm                  1.05  109 mm
+            0.90   75 mm                  1.40  off the lane at 4.6 m
+
+        0.78 is the floor, where the lookahead no longer grows at all, and that
+        is too short to hold the straights: it finished the lap but with 22
+        frames of every wheel outside the lane, which is a failure.
 
         It is smoothed because following the measured speed directly
         swung the lookahead 0.78 to 1.06 and back through one corner, and the

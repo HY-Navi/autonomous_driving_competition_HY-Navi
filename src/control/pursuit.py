@@ -26,7 +26,7 @@ def clip(value, low, high):
 class PurePursuit:
     """One lane result per call to update(); state is only the smoothing."""
 
-    def __init__(self, wheelbase, *, max_steer=0.35, base_speed=SPEED_MAX, corner_speed=106,
+    def __init__(self, wheelbase, *, max_steer=0.35, base_speed=SPEED_MAX, corner_speed=SPEED_MAX,
                  slow_curvature=(0.35, 1.10), steering_rate=3.5, steering_jump=0.20,
                  jump_frames=3, lost_speed=97, steer_scale=1.06,
                  corner_hold=True, corner_steer=0.345, corner_angle=math.pi / 2,
@@ -56,6 +56,24 @@ class PurePursuit:
         self.armed_until = -1e9
         self.rearm_at = -1e9     # no new hold before this, to not restart in one corner
         self.peak_steer = 0.0    # strongest angle this corner, see corner_hold
+
+    # corner_speed defaults to base_speed, so the car does not slow for a corner
+    # at all. It does not need to. Holding a steady angle at full speed and
+    # measuring what the car actually traces, against the same angle at byte 98:
+    #
+    #     17.6 deg   0.910 m at byte 98   0.875 m at byte 119   1.42 m/s2
+    #     18.9 deg   0.813 m              0.802 m               1.50 m/s2
+    #     19.8 deg   0.793 m              0.766 m               1.56 m/s2
+    #
+    # The radius does not grow with speed, so the tyres are nowhere near letting
+    # go, and the corner the lane asks for is 0.905 m. What used to make a flat
+    # out corner impossible was the lookahead, not grip; see
+    # LaneFinder.follow_speed. With that capped, a lap with no slowdown anywhere
+    # is both faster and tidier than one with it: 1.135 m/s against 0.863, and
+    # 75 mm of worst offset against 172 mm.
+    #
+    # The curvature ramp is left in place and still shapes `entry_bias`; set
+    # corner_speed below base_speed to bring the slowdown back.
 
     # The car takes steering as a byte, 45 to 135 with 90 straight, at 30 Hz, and
     # the serial bridge clamps each write to 15 units of change (src/vehicle/
