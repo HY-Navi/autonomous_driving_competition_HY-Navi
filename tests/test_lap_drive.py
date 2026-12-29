@@ -1,0 +1,271 @@
+"""The real car lap drive: byte conversion, the write limit, and a simulated lap.
+
+Nothing here opens a serial port or starts ROS. The simulated lap drives the
+MuJoCo car through the same LapRun the Jetson uses, so the byte path itself is
+what gets exercised, not a copy of it.
+"""
+import math
+from types import SimpleNamespace
+import unittest
+
+import cv2
+import numpy as np
+
+from src.control import command
+from src.control.command import (
+    MAX_STEP, STEER_LEFT, STEER_RIGHT, STEER_STRAIGHT, CommandLimiter,
+    RAD_PER_STEER_UNIT, speed_mps, steer_angle, steer_byte,
+)
+from src.control.pursuit import SPEED_MAX, SPEED_STOP
+from src.perception.lane import BirdsEye
+from src.vehicle.lap_drive import (
+    LapRun, apply_distortion, build_parser, decode_image, main,
+)
+
+
+class SteeringBytesTest(unittest.TestCase):
+    def test_straight_is_ninety(self):
+        self.assertEqual(steer_byte(0.0), STEER_STRAIGHT)
+
+    def test_positive_angle_steers_left(self):
+        # src/control/wasd.py sends 69 for left, so left is below 90.
+        self.assertLess(steer_byte(+0.2), STEER_STRAIGHT)
+        self.assertGreater(steer_byte(-0.2), STEER_STRAIGHT)
+
+    def test_clipped_to_the_range_the_car_accepts(self):
+        self.assertEqual(steer_byte(+9.9), STEER_LEFT)
+        self.assertEqual(steer_byte(-9.9), STEER_RIGHT)
+
+    def test_round_trips_within_half_a_unit(self):
+        for angle in (-0.34, -0.1, 0.0, 0.07, 0.273, 0.35):
+            byte = steer_byte(angle)
+            self.assertLessEqual(abs(steer_angle(byte) - angle),
+                                 RAD_PER_STEER_UNIT / 2 + 1e-12)
+
+    def test_the_simulator_mapping_the_scale_still_stands_on(self):
+        # 0.039 rad per unit, so 83 and 97 are the +-0.273 rad that sim/README
+        # quotes, and full lock arrives at byte 81.
+        self.assertEqual(steer_byte(0.273), 83)
+        self.assertEqual(steer_byte(-0.273), 97)
+        self.assertEqual(steer_byte(0.307), 82)
+        from sim.manual import MAX_STEER
+        self.assertLess(abs(steer_angle(81)) - MAX_STEER, RAD_PER_STEER_UNIT)
+
+    def test_the_simulator_shares_this_mapping(self):
+        # Not merely equal: the same object, so no copy can drift again. This is
+        # what makes RAD_PER_STEER_UNIT a one place change once it is measured.
+        import sim.manual
+        self.assertIs(sim.manual.steer_angle, steer_angle)
+        self.assertIs(sim.manual.wheel_rate, command.wheel_rate)
+
+    def test_most_of_the_range_the_car_accepts_is_unreachable(self):
+        # Not a property worth having, but the one the scale currently implies,
+        # and it is how to tell the two candidate scales apart on the car: if a
+        # byte really is a degree, these all steer and none of them saturate.
+        self.assertEqual(steer_byte(9.9), STEER_LEFT)
+        self.assertTrue(all(steer_angle(byte) > 0.35 for byte in range(45, 81)))
+
+
+class SpeedBytesTest(unittest.TestCase):
+    def test_stop_byte_is_zero_speed(self):
+        self.assertEqual(speed_mps(SPEED_STOP), 0.0)
+        self.assertEqual(speed_mps(SPEED_STOP - 5), 0.0)
+
+    def test_the_single_calibration_point(self):
+        from sim.manual import DRIVE_SPEED
+        self.assertAlmostEqual(command.wheel_rate(98), DRIVE_SPEED)
+        self.assertAlmostEqual(speed_mps(98), DRIVE_SPEED * command.WHEEL_RADIUS)
+
+    def test_capped_at_the_maximum_byte(self):
+        self.assertEqual(speed_mps(130), speed_mps(SPEED_MAX))
+
+    def test_the_rest_of_the_repository_agrees_on_the_rolling_radius(self):
+        # src/control/finish.py measured it and speed_zone.py plans the 20 s
+        # section around the 0.0396 m/s per unit it gives. One number, or the
+        # braking distance and the lap time are computed from different cars.
+        from src.control.finish import WHEEL_RADIUS as BRAKING_RADIUS
+        self.assertEqual(command.WHEEL_RADIUS, BRAKING_RADIUS)
+        self.assertAlmostEqual(speed_mps(91), 0.0396)
+        self.assertAlmostEqual(speed_mps(119), 1.1484)
+
+    def test_yaw_rate_follows_the_steering_sign(self):
+        rate = command.yaw_rate(0.2, 0.32, 0.27)
+        self.assertGreater(rate, 0)
+        self.assertAlmostEqual(rate, 0.32 * math.tan(0.2) / 0.27)
+        self.assertEqual(command.yaw_rate(0.2, 0.0, 0.27), 0.0)
+
+
+class CommandLimiterTest(unittest.TestCase):
+    def test_one_write_never_moves_more_than_the_limit(self):
+        limiter = CommandLimiter()
+        steer, _ = limiter.step(+9.9, 98)       # asks for full left lock at once
+        self.assertEqual(steer, STEER_STRAIGHT - MAX_STEP)
+        steer, _ = limiter.step(+9.9, 98)
+        self.assertEqual(steer, STEER_STRAIGHT - 2 * MAX_STEP)
+
+    def test_speed_is_clipped_and_whole(self):
+        limiter = CommandLimiter()
+        self.assertEqual(limiter.step(0.0, 97.6)[1], 98)
+        self.assertEqual(limiter.step(0.0, 5)[1], SPEED_STOP)
+        self.assertEqual(limiter.step(0.0, 400)[1], SPEED_MAX)
+
+    def test_neutral_steps_centre_the_wheels_and_stop(self):
+        limiter = CommandLimiter(STEER_LEFT)
+        steps = list(limiter.neutral_steps())
+        self.assertTrue(steps)
+        self.assertEqual(steps[-1], (STEER_STRAIGHT, SPEED_STOP))
+        self.assertTrue(all(speed == SPEED_STOP for _, speed in steps))
+        previous = STEER_LEFT
+        for steer, _ in steps:
+            self.assertLessEqual(abs(steer - previous), MAX_STEP)
+            previous = steer
+
+    def test_neutral_steps_always_send_at_least_one_stop(self):
+        self.assertEqual(list(CommandLimiter().neutral_steps()),
+                         [(STEER_STRAIGHT, SPEED_STOP)])
+
+
+def image_message(bgr, encoding='bgr8', pad=0):
+    rows = [row.tobytes() + b'\x00' * pad for row in bgr]
+    return SimpleNamespace(width=bgr.shape[1], height=bgr.shape[0], encoding=encoding,
+                           step=bgr.shape[1] * bgr.shape[2] + pad, data=b''.join(rows))
+
+
+class DecodeImageTest(unittest.TestCase):
+    def setUp(self):
+        self.bgr = np.arange(4 * 3 * 3, dtype=np.uint8).reshape(3, 4, 3)
+
+    def test_bgr8_round_trips(self):
+        np.testing.assert_array_equal(decode_image(image_message(self.bgr)), self.bgr)
+
+    def test_row_padding_is_skipped(self):
+        np.testing.assert_array_equal(decode_image(image_message(self.bgr, pad=7)),
+                                      self.bgr)
+
+    def test_rgb8_is_converted(self):
+        decoded = decode_image(image_message(self.bgr, 'rgb8'))
+        np.testing.assert_array_equal(decoded, self.bgr[:, :, ::-1])
+
+    def test_rejects_unknown_encoding_and_short_buffer(self):
+        with self.assertRaises(ValueError):
+            decode_image(image_message(self.bgr, 'yuv422'))
+        short = image_message(self.bgr)
+        short.data = short.data[:-5]
+        with self.assertRaises(ValueError):
+            decode_image(short)
+
+
+class DistortionTest(unittest.TestCase):
+    def bev(self):
+        from src.perception.lane import Camera
+        return BirdsEye(Camera(0.2522, 0.232, 0.1847, math.radians(60), (640, 480)))
+
+    def test_zero_coefficients_change_nothing(self):
+        plain, same = self.bev(), self.bev()
+        apply_distortion(same, 0.0, 0.0)
+        np.testing.assert_array_equal(plain.map_x, same.map_x)
+        np.testing.assert_array_equal(plain.map_y, same.map_y)
+
+    def test_barrel_pushes_samples_away_from_the_centre(self):
+        plain, bent = self.bev(), self.bev()
+        apply_distortion(bent, 0.2, 0.0)
+        inside = plain.map_x >= 0
+        centre = np.array([(640 - 1) / 2, (480 - 1) / 2])
+        before = np.hypot(plain.map_x[inside] - centre[0], plain.map_y[inside] - centre[1])
+        after = np.hypot(bent.map_x[inside] - centre[0], bent.map_y[inside] - centre[1])
+        self.assertTrue((after >= before - 1e-6).all())
+        self.assertGreater(after.max(), before.max())
+
+    def test_out_of_frame_cells_stay_out(self):
+        bent = self.bev()
+        outside = bent.map_x < 0
+        apply_distortion(bent, 0.2, 0.05)
+        self.assertTrue((bent.map_x[outside] < 0).all())
+        self.assertTrue((bent.map_y[outside] < 0).all())
+
+
+class ParserTest(unittest.TestCase):
+    def test_drive_needs_confirmation(self):
+        with self.assertRaises(SystemExit):
+            main(['--drive'])
+
+    def test_speed_outside_the_byte_range_is_refused(self):
+        with self.assertRaises(SystemExit):
+            main(['--preview', '--speed', '150'])
+        with self.assertRaises(SystemExit):
+            main(['--preview', '--speed', '80'])
+
+    def test_a_mode_is_required(self):
+        with self.assertRaises(SystemExit):
+            build_parser().parse_args([])
+
+    def test_preview_defaults_do_not_move_the_car(self):
+        args = build_parser().parse_args(['--preview'])
+        self.assertTrue(args.preview)
+        self.assertFalse(args.drive)
+        self.assertEqual(args.speed, 98)
+        self.assertFalse(args.hold)      # estimated yaw rate, so off by default
+
+
+class SimulatedLapTest(unittest.TestCase):
+    """Drive the MuJoCo car with the bytes the Jetson would send.
+
+    This is the only check available until the constants in src/control/command.py
+    are measured: it cannot tell whether a byte means what it claims, only that
+    quantising to bytes and limiting the write rate still keeps the lane.
+    """
+
+    SECONDS = 8.0
+    STRAIGHT_X = -2.485      # where the top straight meets the first corner
+
+    @classmethod
+    def setUpClass(cls):
+        from sim.manual import PracticeCar, WHEELBASE
+        from src.control.pursuit import PurePursuit
+        from src.perception.lane import LaneFinder
+
+        cls.car = PracticeCar()
+        finder = LaneFinder(BirdsEye(cls.car.camera_model()))
+        driver = PurePursuit(WHEELBASE, base_speed=98,
+                             corner_speed=SPEED_STOP + 8 * 0.5625,
+                             lost_speed=SPEED_STOP + 2, corner_hold=False)
+        cls.lap = LapRun(finder, driver, speed=98, wheelbase=WHEELBASE)
+        cls.track = []
+        for frame in range(int(cls.SECONDS * 30)):
+            bgr = cv2.cvtColor(cls.car.camera_rgb(), cv2.COLOR_RGB2BGR)
+            steer, speed = cls.lap.step(bgr, frame / 30)
+            cls.car.step(steer, speed)
+            cls.track.append(cls.car.pose())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.car.close()
+
+    def test_every_command_is_inside_the_byte_range(self):
+        for row in self.lap.rows:
+            self.assertTrue(STEER_LEFT <= row['steer'] <= STEER_RIGHT, row)
+            self.assertTrue(SPEED_STOP <= row['speed'] <= SPEED_MAX, row)
+
+    def test_no_write_exceeds_the_steering_step_limit(self):
+        previous = STEER_STRAIGHT
+        for row in self.lap.rows:
+            self.assertLessEqual(abs(row['steer'] - previous), MAX_STEP, row)
+            previous = row['steer']
+
+    def test_the_car_moved_forward_down_the_straight(self):
+        # It starts at x = 0.6 facing -x, so the lap runs the x axis downwards.
+        self.assertLess(self.track[-1][0], self.track[0][0] - 1.0)
+
+    def test_the_lane_is_seen_for_most_of_the_run(self):
+        valid = sum(row['valid'] for row in self.lap.rows)
+        self.assertGreater(valid, 0.8 * len(self.lap.rows))
+
+    def test_it_holds_the_lane_centre_on_the_straight(self):
+        from sim.track.build import START_Y
+        drifts = [abs(y - START_Y) for x, y, _ in self.track if x > self.STRAIGHT_X]
+        self.assertTrue(drifts)
+        self.assertLess(max(drifts), 0.10)
+
+
+if __name__ == '__main__':
+    unittest.main()
