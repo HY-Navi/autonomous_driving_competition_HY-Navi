@@ -1,6 +1,22 @@
 # HY-Navi | 자율주행 경진대회 본선
 
-PC에서 [실차를 WASD로 조작](src/control/README.md)하거나 [MuJoCo 트랙에서 연습](sim/README.md#wasd-주행-연습)할 수 있다. [센서 진단](docs/sensors.md)은 카메라와 라이다를 기록하고 분석한다. 카메라 단독 자율주행은 보류했다.
+## RL 브랜치에서 바로 시작하기
+
+[다른 PC 및 Jetson 준비](docs/09-sim2real.md) · [학습 기록과 주행 영상](results/rl/README.md) · [기존 계측 ZIP](results/rl/hy-measure.zip)
+
+학습을 다시 할 필요 없이 검증 점수가 가장 높았던 [46회차 정책](sim/rl/policy_surface.json)으로 연속 2랩을 시험한다. 저장소를 처음 복제한 PC에서 아래 명령을 실행한다.
+
+```console
+conda env create -f environment.yml
+conda activate mujoco
+python -m sim.rl.preflight
+```
+
+학습한 정책은 [Jetson 정지 점검](docs/09-sim2real.md#4-jetson에서-정지-점검과-녹화-주행)에서 실제 영상으로 확인한다. 실차 주행은 별도 제어기가 현재 영상으로 조향하고 라이다로 전방을 확인한다. 주행 후 [실차 기록으로 시뮬레이션 오차 줄이기](docs/10-reality-gap.md)에 따라 MuJoCo의 카메라와 노면 조건을 보정하고 다시 학습할 수 있다. OT 미션 시연은 시뮬레이터가 제공하는 차량 위치와 지도에 의존한다.
+
+## 프로젝트 개요
+
+PC에서 [실차를 WASD로 조작](src/control/README.md)하거나 [MuJoCo 트랙에서 연습](sim/README.md#wasd-주행-연습)할 수 있다. [센서 진단](docs/sensors.md)은 카메라와 라이다를 기록하고 분석한다. 실차 카메라 단독 자율주행은 보류했다. [강화학습으로 1차로 한 바퀴 주행](docs/03-rl-lap.md)은 MuJoCo에서 시험한다.
 
 ## 차량 없이 시작하기
 
@@ -10,7 +26,8 @@ PC에서 [실차를 WASD로 조작](src/control/README.md)하거나 [MuJoCo 트�
 conda activate mujoco
 python -m sim.scene --gui
 python -m sim.sensor_demo
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -p "test_rl*.py" -v
+python -m unittest discover -s tests -p "test_measure*.py" -v
 ```
 
 `sim.scene`은 차량과 트랙 URDF를 MuJoCo 형식으로 변환해 바퀴 접지를 확인한다. `data/sim/`에는 MuJoCo가 직접 읽을 수 있는 `scene.xml`과 트랙 전경, 전방 영상, 라이다 거리가 저장된다. 화면 없이 실행할 때는 `--gui`를 뺀다.
@@ -21,6 +38,12 @@ python -m unittest discover -s tests -v
 
 | 하고 싶은 일 | 안내 |
 |---|---|
+| 연속 두 바퀴와 OT 미션 시뮬레이션 | [2랩 결과와 재현 절차](docs/08-two-lap.md) · [미션 코드](sim/rl/mission.py) |
+| 밝은 실내·먼지·차선 색 변화로 50회 추가 학습 | [학습과 1랩 비교](docs/07-surface-lap.md) · [시뮬레이션 가중치](sim/rl/policy_surface.json) |
+| 차량 내장 카메라·라이다로 속도·등가 조향·처리 지연 수집 | [현장 계측 순서](docs/06-field-measurement.md) · [측정 모듈](src/measure/) |
+| 조향·Jetson 지연, 광학 및 트랙 오차 | [기존 모델과 재학습 모델 80회 비교](docs/05-stress-lap.md) |
+| 조명·마찰·카메라·잡음 변화 시험 | [재학습 및 1랩 완주율 비교](docs/04-domain-randomization.md) |
+| 장애물 없는 1랩 자동 주행 | [학습·평가·논문](docs/03-rl-lap.md) · `python -m sim.rl.evaluate --camera --video --out data/rl/replay` |
 | PC에서 WASD로 모의 주행 | [키보드 연습](sim/README.md#wasd-주행-연습) · `python -m sim.wasd` |
 | PC 키보드로 실차 조작 | [실차 WASD 준비와 실행](src/control/README.md) · [Jetson 수신기와 모터 명령](src/vehicle/README.md) |
 | 핫스팟으로 SSH와 VNC 연결 | [새 환경과 재접속 절차](https://app.notion.com/p/440243d742fa8037820bea96e8a79f36) · [Jetson 설정](config/jetson-vnc/README.md) |

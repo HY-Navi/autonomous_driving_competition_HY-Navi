@@ -1,0 +1,62 @@
+{
+  "width": 320,
+  "seed": 180000,
+  "count": 50,
+  "old": {
+    "completed": 46,
+    "count": 50,
+    "rate": 0.92,
+    "median_lap_s": 41.15,
+    "worst_mm": 4.284058060150615,
+    "median_mm": 18.84951237987172,
+    "failures": {
+      "lane_exit": 4
+    },
+    "failure_gates": {
+      "2": 3,
+      "1": 1
+    },
+    "weights": [
+      0.41248262649632056,
+      0.7189897639223184,
+      0.39310475919924104,
+      0.21762445896174415,
+      6.004898428652274
+    ],
+    "both_median_mm": 18.84951237987172,
+    "both_worst_mm": 4.284058060150615
+  },
+  "new": {
+    "completed": 46,
+    "count": 50,
+    "rate": 0.92,
+    "median_lap_s": 41.11666666666667,
+    "worst_mm": 5.571826313386792,
+    "median_mm": 18.851551203375976,
+    "failures": {
+      "lane_exit": 4
+    },
+    "failure_gates": {
+      "2": 3,
+      "3": 1
+    },
+    "weights": [
+      0.46814717986333465,
+      0.8132977012953476,
+      0.3389905471711042,
+      0.33025067201295777,
+      5.738928793426139
+    ],
+    "both_median_mm": 18.851551203375976,
+    "both_worst_mm": 5.571826313386792
+  },
+  "both": 46,
+  "gained": 0,
+  "lost": 0,
+  "neither": 4,
+  "improved_clearance": 27,
+  "reduced_clearance": 13,
+  "unchanged_clearance": 6,
+  "median_delta_mm": 0.5539826110262935,
+  "min_delta_mm": -2.3228344812052937
+}

@@ -9,5 +9,6 @@ dependencies:
   - pillow
   - tk
   - opencv=4.13=qt*
+  - ffmpeg=*=gpl*
   - pyserial
   - pyyaml

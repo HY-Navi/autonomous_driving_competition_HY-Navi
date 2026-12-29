@@ -1,0 +1,41 @@
+{
+  "count": 50,
+  "width": 320,
+  "seed": 180000,
+  "weights": [
+    0.46814717986333465,
+    0.8132977012953476,
+    0.3389905471711042,
+    0.33025067201295777,
+    5.738928793426139
+  ],
+  "first_lap_matches": 50,
+  "completed_by_lap": [
+    46,
+    46
+  ],
+  "first_rate": 0.92,
+  "two_rate": 0.92,
+  "second_given_first": 1.0,
+  "failures_by_lap": [
+    4,
+    0
+  ],
+  "failures": {
+    "lane_exit": 4
+  },
+  "failed_seeds": [
+    180009,
+    180028,
+    180029,
+    180031
+  ],
+  "worst_mm": 4.3827024006343205,
+  "median_lap1_s": 41.11666666666667,
+  "median_lap2_s": 41.13333333333333,
+  "median_two_lap_s": 82.26666666666667,
+  "median_total_s": 85.73333333333333,
+  "median_lap1_min_mm": 19.420544896279576,
+  "median_lap2_min_mm": 19.527947671687375,
+  "median_min_margin_mm": 18.341765037010003
+}
