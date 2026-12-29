@@ -18,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 TRACK = HERE / 'track' / 'track.urdf'
 FIXTURES = HERE / 'fixtures' / 'mission.urdf'
 CONES = HERE / 'fixtures' / 'cones.urdf'
+VEHICLES = HERE / 'fixtures' / 'vehicles.urdf'
 HZ = 240
 LAMPS = {
     'red': ((.18, .018, .014, 1), (1, .03, .015, 1)),
@@ -25,7 +26,7 @@ LAMPS = {
 }
 
 
-def build(x=.6, y=START_Y, yaw=pi, signal=None, cones=False):
+def build(x=.6, y=START_Y, yaw=pi, signal=None, cones=False, vehicles=False):
     """Return MJCF as an XML tree so training code can add more equipment."""
     root = ET.Element('mujoco', model='HY-Navi')
     ET.SubElement(root, 'compiler', angle='radian', eulerseq='XYZ')
@@ -50,6 +51,12 @@ def build(x=.6, y=START_Y, yaw=pi, signal=None, cones=False):
         # The second lap only. One red cone blocks the lane and the green pairs
         # mark the way through the infield; see fixtures/build.py.
         add_static(root, CONES)
+    if vehicles:
+        # The lane change mission's two obstacle cars, parked on the bottom
+        # straight. Their real placement is drawn at random on the day, so
+        # these coordinates are a stand in and nothing may rely on them. Pass
+        # a path instead of True to try a different draw.
+        add_static(root, VEHICLES if vehicles is True else Path(vehicles))
     add_vehicle(root, x, y, yaw)
     return root
 
@@ -64,8 +71,9 @@ def export(root, path):
     ET.ElementTree(xml).write(path, encoding='utf-8', xml_declaration=True)
 
 
-def load(x=.6, y=START_Y, yaw=pi, signal=None, cones=False, *, xml_path=None):
-    root = build(x, y, yaw, signal, cones)
+def load(x=.6, y=START_Y, yaw=pi, signal=None, cones=False, vehicles=False,
+         *, xml_path=None):
+    root = build(x, y, yaw, signal, cones, vehicles)
     model = mj.MjModel.from_xml_string(ET.tostring(root, encoding='unicode'))
     if xml_path is not None:
         export(root, xml_path)
@@ -140,11 +148,12 @@ def main():
     parser.add_argument('--gui', action='store_true', help='저장 후 MuJoCo 3D 창 열기')
     parser.add_argument('--signal', choices=('red', 'green', 'off'), help='표지판과 신호등 추가')
     parser.add_argument('--cones', action='store_true', help='2랩 라바콘 추가')
+    parser.add_argument('--vehicles', action='store_true', help='2랩 방해차량 추가')
     parser.add_argument('--output', type=Path, default=Path('data/sim'))
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     model, data = load(signal=args.signal, cones=args.cones,
-                       xml_path=args.output / 'scene.xml')
+                       vehicles=args.vehicles, xml_path=args.output / 'scene.xml')
     if len(wheel_contacts(model, data)) != 4:
         raise RuntimeError('바퀴와 트랙의 접촉 상태를 확인하세요.')
     Image.fromarray(overhead(model, data)).save(args.output / 'overhead.png')

@@ -1,0 +1,284 @@
+"""The lane change controller, on made up frames and on the simulated track."""
+import math
+import unittest
+
+from src.control.lane_change import LANE, LaneChange, shifted
+from src.control.pursuit import SPEED_STOP
+
+
+HZ, SPEED = 30.0, 1.148
+STEP = SPEED / HZ                   # metres of travel per frame, about 38 mm
+
+
+def frame(error=0.0, *, valid=True, divider=True, forward=0.78):
+    """A LaneFinder result with only the fields the controller reads."""
+    return dict(valid=valid, error=error, divider=divider, forward=forward,
+                fits={}, grid=None)
+
+
+def scan(error, *places):
+    """A 360 beam scan holding obstacles at (lane position, metres ahead).
+
+    places are on the lane axis, the same one the controller works in: 0.0 is
+    the loop lane centre and +LANE the passing bay. error is where the car is
+    on that axis, so the two together give the bearing the lidar would report.
+    """
+    ranges = [math.inf] * 360
+    for place, distance in places:
+        offset = error - place              # metres to the car's left
+        bearing = math.atan2(offset, distance)
+        ranges[180 + round(math.degrees(bearing))] = math.hypot(offset, distance)
+    return ranges
+
+
+def run(change, frames, *, places=(), divider=True, error=None):
+    """Feed frames in which the car tracks the commanded offset exactly.
+
+    The real follower lags a sideways step by about its own lookahead; here it
+    is perfect, so the error reads wherever the controller last asked the car
+    to be. That keeps the lane axis and the car's place on it consistent with
+    each other, which is what these tests are about. Pass error to override it
+    and say the finder is reporting something else.
+    """
+    result = None
+    for _ in range(frames):
+        here = change.shift if error is None else error
+        result = change.update(frame(here, divider=divider),
+                               scan(here, *places), 1 / HZ, SPEED)
+    return result
+
+
+class AxisTest(unittest.TestCase):
+    def test_an_obstacle_in_our_own_lane_reads_dead_ahead(self):
+        # A scan built for a car sitting in the loop lane, car ahead in it too.
+        finder = LaneChange()
+        finder.seen = finder.place(0.0, scan(0.0, (0.0, 2.0)))
+        self.assertEqual(len(finder.seen), 1)
+        place, distance = finder.seen[0]
+        self.assertAlmostEqual(place, 0.0, delta=0.02)
+        self.assertAlmostEqual(distance, 2.0, delta=0.02)
+
+    def test_from_the_bay_the_loop_lane_car_still_lands_on_the_loop_lane(self):
+        # This is the whole point of the axis: where the car is standing must
+        # not change where it thinks the other car is parked.
+        finder = LaneChange()
+        finder.seen = finder.place(LANE, scan(LANE, (0.0, 2.0)))
+        # 20 mm, not 0: a 360 beam scan puts the nearest beam up to half a
+        # degree off, which is 17 mm at two metres.
+        self.assertAlmostEqual(finder.seen[0][0], 0.0, delta=0.02)
+
+    def test_shifted_moves_the_target_and_can_shorten_the_aim(self):
+        lane = frame(0.365)
+        self.assertAlmostEqual(shifted(lane, LANE)['error'], 0.0, places=6)
+        self.assertEqual(shifted(lane, LANE)['forward'], 0.78)
+        self.assertEqual(shifted(lane, LANE, 0.55)['forward'], 0.55)
+        self.assertIs(shifted(lane, 0.0), lane)
+
+
+class HoldTest(unittest.TestCase):
+    def test_it_does_nothing_without_the_divider(self):
+        change = LaneChange()
+        shift, cap, state = change.update(frame(0.0, divider=False),
+                                          scan(0.0, (0.0, 1.0)), 1 / HZ, SPEED)
+        self.assertEqual((shift, cap, state), (0.0, None, 'off'))
+        self.assertEqual(change.changes, 0)
+
+    def test_an_empty_lane_is_held(self):
+        change = LaneChange()
+        shift, cap, state = run(change, 30)
+        self.assertEqual((shift, cap, state), (0.0, None, 'hold'))
+        self.assertEqual(change.changes, 0)
+
+    def test_a_car_in_the_next_lane_is_not_our_problem(self):
+        change = LaneChange()
+        shift, _, state = run(change, 30, places=[(LANE, 1.5)])
+        self.assertEqual(shift, 0.0)
+        self.assertEqual(state, 'hold')
+
+    def test_a_car_beyond_the_horizon_is_not_acted_on(self):
+        change = LaneChange(decide_within=2.0)
+        shift, _, _ = run(change, 30, places=[(0.0, 2.6)])
+        self.assertEqual(shift, 0.0)
+
+    def test_one_frame_is_not_enough(self):
+        change = LaneChange(confirm=5)
+        change.update(frame(0.0), scan(0.0, (0.0, 2.0)), 1 / HZ, SPEED)
+        self.assertEqual(change.target, 0.0)
+
+
+class ChangeTest(unittest.TestCase):
+    def test_a_blocked_lane_sends_the_car_to_the_bay(self):
+        change = LaneChange()
+        run(change, 4, places=[(0.0, 2.0)])
+        self.assertAlmostEqual(change.target, LANE, places=6)
+        self.assertEqual(change.changes, 1)
+
+    def test_the_offset_is_ramped_not_stepped(self):
+        change = LaneChange(slope=0.8)
+        run(change, 4, places=[(0.0, 2.0)])
+        self.assertGreater(change.shift, 0.0)
+        self.assertLess(change.shift, LANE)
+        before = change.shift
+        run(change, 1, places=[(0.0, 1.9)])
+        self.assertAlmostEqual(change.shift - before, 0.8 * STEP, places=4)
+
+    def test_the_change_finishes_in_the_travel_the_slope_asks_for(self):
+        change = LaneChange(slope=0.8)
+        run(change, 60, places=[(0.0, 2.0)])
+        self.assertAlmostEqual(change.shift, LANE, places=6)
+
+    def test_it_will_not_move_into_a_lane_that_is_taken(self):
+        change = LaneChange()
+        shift, cap, state = run(change, 20, places=[(0.0, 2.0), (LANE, 2.2)])
+        self.assertEqual(shift, 0.0)
+        self.assertEqual(state, 'waiting')
+        self.assertIsNone(cap, 'waiting is not braking')
+
+    def test_with_both_lanes_taken_and_no_room_left_it_brakes(self):
+        change = LaneChange()
+        shift, cap, state = run(change, 20, places=[(0.0, 0.8), (LANE, 1.0)])
+        self.assertEqual(shift, 0.0)
+        self.assertEqual(state, 'blocked')
+        self.assertEqual(cap, SPEED_STOP)
+
+
+class HomeTest(unittest.TestCase):
+    def settled_in_the_bay(self, **kwargs):
+        change = LaneChange(**kwargs)
+        run(change, 60, places=[(0.0, 1.2)])    # round the car in the loop lane
+        self.assertAlmostEqual(change.shift, LANE, places=6)
+        return change
+
+    def test_it_comes_back_once_the_loop_lane_has_been_clear_long_enough(self):
+        change = self.settled_in_the_bay()
+        run(change, 60)                  # nothing in sight any more
+        self.assertAlmostEqual(change.target, 0.0, places=6)
+        self.assertEqual(change.changes, 2)
+
+    def test_it_does_not_cut_back_across_the_car_it_has_just_passed(self):
+        change = self.settled_in_the_bay(rejoin=0.90)
+        # Clear for only a third of the rejoin distance so far.
+        run(change, 8)
+        self.assertAlmostEqual(change.target, LANE, places=6)
+
+    def test_but_a_blocked_bay_beats_waiting_to_look_tidy(self):
+        change = self.settled_in_the_bay(rejoin=0.90)
+        run(change, 8, places=[(LANE, 2.0)])
+        self.assertAlmostEqual(change.target, 0.0, places=6)
+
+    def test_two_cars_in_a_row_in_the_loop_lane_are_driven_round_in_one_go(self):
+        change = self.settled_in_the_bay()
+        # The second one is already in sight while the first is being passed.
+        run(change, 40, places=[(0.0, 2.3)])
+        self.assertAlmostEqual(change.target, LANE, places=6)
+        self.assertEqual(change.changes, 1)
+
+    def test_leaving_the_section_in_the_bay_steers_back_to_the_loop_lane(self):
+        change = self.settled_in_the_bay()
+        # The divider goes while the car is out in the bay: the finder starts
+        # measuring from the bay, so the error drops a lane in one frame.
+        shift, _, state = change.update(frame(0.0, divider=False), scan(0.0),
+                                        1 / HZ, SPEED)
+        self.assertEqual(state, 'leaving')
+        self.assertAlmostEqual(change.target, -LANE, delta=0.01)
+        self.assertGreater(shifted(frame(0.0), shift)['error'], 0.0,
+                           'should be steering back to the left')
+
+
+class AxisJumpTest(unittest.TestCase):
+    """The finder changes which lane it measures when the divider goes."""
+
+    def settled_in_the_bay(self):
+        change = LaneChange()
+        run(change, 60, places=[(0.0, 1.2)])
+        return change
+
+    def test_the_axis_moving_moves_everything_with_it(self):
+        change = self.settled_in_the_bay()
+        run(change, 2)
+        # The divider goes and the finder locks onto the bay: error falls a
+        # whole lane in one frame while the car has not moved.
+        change.update(frame(0.0, divider=False), scan(0.0), 1 / HZ, SPEED)
+        self.assertEqual(change.jumps, 1)
+        self.assertAlmostEqual(change.home, -LANE, delta=0.01)
+        # Still asking to be a lane left of where the finder now measures.
+        self.assertLess(change.shift, 0.05)
+
+    def test_a_dropped_line_is_not_an_axis_change(self):
+        change = self.settled_in_the_bay()
+        run(change, 2)
+        # Same size of jump, but the divider is still there, so this is the
+        # finder refitting the lane from one line and the controller holds.
+        change.update(frame(0.0), scan(0.0), 1 / HZ, SPEED)
+        self.assertEqual(change.jumps, 0)
+        self.assertEqual(change.home, 0.0)
+
+    def test_a_blind_frame_does_not_count_as_a_jump(self):
+        change = self.settled_in_the_bay()
+        run(change, 2)
+        change.update(frame(0.0, valid=False), scan(0.0), 1 / HZ, SPEED)
+        change.update(frame(LANE, divider=False), scan(LANE), 1 / HZ, SPEED)
+        self.assertEqual(change.jumps, 0)
+
+
+class TrackTest(unittest.TestCase):
+    """The whole thing, driven down the simulated bottom straight."""
+
+    @classmethod
+    def setUpClass(cls):
+        global avoid
+        from sim import avoid
+
+    def drive(self, layout):
+        import contextlib
+        import io
+        import tempfile
+        obstacles = avoid.LAYOUTS[layout]
+        with tempfile.TemporaryDirectory() as folder:
+            where = (True if obstacles is avoid.OBSTACLES
+                     else avoid.layout_file(obstacles, folder))
+            with contextlib.redirect_stdout(io.StringIO()):
+                return avoid.drive(seconds=20.0, quiet=True,
+                                   obstacles=obstacles, vehicles=where)
+
+    def check(self, layout, *, changes=None):
+        path, states, gaps, change, errors = self.drive(layout)
+        level = [(name, gap) for name, _, _, gap, frames in gaps if frames]
+        self.assertTrue(level, 'never drew level with anything')
+        for name, gap in level:
+            self.assertGreaterEqual(gap, avoid.WIDTH,
+                                    f'{layout}: hit {name}, centres {gap:.3f} m apart')
+        self.assertEqual(avoid.off_track(path), 0.0,
+                         f'{layout}: outside the loop after the bay stopped being painted')
+        self.assertTrue(avoid.verdict_of(path, gaps), f'{layout}: failed')
+        if changes is not None:
+            self.assertEqual(change.changes, changes)
+        return path, change
+
+    def test_the_layout_the_diagram_shows(self):
+        self.check('drawn', changes=2)
+
+    def test_the_same_two_cars_with_the_lanes_swapped(self):
+        # Nothing in the driving code knows where they are, so a different
+        # draw has to work with no change to anything but the fixtures.
+        self.check('swapped')
+
+    def test_two_in_the_loop_lane_one_after_the_other(self):
+        # The right answer is one change, staying in the bay past both.
+        self.check('same lane', changes=1)
+
+    def test_an_empty_straight_is_driven_straight_down_the_middle(self):
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()):
+            path, states, gaps, change, errors = avoid.drive(
+                seconds=20.0, quiet=True, vehicles=False)
+        self.assertEqual(change.changes, 0)
+        self.assertEqual(avoid.off_track(path), 0.0)
+        # The control for every other run here: this is the lane following
+        # on its own, with the controller holding a zero offset throughout.
+        self.assertLess(avoid.home_at(path), 0.08)
+
+
+if __name__ == '__main__':
+    unittest.main()

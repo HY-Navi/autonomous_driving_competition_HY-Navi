@@ -4,7 +4,8 @@ from math import atan2, cos, hypot, radians, sin
 
 import mujoco as mj
 
-from src.control.pursuit import SPEED_MAX, SPEED_STOP
+from src.control.command import RAD_PER_SPEED_UNIT as RAD_PER_UNIT  # noqa: F401
+from src.control.command import steer_angle, wheel_rate              # noqa: F401
 from src.perception.lane import Camera
 from . import scene
 
@@ -13,22 +14,12 @@ from . import scene
 # sits exactly between them. Pure pursuit measures from the rear axle instead.
 WHEELBASE = 0.270
 MAX_STEER = 0.35      # rad, the steering joint limit
-DRIVE_SPEED = 8.0     # rad/s at the rear wheels for command 98
-# One byte unit in rad/s, derived from that single anchor rather than guessed.
-# It comes out at exactly 1.0: 8 units above stop for 8 rad/s.
-RAD_PER_UNIT = DRIVE_SPEED / (98 - SPEED_STOP)
+DRIVE_SPEED = wheel_rate(98)    # rad/s at the rear wheels for command 98, 8.0
 
-
-def wheel_rate(speed):
-    """Rear wheel rad/s for a speed byte, 90 stop to 119 full.
-
-    Command 98 driving at DRIVE_SPEED is the only calibration point anywhere in
-    this repository, and src/vehicle/wasd_receiver.py only ever sends 90 or 98,
-    so everything above 98 assumes the response stays linear. Nobody has driven
-    the real car faster than 98, so what 119 actually gives is the first thing
-    to measure on the car.
-    """
-    return max(0.0, min(float(speed), SPEED_MAX) - SPEED_STOP) * RAD_PER_UNIT
+# Both byte conversions now live in src/control/command.py, imported above, so
+# the simulator and the car cannot disagree about what a byte means. They did:
+# this file assumed 0.039 rad of steering per byte unit, against the 1 degree
+# per unit the car appears to give, and nothing would have caught it.
 
 
 class PracticeKeys:
@@ -63,21 +54,30 @@ class PracticeKeys:
 class PracticeCar:
     """Steering angles and wheel speeds are practice estimates, uncalibrated on the car."""
 
-    def __init__(self, signal=None, cones=False):
+    def __init__(self, signal=None, cones=False, vehicles=False, **pose):
         """signal: None for a bare track, or 'red'/'green'/'off' to add the
         speed signs and the traffic light. The fixtures are placed when the model
         is built, so a run that wants them on a later lap has to load with them
         and switch the lamp with scene.set_signal().
 
-        cones: True adds the second lap cones, one red one blocking the lane."""
-        self.model, self.data = scene.load(signal=signal, cones=cones)
+        cones: True adds the second lap cones, one red one blocking the lane.
+
+        vehicles: True adds the lane change mission's two obstacle cars.
+
+        pose: x, y, yaw to start somewhere other than the grid, for a run
+        that exercises one mission rather than driving a lap to reach it."""
+        self.model, self.data = scene.load(signal=signal, cones=cones,
+                                           vehicles=vehicles, **pose)
         self._start = copy(self.data)
         self._renderer = None   # built on the first camera_rgb() call
 
     def step(self, steer, speed):
-        """Apply one 30 Hz command in the bytes the car takes, steer 45..135."""
-        # At 8 rad/s, ±7 command units give a turning radius of about 1.03 m.
-        self.drive((90 - steer) * 0.039, wheel_rate(speed))
+        """Apply one 30 Hz command in the bytes the car takes, steer 45..135.
+
+        drive() still clips to MAX_STEER, so bytes past the joint limit saturate
+        rather than being refused.
+        """
+        self.drive(steer_angle(steer), wheel_rate(speed))
 
     def drive(self, steer, wheel_speed):
         """Apply one 30 Hz command as physical units, for the autonomous controller.
@@ -122,6 +122,14 @@ class PracticeCar:
             self._renderer = mj.Renderer(self.model, height=480, width=640)
         self._renderer.update_scene(self.data, camera='front')
         return self._renderer.render()
+
+    def lidar(self):
+        """One 360 beam scan in /scan order, metres, inf where nothing is hit.
+
+        Index 0 is the car's rear and 180 straight ahead, the real car's own
+        convention; see sim/vehicle/README.md.
+        """
+        return scene.lidar_ranges(self.model, self.data)
 
     def camera_model(self, size=(640, 480)):
         """Describe the front camera for src.perception.lane, read from the model.

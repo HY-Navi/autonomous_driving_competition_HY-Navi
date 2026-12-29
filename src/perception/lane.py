@@ -176,6 +176,7 @@ class LaneFinder:
         self.previous_centre = None   # grid column, seeds the next search
         self.named_centre = None      # grid column, names a lone line
         self.blind = 0                # frames in a row with no fit at all
+        self.divider = False          # yellow centre line in view this frame
 
     def find_starts(self, grid):
         """Columns to start the lowest window on, from a histogram of the near rows."""
@@ -406,7 +407,12 @@ class LaneFinder:
         """
         spots = yellow.nonzero()
         if len(spots[0]) < 60 or np.ptp(spots[0]) < 0.25 * self.bev.height_px:
+            self.divider = False
             return cv2.bitwise_or(white, yellow)     # no divider in sight
+        # The divider is painted on the bottom straight and nowhere else, so
+        # seeing it is how the car knows it is in the two lane section. That is
+        # a perceptual gate: it works whatever the hall's layout turns out to be.
+        self.divider = True
         edge = np.polyval(np.polyfit(*spots, 2), np.arange(self.bev.height_px))
         keep = np.arange(self.bev.width_px)[None, :] <= (edge + self.margin * self.bev.scale / 3)[:, None]
         return cv2.bitwise_or(white, yellow) * keep.astype(np.uint8)
@@ -468,7 +474,8 @@ class LaneFinder:
         grid = self.keep_inside_yellow(bev.warp(white), bev.warp(yellow))
         rows, cols = grid.nonzero()
         result = dict(valid=False, error=0.0, forward=self.pursuit_distance, curvature=0.0,
-                      grid=grid, boxes=[], fits={}, spans={}, centres={}, targets={})
+                      grid=grid, boxes=[], fits={}, spans={}, centres={}, targets={},
+                      divider=self.divider)
         fits, spans, counts = {}, {}, {}
         for side, start in self.find_starts(grid).items():
             picked = self.sliding_window(rows, cols, start, side, result['boxes'])

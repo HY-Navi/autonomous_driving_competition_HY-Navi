@@ -1,0 +1,393 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="hy_navi_obstacles">
+  <material name="body_ivory">
+    <color rgba="1 1 0.941 1" />
+  </material>
+  <material name="body_graphite">
+    <color rgba="0.2 0.2 0.2 1" />
+  </material>
+  <material name="body_steel">
+    <color rgba="0.498 0.498 0.498 1" />
+  </material>
+  <material name="body_rubber">
+    <color rgba="0.149 0.149 0.149 1" />
+  </material>
+  <material name="body_black">
+    <color rgba="0.102 0.102 0.102 1" />
+  </material>
+  <link name="obstacle_origin" />
+  <joint name="place_obstacle_near" type="fixed">
+    <parent link="obstacle_origin" />
+    <child link="obstacle_near" />
+    <origin xyz="-1.1200 -1.7200 0.0400" rpy="0 0 0.000000" />
+  </joint>
+  <link name="obstacle_near">
+    <visual name="obstacle_near_cab">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/cab.stl" />
+      </geometry>
+      <material name="body_ivory" />
+    </visual>
+    <visual name="obstacle_near_side_skirt_left">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/side_skirt_left.stl" />
+      </geometry>
+      <material name="body_ivory" />
+    </visual>
+    <visual name="obstacle_near_side_skirt_right">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/side_skirt_right.stl" />
+      </geometry>
+      <material name="body_ivory" />
+    </visual>
+    <visual name="obstacle_near_chassis">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/chassis.stl" />
+      </geometry>
+      <material name="body_graphite" />
+    </visual>
+    <visual name="obstacle_near_axles">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/axles.stl" />
+      </geometry>
+      <material name="body_steel" />
+    </visual>
+    <visual name="obstacle_near_board">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/board.stl" />
+      </geometry>
+      <material name="body_graphite" />
+    </visual>
+    <visual name="obstacle_near_jetson">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/jetson.stl" />
+      </geometry>
+      <material name="body_steel" />
+    </visual>
+    <visual name="obstacle_near_arduino">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/arduino_mega.stl" />
+      </geometry>
+      <material name="body_steel" />
+    </visual>
+    <visual name="obstacle_near_cover_plate">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/cover_plate.stl" />
+      </geometry>
+      <material name="body_steel" />
+    </visual>
+    <visual name="obstacle_near_camera_mount">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/camera_mount.stl" />
+      </geometry>
+      <material name="body_ivory" />
+    </visual>
+    <visual name="obstacle_near_camera">
+      <origin xyz="0.252245 0 0.19" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/camera.stl" />
+      </geometry>
+      <material name="body_black" />
+    </visual>
+    <visual name="obstacle_near_lidar">
+      <origin xyz="0.145 0 0.22" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/lidar.stl" />
+      </geometry>
+      <material name="body_black" />
+    </visual>
+    <visual name="obstacle_near_wheel_fl">
+      <origin xyz="0.135 0.085 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/wheel.stl" />
+      </geometry>
+      <material name="body_rubber" />
+    </visual>
+    <visual name="obstacle_near_wheel_fr">
+      <origin xyz="0.135 -0.085 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/wheel.stl" />
+      </geometry>
+      <material name="body_rubber" />
+    </visual>
+    <visual name="obstacle_near_wheel_rl_outer">
+      <origin xyz="-0.135 0.085 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/wheel.stl" />
+      </geometry>
+      <material name="body_rubber" />
+    </visual>
+    <visual name="obstacle_near_wheel_rl_inner">
+      <origin xyz="-0.135 0.06 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/wheel.stl" />
+      </geometry>
+      <material name="body_rubber" />
+    </visual>
+    <visual name="obstacle_near_wheel_rr_outer">
+      <origin xyz="-0.135 -0.085 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/wheel.stl" />
+      </geometry>
+      <material name="body_rubber" />
+    </visual>
+    <visual name="obstacle_near_wheel_rr_inner">
+      <origin xyz="-0.135 -0.06 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/wheel.stl" />
+      </geometry>
+      <material name="body_rubber" />
+    </visual>
+    <collision name="obstacle_near_cab_upper">
+      <origin xyz="0.155 0 0.1105" />
+      <geometry>
+        <box size="0.16 0.19 0.129" />
+      </geometry>
+    </collision>
+    <collision name="obstacle_near_cab_front">
+      <origin xyz="0.208 0 0.013" />
+      <geometry>
+        <box size="0.054 0.19 0.066" />
+      </geometry>
+    </collision>
+    <collision name="obstacle_near_cab_back">
+      <origin xyz="0.082 0 0.013" />
+      <geometry>
+        <box size="0.014 0.19 0.066" />
+      </geometry>
+    </collision>
+    <collision name="obstacle_near_rear_frame">
+      <origin xyz="-0.065 0 0.045" />
+      <geometry>
+        <box size="0.28 0.064 0.04" />
+      </geometry>
+    </collision>
+    <collision name="obstacle_near_electronics">
+      <origin xyz="-0.0475 0 0.0825" />
+      <geometry>
+        <box size="0.235 0.165 0.039" />
+      </geometry>
+    </collision>
+    <collision name="obstacle_near_left_skirt">
+      <origin xyz="-0.0045 0.085 0.004" />
+      <geometry>
+        <box size="0.157 0.02 0.048" />
+      </geometry>
+    </collision>
+    <collision name="obstacle_near_right_skirt">
+      <origin xyz="-0.0045 -0.085 0.004" />
+      <geometry>
+        <box size="0.157 0.02 0.048" />
+      </geometry>
+    </collision>
+    <collision name="obstacle_near_lidar_housing">
+      <origin xyz="0.145 0 0.2025" />
+      <geometry>
+        <box size="0.07 0.07 0.055" />
+      </geometry>
+    </collision>
+    <collision name="obstacle_near_camera_box">
+      <origin xyz="0.237245 0 0.19" />
+      <geometry>
+        <box size="0.03 0.11 0.03" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="place_obstacle_far" type="fixed">
+    <parent link="obstacle_origin" />
+    <child link="obstacle_far" />
+    <origin xyz="1.1700 -2.0850 0.0400" rpy="0 0 0.000000" />
+  </joint>
+  <link name="obstacle_far">
+    <visual name="obstacle_far_cab">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/cab.stl" />
+      </geometry>
+      <material name="body_ivory" />
+    </visual>
+    <visual name="obstacle_far_side_skirt_left">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/side_skirt_left.stl" />
+      </geometry>
+      <material name="body_ivory" />
+    </visual>
+    <visual name="obstacle_far_side_skirt_right">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/side_skirt_right.stl" />
+      </geometry>
+      <material name="body_ivory" />
+    </visual>
+    <visual name="obstacle_far_chassis">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/chassis.stl" />
+      </geometry>
+      <material name="body_graphite" />
+    </visual>
+    <visual name="obstacle_far_axles">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/axles.stl" />
+      </geometry>
+      <material name="body_steel" />
+    </visual>
+    <visual name="obstacle_far_board">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/board.stl" />
+      </geometry>
+      <material name="body_graphite" />
+    </visual>
+    <visual name="obstacle_far_jetson">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/jetson.stl" />
+      </geometry>
+      <material name="body_steel" />
+    </visual>
+    <visual name="obstacle_far_arduino">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/arduino_mega.stl" />
+      </geometry>
+      <material name="body_steel" />
+    </visual>
+    <visual name="obstacle_far_cover_plate">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/cover_plate.stl" />
+      </geometry>
+      <material name="body_steel" />
+    </visual>
+    <visual name="obstacle_far_camera_mount">
+      <origin xyz="0 0 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/camera_mount.stl" />
+      </geometry>
+      <material name="body_ivory" />
+    </visual>
+    <visual name="obstacle_far_camera">
+      <origin xyz="0.252245 0 0.19" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/camera.stl" />
+      </geometry>
+      <material name="body_black" />
+    </visual>
+    <visual name="obstacle_far_lidar">
+      <origin xyz="0.145 0 0.22" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/lidar.stl" />
+      </geometry>
+      <material name="body_black" />
+    </visual>
+    <visual name="obstacle_far_wheel_fl">
+      <origin xyz="0.135 0.085 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/wheel.stl" />
+      </geometry>
+      <material name="body_rubber" />
+    </visual>
+    <visual name="obstacle_far_wheel_fr">
+      <origin xyz="0.135 -0.085 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/wheel.stl" />
+      </geometry>
+      <material name="body_rubber" />
+    </visual>
+    <visual name="obstacle_far_wheel_rl_outer">
+      <origin xyz="-0.135 0.085 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/wheel.stl" />
+      </geometry>
+      <material name="body_rubber" />
+    </visual>
+    <visual name="obstacle_far_wheel_rl_inner">
+      <origin xyz="-0.135 0.06 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/wheel.stl" />
+      </geometry>
+      <material name="body_rubber" />
+    </visual>
+    <visual name="obstacle_far_wheel_rr_outer">
+      <origin xyz="-0.135 -0.085 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/wheel.stl" />
+      </geometry>
+      <material name="body_rubber" />
+    </visual>
+    <visual name="obstacle_far_wheel_rr_inner">
+      <origin xyz="-0.135 -0.06 0" />
+      <geometry>
+        <mesh filename="../vehicle/meshes/wheel.stl" />
+      </geometry>
+      <material name="body_rubber" />
+    </visual>
+    <collision name="obstacle_far_cab_upper">
+      <origin xyz="0.155 0 0.1105" />
+      <geometry>
+        <box size="0.16 0.19 0.129" />
+      </geometry>
+    </collision>
+    <collision name="obstacle_far_cab_front">
+      <origin xyz="0.208 0 0.013" />
+      <geometry>
+        <box size="0.054 0.19 0.066" />
+      </geometry>
+    </collision>
+    <collision name="obstacle_far_cab_back">
+      <origin xyz="0.082 0 0.013" />
+      <geometry>
+        <box size="0.014 0.19 0.066" />
+      </geometry>
+    </collision>
+    <collision name="obstacle_far_rear_frame">
+      <origin xyz="-0.065 0 0.045" />
+      <geometry>
+        <box size="0.28 0.064 0.04" />
+      </geometry>
+    </collision>
+    <collision name="obstacle_far_electronics">
+      <origin xyz="-0.0475 0 0.0825" />
+      <geometry>
+        <box size="0.235 0.165 0.039" />
+      </geometry>
+    </collision>
+    <collision name="obstacle_far_left_skirt">
+      <origin xyz="-0.0045 0.085 0.004" />
+      <geometry>
+        <box size="0.157 0.02 0.048" />
+      </geometry>
+    </collision>
+    <collision name="obstacle_far_right_skirt">
+      <origin xyz="-0.0045 -0.085 0.004" />
+      <geometry>
+        <box size="0.157 0.02 0.048" />
+      </geometry>
+    </collision>
+    <collision name="obstacle_far_lidar_housing">
+      <origin xyz="0.145 0 0.2025" />
+      <geometry>
+        <box size="0.07 0.07 0.055" />
+      </geometry>
+    </collision>
+    <collision name="obstacle_far_camera_box">
+      <origin xyz="0.237245 0 0.19" />
+      <geometry>
+        <box size="0.03 0.11 0.03" />
+      </geometry>
+    </collision>
+  </link>
+</robot>

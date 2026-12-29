@@ -10,6 +10,7 @@ picture shows, not measurements from the hall. Everything that would change
 after a real measurement is a constant at the top of this file.
 """
 import math
+import os
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -39,24 +40,264 @@ RED = '0.85 0.15 0.12 1'
 # puts this one out once the car has passed the first corner, and it is what
 # sends the car into the infield. The diagram draws it green and twice the size
 # of the rest; it is red because that is what the team was told.
-LANE_CONE = (-2.43, 2.06)
+#
+# It sits beyond the mouth in the car's direction of travel, so the car meets
+# the way in first and the cone is what says not to carry on down the lane.
+# The first version put it 0.23 m from the nearest green cone, leaving 0.05 m
+# for a 0.19 m car: the two were never a gate and were placed as though they
+# were. The car never passes between these two.
+LANE_CONE = (-2.54, 2.06)
 
-# The way through the infield: a gate just off the top straight, five pairs
-# running down, then a turn west into two rows that lead out to the left
-# straight. The topmost cone sits 3 cm clear of the lane's inner line, so the
-# path starts against the track rather than floating in the infield.
-SLALOM = [
-    (-2.23, +1.83),
-    (-1.82, +1.62), (-2.38, +1.62),
-    (-1.94, +1.40), (-2.48, +1.38),
-    (-1.86, +1.16), (-2.40, +1.15),
-    (-1.82, +0.95), (-2.36, +0.94),
-    (-1.96, +0.71), (-2.50, +0.71),
-    (-2.12, +0.49), (-2.67, +0.50), (-2.89, +0.47), (-3.12, +0.45),
-    (-2.20, +0.30),
-    (-2.39, +0.13),
-    (-2.65, +0.04), (-2.88, +0.02), (-3.10, +0.02),
+# The way through the infield: one corridor, not a row of gates.
+#
+# The first version of this read the event drawing as five pairs of cones, each
+# pair a gate 0.54 m across with the next pair 0.225 m further on. A team photo
+# of the real course says otherwise. The cones make two continuous walls that
+# curve, and the car drives along between them; there is a mouth at each end,
+# so it goes in at one and comes out at the other.
+#
+# What the photo gives, measured against the car in the middle of it, which is
+# the only thing in frame whose size is known (0.19 m across, 33.1 px):
+#
+#   wall to wall      0.52 .. 0.60 m between cone centres, call it 0.60
+#   along a wall      0.28 m from one cone to the next
+#   cones             21
+#   overall           about 2.4 m end to end
+#
+# The photo is 629 x 392 and strongly wide angle, so those are shapes and
+# ratios, not survey marks: read them as plus or minus a fifth. Where the
+# course sits on the track could not be recovered from it at all, so the route
+# below is still the one read off the event drawing. Two real measurements
+# would settle it: the width between the walls, and the length end to end.
+#
+# The cones lean away from the camera in the photo because they are tall and
+# the lens is wide, not because they are lying down. Each one's base is the end
+# of its blob nearest the point the camera looks straight down at, which is why
+# that point has to be found before any of this can be measured.
+CORRIDOR_HALF = 0.300           # path centre to cone centre
+CONE_PITCH = 0.280              # along one wall
+MOUTH_FLARE = 0.040             # the ends open out by this much
+MOUTH_RUN = 0.350               # over this much of the wall
+
+# Leaves the top straight at its inner line, runs down the infield, turns west
+# and comes out at the inner line of the left straight.
+#
+# Both ends meet the lane square on, and that is the point: a mouth that meets
+# it at an angle leaves one of its two cones out in the middle of the infield,
+# attached to nothing. The first and last segments are therefore axis aligned,
+# so each mouth's pair of cones lands on the paint together. Keep that if the
+# route is ever redrawn.
+# Traced from the team's own sketch over the track map, read back at the
+# overhead camera's 200 px/m: the walls leave the top straight's inner line at
+# about x -2.18 and -1.66, and meet the left straight's inner line at about
+# y +0.61 and +0.01. So the mouths sit at x -1.92 and at y +0.31, which is
+# what the arc below is built to hit. How many cones there are does not
+# matter; the route does.
+#
+# It is shaped rather than sketched because the walls are offset from it: a
+# bend tighter than CORRIDOR_HALF folds the inner wall over itself and leaves
+# two cones touching. Nothing here turns inside 1.02 m.
+#
+#   - straight down from the top straight, which puts both entry cones on its
+#     inner line together, and keeps them east of x -2.485, where that line
+#     gives way to the corner
+#   - a quarter circle of radius 1.02 about (-2.94, +1.33)
+#   - a straight run west to the left straight's inner line, so both exit
+#     cones land on it together
+#
+# Both end runs are longer than `smooth`. The direction is averaged over that
+# distance, so a short end run borrows the curve's heading, the mouth comes
+# out at an angle, and one of its two cones is left standing in the infield
+# attached to nothing. That is exactly what the first version did.
+CENTRELINE = [(-1.92, +1.88), (-1.92, +1.60), (-1.92, +1.33),
+              (-1.982, +0.981), (-2.159, +0.674), (-2.430, +0.447),
+              (-2.676, +0.345), (-2.94, +0.31), (-3.19, +0.31)]
+
+
+def _resample(points, step):
+    """Walk a polyline at a fixed spacing."""
+    out, carry = [points[0]], 0.0
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        length = math.hypot(x1 - x0, y1 - y0)
+        here = carry
+        while here < length:
+            t = here / length
+            out.append((x0 + (x1 - x0) * t, y0 + (y1 - y0) * t))
+            here += step
+        carry = here - length
+    out.append(points[-1])
+    return out
+
+
+def _along(points):
+    """Cumulative distance at each point."""
+    run, total = [0.0], 0.0
+    for a, b in zip(points, points[1:]):
+        total += math.dist(a, b)
+        run.append(total)
+    return run
+
+
+def corridor(centre=None, half=CORRIDOR_HALF, pitch=CONE_PITCH,
+             flare=MOUTH_FLARE, run=MOUTH_RUN, step=0.004, smooth=0.18):
+    """Cones for the two walls either side of a path.
+
+    The walls are offset from the centreline and the cones spread evenly along
+    each one, so changing the width or the spacing moves every cone at once and
+    nothing in the driving code has to know a coordinate. The direction is
+    averaged over `smooth` metres before the offset is taken; that has to be
+    wider than `half` or a turn in the centreline folds the inner wall over
+    itself and two cones end up almost touching.
+    """
+    fine = _resample(centre or CENTRELINE, step)
+    run_at = _along(fine)
+    total = run_at[-1]
+    reach = max(1, int(smooth / step))
+    walls = ([], [])
+    for side, wall in zip((+1, -1), walls):
+        offset = []
+        for i, (x, y) in enumerate(fine):
+            a, b = fine[max(0, i - reach)], fine[min(len(fine) - 1, i + reach)]
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            length = math.hypot(dx, dy) or 1.0
+            # Wider at the two ends, so the car has something to aim at.
+            ends = max(0.0, 1 - run_at[i] / run), max(0.0, 1 - (total - run_at[i]) / run)
+            width = half + flare * max(ends)
+            offset.append((x - side * dy / length * width,
+                           y + side * dx / length * width))
+        # Spread the cones evenly rather than walking at a fixed pitch, so
+        # there is always one at each end of the wall. Both mouths have to be
+        # a pair of cones on the paint; a walker that stops when it runs out
+        # of wall leaves the last cone wherever the arithmetic happens to put
+        # it, which is how the exit ended up floating in the infield.
+        walked = _along(offset)
+        steps = max(1, round(walked[-1] / pitch))
+        want = [walked[-1] * i / steps for i in range(steps + 1)]
+        at = 0
+        for point, distance in zip(offset, walked):
+            if at < len(want) and distance >= want[at]:
+                wall.append((round(point[0], 3), round(point[1], 3)))
+                at += 1
+        last = offset[-1]
+        if at < len(want):
+            wall.append((round(last[0], 3), round(last[1], 3)))
+    return walls
+
+
+# Both walls as one list, which is what the fixture writer wants.
+LEFT_WALL, RIGHT_WALL = corridor()
+SLALOM = LEFT_WALL + RIGHT_WALL
+
+
+# The two obstacle vehicles of the lane change mission, OT pages 49 and 57.
+#
+# They are the same model car as ours, so they are built from the ego vehicle's
+# own meshes rather than new ones. base_link sits 0.04 m up, the rolling radius
+# of the wheels, and the cab faces +x, the way traffic runs along the bottom.
+#
+# Positions read off the OT page 49 diagram the same way the cones were. The
+# drawing is stretched: calibrating on the four side straight lines gives
+# 346.3 px/m across and 305.5 px/m down, a 13 % difference, so the two axes
+# have to be scaled separately. The anchor on each vehicle is the row of blue
+# roof lights, which sits about 7 cm above the footprint in the drawing's
+# perspective; both came out within 7 cm of their lane centre, which is how
+# the lane each one blocks was settled. Call it +-0.2 m along the straight.
+#
+# OT page 57 says the real placement is drawn at random before the event,
+# left or right and where along the straight. These two are a fixed stand in:
+# nothing that drives the car may assume them.
+VEHICLE_Z = 0.040
+OBSTACLES = [
+    # name, x, y, yaw. Lane 1 centre is y -1.720, lane 2 centre is y -2.085.
+    ('obstacle_near', -1.12, -1.720, 0.0),
+    ('obstacle_far', +1.17, -2.085, 0.0),
 ]
+
+# Visual meshes of the ego car, as its URDF places them on base_link.
+VEHICLE_PARTS = [
+    ('cab', 'cab.stl', (0, 0, 0), 'body_ivory'),
+    ('side_skirt_left', 'side_skirt_left.stl', (0, 0, 0), 'body_ivory'),
+    ('side_skirt_right', 'side_skirt_right.stl', (0, 0, 0), 'body_ivory'),
+    ('chassis', 'chassis.stl', (0, 0, 0), 'body_graphite'),
+    ('axles', 'axles.stl', (0, 0, 0), 'body_steel'),
+    ('board', 'board.stl', (0, 0, 0), 'body_graphite'),
+    ('jetson', 'jetson.stl', (0, 0, 0), 'body_steel'),
+    ('arduino', 'arduino_mega.stl', (0, 0, 0), 'body_steel'),
+    ('cover_plate', 'cover_plate.stl', (0, 0, 0), 'body_steel'),
+    ('camera_mount', 'camera_mount.stl', (0, 0, 0), 'body_ivory'),
+    ('camera', 'camera.stl', (0.2522447894, 0, 0.19), 'body_black'),
+    # The only part of the car the lidar can see. Our own scan plane is at
+    # 0.26 m, which is exactly where this one's housing sits.
+    ('lidar', 'lidar.stl', (0.145, 0, 0.22), 'body_black'),
+    ('wheel_fl', 'wheel.stl', (0.135, 0.085, 0), 'body_rubber'),
+    ('wheel_fr', 'wheel.stl', (0.135, -0.085, 0), 'body_rubber'),
+    ('wheel_rl_outer', 'wheel.stl', (-0.135, 0.085, 0), 'body_rubber'),
+    ('wheel_rl_inner', 'wheel.stl', (-0.135, 0.060, 0), 'body_rubber'),
+    ('wheel_rr_outer', 'wheel.stl', (-0.135, -0.085, 0), 'body_rubber'),
+    ('wheel_rr_inner', 'wheel.stl', (-0.135, -0.060, 0), 'body_rubber'),
+]
+
+# Collision boxes, copied from the ego car's base_link so the obstacle blocks
+# the track as solidly as a real one, plus the lidar housing it is seen by.
+VEHICLE_BOXES = [
+    ('cab_upper', (0.155, 0, 0.1105), (0.16, 0.19, 0.129)),
+    ('cab_front', (0.208, 0, 0.013), (0.054, 0.19, 0.066)),
+    ('cab_back', (0.082, 0, 0.013), (0.014, 0.19, 0.066)),
+    ('rear_frame', (-0.065, 0, 0.045), (0.28, 0.064, 0.04)),
+    ('electronics', (-0.0475, 0, 0.0825), (0.235, 0.165, 0.039)),
+    ('left_skirt', (-0.0045, 0.085, 0.004), (0.157, 0.02, 0.048)),
+    ('right_skirt', (-0.0045, -0.085, 0.004), (0.157, 0.02, 0.048)),
+    ('lidar_housing', (0.145, 0, 0.2025), (0.07, 0.07, 0.055)),
+    ('camera_box', (0.2372447894, 0, 0.19), (0.03, 0.11, 0.03)),
+]
+
+VEHICLE_COLOURS = {
+    'body_ivory': '1 1 0.941 1',
+    'body_graphite': '0.2 0.2 0.2 1',
+    'body_steel': '0.498 0.498 0.498 1',
+    'body_rubber': '0.149 0.149 0.149 1',
+    'body_black': '0.102 0.102 0.102 1',
+}
+
+def vehicles_urdf(path, obstacles=None):
+    """Write the obstacle vehicles as fixed links, posed in track coordinates.
+
+    obstacles: [(name, x, y, yaw)], defaulting to the layout read off the OT
+        diagram. The real draw is random, so a test that moves them is the only
+        way to show the driving code is not leaning on these numbers. Mesh
+        paths are written relative to `path`, so the file works from anywhere.
+    """
+    path = Path(path)
+    source = HERE.parent / 'vehicle' / 'meshes'
+    try:
+        meshes = os.path.relpath(source, path.parent)
+    except ValueError:              # another drive on Windows
+        meshes = str(source)
+    meshes = meshes.replace(os.sep, '/') + '/'
+    robot = ET.Element('robot', name='hy_navi_obstacles')
+    for name, rgba in VEHICLE_COLOURS.items():
+        ET.SubElement(ET.SubElement(robot, 'material', name=name), 'color', rgba=rgba)
+    ET.SubElement(robot, 'link', name='obstacle_origin')
+    for name, x, y, yaw in (OBSTACLES if obstacles is None else obstacles):
+        joint = ET.SubElement(robot, 'joint', name=f'place_{name}', type='fixed')
+        ET.SubElement(joint, 'parent', link='obstacle_origin')
+        ET.SubElement(joint, 'child', link=name)
+        ET.SubElement(joint, 'origin', xyz=f'{x:.4f} {y:.4f} {VEHICLE_Z:.4f}',
+                      rpy=f'0 0 {yaw:.6f}')
+        link = ET.SubElement(robot, 'link', name=name)
+        for part, mesh, offset, colour in VEHICLE_PARTS:
+            visual = ET.SubElement(link, 'visual', name=f'{name}_{part}')
+            ET.SubElement(visual, 'origin', xyz=' '.join(f'{v:g}' for v in offset))
+            ET.SubElement(ET.SubElement(visual, 'geometry'), 'mesh',
+                          filename=meshes + mesh)
+            ET.SubElement(visual, 'material', name=colour)
+        for part, offset, size in VEHICLE_BOXES:
+            collision = ET.SubElement(link, 'collision', name=f'{name}_{part}')
+            ET.SubElement(collision, 'origin', xyz=' '.join(f'{v:g}' for v in offset))
+            ET.SubElement(ET.SubElement(collision, 'geometry'), 'box',
+                          size=' '.join(f'{v:g}' for v in size))
+    ET.indent(robot)
+    ET.ElementTree(robot).write(path, encoding='utf-8', xml_declaration=True)
 
 
 def cone_obj(path):
@@ -118,3 +359,6 @@ if __name__ == '__main__':
     cone_obj(HERE / 'cone.obj')
     cones_urdf(HERE / 'cones.urdf')
     print(f'{len(cones())} cones: 1 red in the lane, {len(SLALOM)} green through the infield')
+    vehicles_urdf(HERE / 'vehicles.urdf')
+    print(f'{len(OBSTACLES)} obstacle vehicles: '
+          + ', '.join(f'{n} at ({x:+.2f}, {y:+.2f})' for n, x, y, _ in OBSTACLES))
