@@ -19,7 +19,7 @@ from src.control.command import (
 from src.control.pursuit import SPEED_MAX, SPEED_STOP
 from src.perception.lane import BirdsEye
 from src.vehicle.lap_drive import (
-    LapRun, apply_distortion, build_parser, decode_image, main, time_guard,
+    CAMERA, LapRun, apply_distortion, build_parser, decode_image, main, time_guard,
 )
 
 
@@ -77,6 +77,54 @@ class SteeringBytesTest(unittest.TestCase):
         from sim.manual import PRACTICE_TURN
         self.assertAlmostEqual(steer_angle(STEER_STRAIGHT - PRACTICE_TURN), 0.279,
                                places=3)
+
+
+class CameraGeometryTest(unittest.TestCase):
+    """The mount the car drives on, against the URDF the simulator still uses.
+
+    The URDF says 0.1847 rad of down tilt. The RL branch measured the real mount
+    at 26.87 degrees and drove on 27.16, following lanes with it, using a camera
+    model otherwise identical to this one. A pitch that is 2.6 times too shallow
+    does not fail loudly: it reads every lane at the wrong ground distance, so
+    the lateral error fed to pure pursuit is wrong in metres.
+    """
+    URDF_PITCH = 0.184729565
+
+    def camera(self, pitch):
+        from src.perception.lane import Camera
+        return Camera(CAMERA['forward'], CAMERA['above_ground'], pitch,
+                      CAMERA['fovy'], CAMERA['size'])
+
+    def test_the_default_is_the_measured_mount(self):
+        self.assertAlmostEqual(math.degrees(CAMERA['pitch']), 27.16, places=2)
+
+    def test_the_lane_window_lands_in_frame(self):
+        # BirdsEye samples 0.55 .. 1.60 m ahead of base_link.
+        camera = self.camera(CAMERA['pitch'])
+        self.assertLess(camera.ground_limit(), 0.55)
+        _, _, inside = camera.project(np.array([0.55, 1.60]), np.zeros(2))
+        self.assertTrue(inside.all())
+
+    def test_the_two_pitches_disagree_by_most_of_the_frame(self):
+        # Where 0.55 m ahead lands. Same point, same lens, 0.14 rad apart in
+        # mounting angle, and a third of the frame's height between the answers.
+        rows = []
+        for pitch in (CAMERA['pitch'], self.URDF_PITCH):
+            _, y, _ = self.camera(pitch).project(np.array([0.55]), np.zeros(1))
+            rows.append(y[0])
+        self.assertGreater(abs(rows[0] - rows[1]), 100)
+
+    def test_the_simulator_still_runs_on_the_urdf(self):
+        # PracticeCar reads the pose out of the MJCF, so this module's default
+        # never reaches it and the MuJoCo tests below are unaffected. The gap is
+        # real and known: sim and car do not see the same ground.
+        from sim.manual import PracticeCar
+        car = PracticeCar()
+        self.addCleanup(car.close)
+        self.assertAlmostEqual(car.camera_model().pitch, self.URDF_PITCH, places=3)
+        self.assertAlmostEqual(car.camera_model().above_ground,
+                               CAMERA['above_ground'], places=3)
+        self.assertNotAlmostEqual(car.camera_model().pitch, CAMERA['pitch'], places=2)
 
 
 class SpeedBytesTest(unittest.TestCase):

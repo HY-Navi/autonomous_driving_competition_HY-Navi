@@ -66,12 +66,34 @@ STOP_SIGNALS = tuple(getattr(signal, name) for name in ('SIGHUP', 'SIGTERM', 'SI
 # measure on the car said 28 cm; re-measure and pass --wheelbase if it differs.
 WHEELBASE = 0.270
 
-# The camera as sim/vehicle/orda_car.urdf models it: 0.2522 m ahead of base_link
-# (midway between the axles), 0.232 m above the ground, tilted 0.1847 rad down,
-# 60 degrees of vertical view. Height matches the 23 cm measured on the car; the
-# rest does not come from any measurement of the real mount, and the real lens is
-# a wide APC920W, not a 60 degree pinhole. All four are --camera-* overrides.
-CAMERA = dict(forward=0.2522, above_ground=0.232, pitch=0.184729565,
+# The camera on the car. Position, view and frame size are what
+# sim/vehicle/orda_car.urdf models: 0.2522 m ahead of base_link (midway between
+# the axles), 0.2298 m above the ground, 60 degrees of vertical view. Height
+# matches the 23 cm measured on the car. The real lens is a wide APC920W, not a
+# 60 degree pinhole, so fovy is still a stand in. All four are --camera-*
+# overrides.
+#
+# Pitch does NOT come from the URDF, which says 0.1847 rad (10.58 deg). The RL
+# branch measured the mount in the field and got 26.87 deg (the median of 250
+# frames in its results/rl/field/profile.json), drove the car on 27.16 deg, and
+# followed lanes with it. Its camera model is otherwise the same as this one, so
+# the number transfers directly: same 0.252245 m forward offset, same 60 degrees
+# (it writes the focal length as h*sqrt(3)/2, which is the same thing), same
+# 640x480, and 0.2295 m of height against the 0.2298 here. This file used to say
+# 0.232, which was the URDF's 0.22983 transcribed 2 mm too high.
+#
+# The URDF value is 2.6 times too small, which made every image row map to a
+# ground distance far further away than it really is: a lane 0.55 m ahead was
+# sampled from a row that actually shows ground at about 1.5 m, so the lateral
+# error this node steers on was wrong in metres before the steering bytes ever
+# came into it.
+#
+# The simulator still uses the URDF: sim.manual.PracticeCar.camera_model() reads
+# the pose out of the MJCF, so nothing here reaches it, and tests that drive
+# MuJoCo through this module are unaffected. Sim and car now disagree about the
+# camera, and fixing that means changing the URDF and revalidating the lane
+# tuning and corner behaviour that were tuned against it.
+CAMERA = dict(forward=0.2522, above_ground=0.2298, pitch=math.radians(27.16),
               fovy=math.radians(60), size=(640, 480))
 
 
@@ -610,7 +632,7 @@ def build_parser():
     parser.add_argument('--camera-height', type=float, default=CAMERA['above_ground'],
                         help='지면에서 렌즈까지 높이 m')
     parser.add_argument('--camera-pitch', type=float, default=CAMERA['pitch'],
-                        help='렌즈 하향 각도 rad')
+                        help='렌즈 하향 각도 rad (기본 27.16도 실측. URDF 값은 0.1847)')
     parser.add_argument('--camera-fovy', type=float, default=60.0,
                         help='세로 화각 도 (기본 60)')
     parser.add_argument('--k1', type=float, default=0.0, help='방사 왜곡 계수 k1')
