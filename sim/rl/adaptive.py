@@ -11,10 +11,10 @@ HEIGHT = .2295
 NOMINAL = .184729565
 
 
-def stripes(rgb):
+def stripes(rgb, *, start=.5):
     h, w, _ = rgb.shape
     f = h / (2 * tan(pi / 6))
-    rows = np.arange(h // 2 + 4, h, h // 120)
+    rows = np.arange(int(h * start) + 4, h, max(1, h // 120))
     lower = rgb[rows, :, :2]
     # Smooth across each scanline. Threshold adapts to exposure and paint.
     level = cv2.GaussianBlur(np.minimum(lower[:, :, 0], lower[:, :, 1]), (5, 1), 1.)
@@ -30,9 +30,9 @@ def stripes(rgb):
 
 
 class Calibrated(Localizer):
-    def __init__(self):
+    def __init__(self, pitch_prior=NOMINAL):
         super().__init__()
-        self.pitch = NOMINAL
+        self.pitch = self.pitch_prior = pitch_prior
         self.samples = []
         self.frames = 0
 
@@ -47,10 +47,13 @@ class Calibrated(Localizer):
             slope = v[1:][good]
             value = HEIGHT * spacing / (PITCH * np.hypot(1., slope))
             pitch = np.arcsin(value.clip(-1., 1.)) - np.arctan(slope)
-            usable = pitch[np.abs(pitch - NOMINAL) < .08]
+            usable = pitch[np.abs(pitch - self.pitch_prior) < .08]
             if len(usable) >= 5:
                 self.samples.extend(usable)
                 self.pitch = float(np.median(self.samples))
+        return self.project(v, u, width)
+
+    def project(self, v, u, width):
         z = HEIGHT / (sin(self.pitch) + v * cos(self.pitch))
         x = .252245 + z * (cos(self.pitch) - v * sin(self.pitch))
         keep = (width*z > .021) & (width*z < .10) & (x < 1.30)

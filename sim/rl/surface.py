@@ -1,17 +1,34 @@
 """URDF mat with world-fixed dust, coloured paint and a light indoor surround."""
 from dataclasses import asdict, dataclass
-from math import tau
+import json
+from math import degrees, tau
 from xml.etree import ElementTree as ET
 
 import cv2
 import mujoco as mj
 import numpy as np
 
+from .adaptive import NOMINAL
 from .drive import HZ
 from .optics import Optics
 from .stress import Stress
 
 N = 512
+
+
+def read_field_profile(path):
+    data = json.loads(path.read_text(encoding='utf-8-sig'))
+    pitch = data.get('pitch_deg') if isinstance(data, dict) else None
+    if type(pitch) not in (float, int) or not 0 <= pitch < 90:
+        raise ValueError('Expected a downward pitch_deg in [0, 90)')
+    profile = dict(pitch_deg=pitch)
+    for key in ('floor_rgb', 'paint_rgb'):
+        values = data.get(key)
+        if (not isinstance(values, list) or len(values) != 3
+                or any(type(v) not in (float, int) or not 0 <= v <= 255 for v in values)):
+            raise ValueError(f'Expected {key} with three RGB values in [0, 255]')
+        profile[key] = values
+    return profile
 
 
 @dataclass(frozen=True)
@@ -25,17 +42,23 @@ class Surface(Stress):
     colour_change: float
 
     @classmethod
-    def sample(cls, seed):
+    def sample(cls, seed, field_profile=None):
         base = asdict(Stress.sample(seed))
         rng = np.random.default_rng([seed, 23041])
         u = rng.uniform
 
-        def colour(low, high, shift):
+        def colour(low, high, shift, key=None):
             v = u(low, high) + u(-shift, shift, 3)
+            if field_profile is not None and key is not None:
+                v += np.asarray(field_profile[key]) - (low + high)/2
             return tuple(np.rint(v.clip(0, 255)).astype(int).tolist())
 
+        if field_profile is not None:
+            # Camera.reset rotates relative to the URDF optical axis.
+            base['pitch_deg'] += field_profile['pitch_deg'] - degrees(NOMINAL)
         base['light'] = u(.86, 1.30)
-        return cls(**base, floor_rgb=colour(21, 56, 8), paint_rgb=colour(182, 243, 14),
+        return cls(**base, floor_rgb=colour(21, 56, 8, 'floor_rgb'),
+                   paint_rgb=colour(182, 243, 14, 'paint_rgb'),
                    wall_rgb=colour(184, 233, 12), grain=u(4, 14), dust=u(10, 46),
                    specks=u(.003, .022), colour_change=u(.035, .115))
 

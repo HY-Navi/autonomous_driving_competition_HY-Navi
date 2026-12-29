@@ -4,6 +4,7 @@ from collections import deque
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 from contextlib import nullcontext
+from functools import partial
 import json
 from math import hypot, isfinite, pi, radians
 from multiprocessing.util import Finalize
@@ -12,12 +13,13 @@ from pathlib import Path
 import cv2
 
 from sim.track.build import START_Y
-from .adaptive import Calibrated
+from .adaptive import Calibrated, NOMINAL
 from .course import A, Lap
 from .drive import Car, HZ
 from .optics import Optics
 from .road import Road
 from .stress import Pipeline, Stress, command
+from .surface import Surface, read_field_profile
 
 PREVIOUS = Path(__file__).with_name('policy_domain.json')
 
@@ -26,7 +28,7 @@ def init_worker(width, surface=False):
     global car, camera, scenario
     cv2.setNumThreads(1)
     if surface:
-        from .surface import Surface, SurfaceCamera, decorate
+        from .surface import SurfaceCamera, decorate
         scenario = Surface
         car = Car(decorate=decorate)
         camera = SurfaceCamera(car.model, width)
@@ -41,7 +43,7 @@ def rollout(weights, seed, short=False, record=None, laps=1):
     return run_domain(weights, scenario.sample(seed), short, record, laps)
 
 
-def run_domain(weights, d, short=False, record=None, laps=1):
+def run_domain(weights, d, short=False, record=None, laps=1, *, pitch_prior=NOMINAL):
     if short and laps != 1:
         raise ValueError('A partial training segment cannot span multiple laps')
     road = Road(d)
@@ -49,7 +51,7 @@ def run_domain(weights, d, short=False, record=None, laps=1):
     camera.reset(d)
     x = -A + .96 if short else .6
     pose = car.start(x, road.start_y - START_Y + d.start_m, radians(d.start_deg))
-    tracker = Calibrated()
+    tracker = Calibrated(pitch_prior)
     tracker.pose = (x, START_Y, pi)
     pipeline = Pipeline(d)
     history = deque([0.]*6, maxlen=6)
@@ -117,17 +119,18 @@ def run_domain(weights, d, short=False, record=None, laps=1):
                 dropped=camera.dropped, length_m=road.length)
 
 
-def episode(job):
+def episode(job, *, profile=None):
     weights, seed, video, laps = job
+    domain = Surface.sample(seed, profile) if profile is not None else scenario.sample(seed)
+    prior = radians(profile['pitch_deg']) if profile is not None else NOMINAL
     context = nullcontext()
     if video:
         from .video import Video
-        d = scenario.sample(seed)
-        Road(d).apply(car.model, camera.renderer)
-        camera.reset(d)
-        context = Video(car, video, domain=d, laps=laps)
+        Road(domain).apply(car.model, camera.renderer)
+        camera.reset(domain)
+        context = Video(car, video, domain=domain, laps=laps)
     with context as record:
-        return rollout(weights, seed, record=record, laps=laps)
+        return run_domain(weights, domain, record=record, laps=laps, pitch_prior=prior)
 
 
 def read_weights(path):
@@ -137,20 +140,25 @@ def read_weights(path):
     return values
 
 
-def evaluate(policy, out, seed, count, workers, width, video, surface=False, laps=1):
+def evaluate(policy, out, seed, count, workers, width, video, surface=False, laps=1, field_profile=None):
+    if field_profile is not None and not surface:
+        raise ValueError('--field-profile requires --surface')
+    profile = read_field_profile(field_profile) if field_profile is not None else None
     weights = read_weights(policy)
     out.mkdir(parents=True, exist_ok=True)
     results = []
     jobs = [(weights, seed+i, out/'lap.mp4' if video and i == 0 else None, laps)
             for i in range(count)]
     with ProcessPoolExecutor(workers, initializer=init_worker, initargs=(width, surface)) as pool:
-        for result in pool.map(episode, jobs):
+        for result in pool.map(partial(episode, profile=profile), jobs):
             results.append(result)
             print(f"{result['domain']['seed']} {result['status']} {result['total_s']:.2f} "
                   f"margin={result['min_margin_m']*1000:.2f} gates={result['gates']}", flush=True)
             completed = sum(r['status'] == 'complete' for r in results)
             report = dict(width=width, weights=weights, seed=seed, requested=count,
                           completed=completed, tested=len(results), results=results)
+            if profile is not None:
+                report['field_profile'] = profile
             if laps > 1:
                 report['laps'] = laps
                 report['completed_by_lap'] = [
@@ -171,7 +179,11 @@ if __name__ == '__main__':
     p.add_argument('--laps', type=int, choices=(1, 2), default=1,
                    help='Consecutive timed laps in the same simulation')
     p.add_argument('--surface', action='store_true', help='Bright indoor hall, dusty mat and variable paint')
+    p.add_argument('--field-profile', type=Path, help='Measured pitch_deg, floor_rgb and paint_rgb for --surface')
     args = p.parse_args()
     if min(args.workers, args.count) < 1 or args.seed < 0:
         p.error('Expected positive workers/count and nonnegative seed')
-    evaluate(**vars(args))
+    try:
+        evaluate(**vars(args))
+    except (OSError, ValueError) as exc:
+        p.error(str(exc))

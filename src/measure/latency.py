@@ -21,6 +21,7 @@ import numpy as np
 from sim.rl.adaptive import Calibrated
 from sim.rl.policy import command
 from src.debug.sensors import decode_image
+from .straight import StartingStraight
 
 POLICY = Path(__file__).resolve().parents[2]/'sim/rl/policy_surface.json'
 
@@ -34,12 +35,13 @@ def distribution(values):
 
 
 class Timing:
-    def __init__(self, motor=None, calibration=None, weights_path=POLICY):
+    def __init__(self, motor=None, calibration=None, weights_path=POLICY, *, stationary=False):
         self.motor = motor
+        self.stationary = stationary
         self.pending = None
         self.rows = []
         self.history = deque([0.]*6, maxlen=6)
-        self.tracker = Calibrated()
+        self.tracker = StartingStraight() if stationary else Calibrated()
         policy = json.loads(weights_path.read_text(encoding='utf-8-sig'))
         weights = policy.get('weights') if isinstance(policy, dict) else None
         if (not isinstance(weights, list) or len(weights) != 5
@@ -72,9 +74,12 @@ class Timing:
         prepared = time.monotonic_ns()
         pose = self.tracker.observe(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
         action = None
-        if pose is not None:
+        # In the simulator a missed observation can reuse the last pose for four
+        # ticks. It is not evidence that the camera saw a lane on this frame.
+        if pose is not None and not (self.stationary and self.tracker.missed):
             action = command(self.weights, pose, self.history, self.tracker.speed)
-            self.tracker.predict(action)
+            if not self.stationary:
+                self.tracker.predict(action)
             self.history.append(action)
         decided = time.monotonic_ns()
         row = dict(seq=len(self.rows), rx_ns=rx, ros_ns=ros, header_ns=header,
@@ -99,7 +104,7 @@ class Timing:
         if self.pending is not None:
             self.pending['status'] = 'ended_before_tick'
         rows = self.rows
-        valid = [r for r in rows if r['action_rad'] is not None]
+        valid = [r for r in rows if r['action_rad'] is not None and not r['missed']]
         matched = [r for r in valid if r['status'] == 'scheduled']
         for row in rows:
             for key, start, end in (
@@ -110,6 +115,7 @@ class Timing:
                 row[key] = None if row[end] is None else (row[end]-row[start])/1e6
         write_csv(root/'latency.csv', rows)
         summary = dict(mode='neutral_serial' if self.motor is not None else 'no_serial',
+                       stationary=self.stationary,
                        received=len(rows), valid_actions=len(valid), matched=len(matched),
                        statuses=dict(Counter(r['status'] for r in rows)),
                        unobserved=sum(r['missed'] > 0 for r in rows))

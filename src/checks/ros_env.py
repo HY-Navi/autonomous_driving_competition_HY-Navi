@@ -16,6 +16,21 @@ def _prefixes(install):
     return found
 
 
+def _python_paths(prefixes, version):
+    """Include colcon --symlink-install builds without sourcing setup scripts."""
+    for prefix in prefixes:
+        for base in ('local/lib', 'lib'):
+            for packages in ('site-packages', 'dist-packages'):
+                folder = prefix / base / f'python{version}' / packages
+                if not folder.is_dir():
+                    continue
+                for link in sorted(folder.glob('*.egg-link')):
+                    target = link.read_text(encoding='utf-8').partition('\n')[0].strip()
+                    if target and (folder / target).is_dir():
+                        yield (folder / target).resolve()
+                yield folder
+
+
 def ros_environment(*, overlays=()):
     """Build an environment for subprocesses. Later workspaces take precedence."""
     env = os.environ.copy()
@@ -39,9 +54,7 @@ def ros_environment(*, overlays=()):
     prepend('AMENT_PREFIX_PATH', prefixes)
     prepend('PATH', (p / 'bin' for p in prefixes))
     prepend('LD_LIBRARY_PATH', (p / 'lib' / suffix for p in prefixes for suffix in ('', arch or '')))
-    prepend('PYTHONPATH', (p / base / f'python{version}' / packages for p in prefixes
-                           for base in ('local/lib', 'lib')
-                           for packages in ('site-packages', 'dist-packages')))
+    prepend('PYTHONPATH', _python_paths(prefixes, version))
     env.update(ROS_DISTRO=distro, ROS_VERSION='2', ROS_PYTHON_VERSION='3')
     if distro == 'jazzy':
         if 'ROS_LOCALHOST_ONLY' not in env:

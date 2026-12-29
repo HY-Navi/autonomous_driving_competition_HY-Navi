@@ -2,7 +2,7 @@
 
 ## RL 브랜치에서 바로 시작하기
 
-[다른 PC 및 Jetson 준비](docs/09-sim2real.md) · [학습 기록과 주행 영상](results/rl/README.md) · [Jetson 계측 ZIP](results/rl/hy-measure.zip)
+[다른 PC 및 Jetson 준비](docs/09-sim2real.md) · [학습 기록과 주행 영상](results/rl/README.md) · [기존 계측 ZIP](results/rl/hy-measure.zip)
 
 학습을 다시 할 필요 없이 검증 점수가 가장 높았던 [46회차 정책](sim/rl/policy_surface.json)으로 연속 2랩을 시험한다. 저장소를 처음 복제한 PC에서 아래 명령을 실행한다.
 
@@ -12,7 +12,7 @@ conda activate mujoco
 python -m sim.rl.preflight
 ```
 
-실차에서는 전방 영상과 라이다를 기록하고 정책의 조향 출력을 모터 송신 없이 확인할 수 있다. OT 미션 주행은 시뮬레이터가 제공하는 차량 위치와 지도에 의존한다.
+학습한 정책은 [Jetson 정지 점검](docs/09-sim2real.md#4-jetson에서-정지-점검과-녹화-주행)에서 실제 영상으로 확인한다. 실차 주행은 별도 제어기가 현재 영상으로 조향하고 라이다로 전방을 확인한다. 주행 후 [실차 기록으로 시뮬레이션 오차 줄이기](docs/10-reality-gap.md)에 따라 MuJoCo의 카메라와 노면 조건을 보정하고 다시 학습할 수 있다. OT 미션 시연은 시뮬레이터가 제공하는 차량 위치와 지도에 의존한다.
 
 ## 프로젝트 개요
 

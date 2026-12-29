@@ -1,0 +1,23 @@
+{
+  "pitch_deg": 26.866,
+  "floor_rgb": [
+    95.0,
+    96.75,
+    97.0
+  ],
+  "paint_rgb": [
+    255.0,
+    255.0,
+    255.0
+  ],
+  "runs": [
+    {
+      "saved": 250,
+      "used": 250,
+      "pitch_samples": 8,
+      "pitch_deg": 26.866,
+      "pitch_source": "before_active",
+      "clipped_paint_frames": 244
+    }
+  ]
+}

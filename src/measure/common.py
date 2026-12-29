@@ -1,5 +1,6 @@
 """Files and ROS subscription shared by measurement tools."""
 import csv
+from contextlib import nullcontext
 from datetime import datetime
 import json
 import os
@@ -38,7 +39,7 @@ def camera_args(parser):
     parser.add_argument('--seconds', type=int, default=30)
 
 
-def subscribe(args, receive, timer=None, *, info=None, scan=None):
+def subscribe(args, receive, timer=None, *, info=None, scan=None, drivers=None):
     """One executor, latest image only. Stamps use two separate clock domains."""
     os.environ['ROS_DOMAIN_ID'] = str(args.domain_id)
     import rclpy
@@ -75,9 +76,14 @@ def subscribe(args, receive, timer=None, *, info=None, scan=None):
             node.create_timer(1/30, timer)
         print(f'{args.topic} · ROS_DOMAIN_ID={args.domain_id} · {args.seconds}초 (Ctrl+C 종료)',
               flush=True)
-        start = time.monotonic()
-        while not stop and rclpy.ok() and time.monotonic()-start < args.seconds:
-            rclpy.spin_once(node, timeout_sec=.05)
+        with drivers(node) if drivers else nullcontext() as launch:
+            start = time.monotonic()
+            while not stop and rclpy.ok() and time.monotonic()-start < args.seconds:
+                if launch is not None and launch.poll() is not None:
+                    raise RuntimeError('센서 드라이버가 측정 도중 종료됐습니다.')
+                rclpy.spin_once(node, timeout_sec=.05)
+            # Record the last spin before stopping the drivers (which can take seconds).
+            return not stop and rclpy.ok(), time.monotonic_ns()
     finally:
         node.destroy_node()
         rclpy.try_shutdown()

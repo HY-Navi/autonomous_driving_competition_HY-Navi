@@ -1,0 +1,104 @@
+"""Mocked PC supervision tests. No X display, SSH, or vehicle required."""
+import contextlib
+import io
+import unittest
+from unittest.mock import patch
+
+from src.control import reactive
+
+
+class SupervisionTest(unittest.TestCase):
+    def setUp(self):
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        self.popen = stack.enter_context(patch.object(reactive.subprocess, 'Popen'))
+        self.blocking = stack.enter_context(patch.object(reactive.os, 'set_blocking'))
+        stack.enter_context(patch.object(reactive.tk, 'Label'))
+        self.button = stack.enter_context(patch.object(reactive.tk, 'Button')).return_value
+        self.root = stack.enter_context(patch.object(reactive.tk, 'Tk')).return_value
+        self.process = self.popen.return_value
+        self.process.poll.return_value = None
+        self.process.stdin.write.return_value = 1
+        self.panel = reactive.Panel(self.root, '192.0.2.10', False)
+
+    def test_command_is_pinned_and_dry_unless_requested(self):
+        cmd = self.panel.command
+        self.assertIn('-oHostKeyAlias=192.168.100.1', cmd)
+        self.assertIn('-oStrictHostKeyChecking=yes', cmd)
+        self.assertIn('-oClearAllForwardings=yes', cmd)
+        self.assertIn('-T', cmd)
+        self.assertEqual(cmd[-2], 'huins@192.0.2.10')
+        self.assertTrue(cmd[-1].endswith('-n mujoco python -m src.vehicle.reactive'))
+        live = reactive.vehicle_command('192.0.2.10', True)
+        self.assertEqual(live[-1], cmd[-1] + ' --live --confirmed')
+
+    def test_no_implicit_live(self):
+        for args in (['--live'], ['--confirmed'], ['--liv', '--confirmed'], ['--host', 'bad-host'],
+                     ['--onboard', '--live'], ['--onboard', '--confirmed']):
+            with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                reactive.main(args)
+        self.popen.assert_not_called()
+
+    def test_onboard_uses_deployed_repo_and_requires_explicit_live(self):
+        dry = reactive.vehicle_command('192.0.2.10', onboard=True)
+        self.assertEqual(dry[:-1], self.panel.command[:-1])
+        self.assertIn('cd ~/autonomous_driving_competition_HY-Navi-RL &&', dry[-1])
+        self.assertTrue(dry[-1].endswith('python -m src.vehicle.reactive --onboard'))
+        live = reactive.vehicle_command('192.0.2.10', True, onboard=True)
+        self.assertEqual(live[-1], dry[-1] + ' --live --confirmed')
+
+    def test_onboard_sends_only_one_stop_without_heartbeat(self):
+        panel = reactive.Panel(self.root, '192.0.2.10', True, onboard=True)
+        panel.start()
+        panel.tick()
+        self.process.stdin.write.assert_not_called()
+        self.process.stdin.close.assert_not_called()
+        panel.stop()
+        panel.tick()
+        panel.stop()
+        panel.start()
+        self.popen.assert_called_once()
+        self.process.stdin.write.assert_called_once_with(b'!')
+        self.process.stdin.close.assert_called_once()
+        self.process.terminate.assert_not_called()
+        self.process.kill.assert_not_called()
+
+    def test_stop_during_startup(self):
+        self.panel.stop()
+        self.panel.start()
+        self.popen.assert_not_called()
+
+    def test_heartbeat_then_stop(self):
+        self.panel.start()
+        self.blocking.assert_called_once_with(self.process.stdin.fileno(), False)
+        self.root.after.assert_called_once_with(40, self.panel.tick)
+        self.panel.tick()
+        self.panel.stop()
+        self.panel.tick()
+        self.panel.stop()
+        self.panel.start()
+        self.popen.assert_called_once()
+        self.assertEqual([c.args[0] for c in self.process.stdin.write.call_args_list], [b'.', b'.', b'!'])
+        self.process.stdin.close.assert_called_once()
+        self.process.kill.assert_not_called()
+        self.process.terminate.assert_not_called()
+        self.process.wait.assert_not_called()
+        self.process.poll.return_value = 0
+        self.panel.tick()
+        self.root.quit.assert_called_once()
+
+    def test_no_recovery_after_pipe_stall(self):
+        self.process.stdin.write.side_effect = [None, BrokenPipeError()]
+        self.panel.start()
+        self.assertTrue(self.panel.stopped)
+        self.assertTrue(self.panel.failed)
+        self.process.stdin.close.assert_called_once()
+        self.panel.tick()
+        self.assertEqual(self.process.stdin.write.call_count, 2)
+
+    def test_stop_bindings(self):
+        self.root.attributes.assert_called_once_with('-topmost', True)
+        for key in ('<space>', '<Escape>'):
+            self.root.bind.assert_any_call(key, self.panel.stop)
+        self.button.bind.assert_called_once_with('<ButtonPress-1>', self.panel.stop)
+        self.root.protocol.assert_called_once_with('WM_DELETE_WINDOW', self.panel.stop)

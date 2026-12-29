@@ -9,6 +9,7 @@
 | 지연·렌즈·트랙 오차 | [정책](../../sim/rl/policy_stress.json) | [학습](stress/train-v1/history.json) · [비교](stress/comparison.json) |
 | 밝은 실내·먼지·차선 오염 | [검증 최고 46회차](../../sim/rl/policy_surface.json) · [마지막 50회차](surface/train/final.json) | [학습](surface/train/history.json) · [46회차 평가](surface/comparison.json) · [50회차 평가](surface/last/comparison.json) |
 | 연속 2랩 | 46회차 | [요약](two/comparison.json) · [조건별 CSV](two/paired.csv) |
+| 실차 영상 조건을 적용한 MuJoCo 1랩 | 기존 46회차 | [영상 250장 집계](field/profile.json) · [시드 180001 평가](field/summary.json) · [해석과 한계](../../docs/10-reality-gap.md) |
 | OT 미션 2랩 | 46회차와 지도 기반 제어 | [안쪽 차량 먼저](two/mission-inner/summary.json) · [바깥 차량 먼저](two/mission-outer/summary.json) |
 
 정책 JSON의 `weights` 앞 4개 값은 차로 조향 계수다. 5번째 값이 있는 경우 30 Hz 기준 예측 틱 수다. 모델 실행에는 차선 인식, 위치 추정, 조향 명령 이력을 포함한 [정책 코드](../../sim/rl/)가 필요하다.
