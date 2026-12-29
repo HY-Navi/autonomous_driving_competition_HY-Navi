@@ -7,13 +7,20 @@ src.control.command, so the simulator and the car run the same controller:
 
     python -m sim.lap --speed 98          # the same drive in MuJoCo
 
-There is no stop line logic here. The car follows the lane until the operator
-presses Enter or --seconds runs out; src.control.finish is a separate mission.
+Without --finish the car follows the lane until the operator presses Enter or
+--seconds runs out. With it, src.control.finish watches for the checkerboard
+after a lap and stops the car between it and the white line.
 
 Check perception before anything moves. --preview never opens the Arduino:
 
     python -m src.vehicle.lap_drive --preview --save data/lane/real
     python -m src.vehicle.lap_drive --drive --confirmed --speed 98
+    python -m src.vehicle.lap_drive --drive --confirmed --speed 94 --finish
+
+The last of those is a slow lap to the destination. In MuJoCo byte 94 laps in
+179.5 s and stops 285 mm inside the zone, byte 95 in 143.3 s; both through this
+same LapRun. Nobody has sent the car any speed byte but 98, and the lowest byte
+that actually turns the wheels has never been measured, so find that first.
 
 The speed and steering constants in src.control.command are not measured on the
 car. Read docs/03-lap-drive.md before --drive.
@@ -38,11 +45,16 @@ from src.control import command
 from src.control.command import (
     MAX_STEP, STEER_LEFT, STEER_RIGHT, STEER_STRAIGHT, CommandLimiter,
 )
+from src.control.finish import FinishLine
 from src.control.pursuit import SPEED_MAX, SPEED_STOP, PurePursuit
 from src.perception.lane import BirdsEye, Camera, LaneFinder
 
 HZ = 30
 PERIOD = 1 / HZ
+# One lap of the practice track. MuJoCo drives this same controller round it in
+# 88.5 s at byte 98 and 179.5 s at byte 94, which is 28.4 m at the assumed pace
+# either way. Only the time guard uses it, so being a metre out costs nothing.
+LAP_METRES = 28.4
 MOTOR_TIMEOUT = 0.25        # the supplied bridge's own watchdog
 CAMERA_TIMEOUT = 0.30       # neutral if the newest frame is older than this
 # The drive only ever runs on the Jetson, but the tests import this module on
@@ -250,24 +262,53 @@ class LapRun:
     driven frame by frame from a test or from recorded images.
     """
 
-    def __init__(self, finder, driver, *, speed=98, wheelbase=WHEELBASE, hz=HZ):
-        self.finder, self.driver = finder, driver
+    def __init__(self, finder, driver, *, speed=98, wheelbase=WHEELBASE, hz=HZ,
+                 finish=None):
+        """finish: a src.control.finish.FinishLine to stop at the destination,
+        or None to follow the lane until the operator says otherwise."""
+        self.finder, self.driver, self.finish = finder, driver, finish
         self.speed, self.wheelbase, self.hz = speed, wheelbase, hz
         self.limiter = CommandLimiter()
         self.rows = []
         self.frames = 0
         self.blind = 0          # frames in a row with no usable lane
         self.last_lane = None
+        self.state = 'lap' if finish is not None else 'free'
+        # The byte sent last frame, which is the only thing the car's speed can
+        # be guessed from. It starts stopped, so the first lookahead is the floor.
+        self.sent_speed = SPEED_STOP
+
+    @property
+    def stopped(self):
+        return self.state == 'stopped'
+
+    @property
+    def travelled(self):
+        """Metres the finish line thinks the car has covered, 0 without one.
+
+        As good as command.speed_mps, so it inherits the speed calibration's
+        error in full. The arm and lap distances are compared against this.
+        """
+        return 0.0 if self.finish is None else self.finish.travelled
 
     def step(self, bgr, elapsed):
         """Return the (steer, speed) bytes for one frame."""
-        velocity = command.speed_mps(self.speed)
+        # Last frame's byte, not the base speed, so the finish line's own stop
+        # feeds back and it can see the car come to rest.
+        velocity = command.speed_mps(self.sent_speed)
         self.finder.follow_speed(velocity)
         lane = self.finder.find(bgr)
         rate = command.yaw_rate(self.driver.output, velocity, self.wheelbase)
         angle, speed = self.driver.update(lane, 1 / self.hz,
                                           yaw_rate=rate, velocity=velocity)
+        if self.finish is not None:
+            allowed, self.state = self.finish.update(
+                self.finder.crossings(lane['grid'], lane['fits']),
+                1 / self.hz, velocity)
+            if allowed is not None:
+                speed = min(speed, allowed)
         pair = self.limiter.step(angle, speed)
+        self.sent_speed = pair[1]
         self.frames += 1
         self.blind = 0 if lane['valid'] else self.blind + 1
         self.last_lane = lane
@@ -276,7 +317,8 @@ class LapRun:
             angle=round(angle, 4), valid=int(lane['valid']),
             error=round(lane['error'], 4), forward=round(lane['forward'], 3),
             curvature=round(lane['curvature'], 3),
-            lines=''.join(sorted(lane['fits'])) or '-'))
+            lines=''.join(sorted(lane['fits'])) or '-',
+            travelled=round(self.travelled, 3), state=self.state))
         return pair
 
     def write_log(self, path):
@@ -290,7 +332,7 @@ class LapRun:
 
 
 def build_controller(args):
-    """LaneFinder and PurePursuit set up exactly as sim/lap.py sets them up."""
+    """LaneFinder, PurePursuit and the finish line, as sim/lap.py sets them up."""
     camera = build_camera(args.camera_forward, args.camera_height,
                           args.camera_pitch, args.camera_fovy,
                           (args.width, args.height))
@@ -301,7 +343,22 @@ def build_controller(args):
         args.wheelbase, max_steer=args.max_steer, base_speed=args.speed,
         corner_speed=args.speed if args.flat else SPEED_STOP + rate * 0.5625,
         lost_speed=SPEED_STOP + rate * 0.25, corner_hold=args.hold)
-    return finder, bev, driver
+    finish = None
+    if getattr(args, 'finish', False):
+        finish = FinishLine(arm_distance=args.arm_distance,
+                            lap_distance=args.lap_distance)
+    return finder, bev, driver, finish
+
+
+def time_guard(speed):
+    """Seconds to allow one lap at a speed byte before cutting the drive off.
+
+    A fixed guard is a trap: 150 s is generous at byte 98 and truncates a byte
+    94 lap, which takes 180. This leaves 60 % headroom over the simulated pace
+    plus 15 s of setup, so a car slower than assumed still finishes.
+    """
+    pace = command.speed_mps(speed)
+    return 60.0 if pace <= 0 else round(LAP_METRES / pace * 1.6 + 15)
 
 
 def pressed_enter():
@@ -323,8 +380,9 @@ def drive(args):
 
     from src.checks.runtime import motor_lock
 
-    finder, _, driver = build_controller(args)
-    run = LapRun(finder, driver, speed=args.speed, wheelbase=args.wheelbase)
+    finder, _, driver, finish = build_controller(args)
+    run = LapRun(finder, driver, speed=args.speed, wheelbase=args.wheelbase,
+                 finish=finish)
     size = (args.width, args.height)
     latest = {'frame': None, 'at': 0.0, 'bad': 0}
 
@@ -389,8 +447,15 @@ def drive(args):
                               f'속도 {run.rows[-1]["speed"]:3d}  '
                               f'선 {run.rows[-1]["lines"]:5s}  '
                               f'오차 {lane["error"]:+.3f} m  '
-                              f'곡률 {lane["curvature"]:.2f}', flush=True)
+                              f'곡률 {lane["curvature"]:.2f}'
+                              + (f'  주행 {run.travelled:5.2f} m  {run.state}'
+                                 if finish is not None else ''), flush=True)
                         report_at = tick + 0.5
+                    if run.stopped:
+                        # The finish line has already clamped the speed to 90 and
+                        # watched the car settle; the neutral ramp below follows.
+                        stopped_by = '도착지 정지'
+                        break
                     time.sleep(max(0.0, tick + PERIOD - time.monotonic()))
                 for pair in run.limiter.neutral_steps():
                     send(pair)
@@ -418,9 +483,18 @@ def drive(args):
               f'~ {max(r["steer"] for r in run.rows)}')
         print(f'추정 주행 거리   : {command.speed_mps(args.speed) * elapsed:.2f} m  '
               f'(속도 바이트 {args.speed} = {command.speed_mps(args.speed):.3f} m/s 가정)')
+        if finish is not None:
+            print(f'도착지 상태      : {finish.report()}')
+            seen = [row['t'] for row in run.rows if row['state'] == 'approach']
+            print(f'체커보드 포착    : {seen[0]:.2f}초' if seen else
+                  '체커보드 포착    : 한 번도 못 봄 · 주행 거리만으로 멈췄다면 '
+                  '정지 위치를 자로 확인하세요')
         print(f'로그             : {run.write_log(args.log)}')
     print('\n랩 타임은 Enter를 누른 사람의 반응 시간을 포함합니다. '
           '추정 주행 거리는 측정값이 아니라 src/control/command.py의 가정입니다.')
+    if finish is not None:
+        print('도착지 정지는 추정 속도로 잰 주행 거리에 기대므로, 속도 보정 전에는 '
+              '1랩을 다 돌기 전이나 지나서 멈출 수 있습니다. 정지 위치를 자로 재세요.')
     return 0
 
 
@@ -430,7 +504,7 @@ def preview(args):
     from rclpy.qos import qos_profile_sensor_data
     from sensor_msgs.msg import Image
 
-    finder, bev, _ = build_controller(args)
+    finder, bev, _, _ = build_controller(args)
     size = (args.width, args.height)
     state = {'frame': None, 'count': 0}
 
@@ -507,10 +581,15 @@ def build_parser():
                         help='--drive 필수. 주행로 확보와 즉시 구동 차단 수단 확인')
     parser.add_argument('--speed', type=int, default=98,
                         help='직선 속도 바이트, 90 정지 ~ 119 최대 (기본 98)')
-    # One lap at byte 98 takes 88.5 s in MuJoCo through this same code, so a
-    # guard any tighter than that cuts the lap off before the finish.
-    parser.add_argument('--seconds', type=float, default=150.0,
-                        help='이 시간이 지나면 중립으로 정지한다 (기본 150)')
+    parser.add_argument('--seconds', type=float,
+                        help='이 시간이 지나면 중립으로 정지한다 '
+                             '(기본값은 속도에 맞춰 자동: 98이면 158초, 94면 302초)')
+    parser.add_argument('--finish', action='store_true',
+                        help='한 바퀴 뒤 체커보드와 흰 선 사이에서 스스로 멈춘다')
+    parser.add_argument('--arm-distance', type=float, default=15.0,
+                        help='이만큼 달리기 전에는 체커보드를 찾지 않는다 m (기본 15)')
+    parser.add_argument('--lap-distance', type=float, default=19.6,
+                        help='한 바퀴로 보는 거리 m. 체커보드를 못 보면 이 거리로 멈춘다 (기본 19.6)')
     parser.add_argument('--flat', action='store_true',
                         help='코너 감속을 끈다. 속도 바이트를 끝까지 유지')
     parser.add_argument('--hold', action='store_true',
@@ -548,7 +627,7 @@ def main(argv=None):
     if not SPEED_STOP <= args.speed <= SPEED_MAX:
         parser.error(f'--speed는 {SPEED_STOP}에서 {SPEED_MAX} 사이여야 합니다.')
     if args.preview:
-        if args.seconds == parser.get_default('seconds'):
+        if args.seconds is None:
             args.seconds = 30.0
         return preview(args)
     if not args.confirmed:
@@ -556,6 +635,8 @@ def main(argv=None):
                      '--confirmed를 붙여 실행하세요.')
     if not sys.stdin.isatty():
         parser.error('출발과 정지에 Enter를 쓰므로 대화형 터미널에서 실행하세요.')
+    if args.seconds is None:
+        args.seconds = time_guard(args.speed)
     return drive(args)
 
 

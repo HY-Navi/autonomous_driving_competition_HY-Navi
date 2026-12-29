@@ -19,7 +19,7 @@ from src.control.command import (
 from src.control.pursuit import SPEED_MAX, SPEED_STOP
 from src.perception.lane import BirdsEye
 from src.vehicle.lap_drive import (
-    LapRun, apply_distortion, build_parser, decode_image, main,
+    LapRun, apply_distortion, build_parser, decode_image, main, time_guard,
 )
 
 
@@ -269,3 +269,149 @@ class SimulatedLapTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+# --------------------------------------------------------------------------
+# The destination stop. Stubs stand in for perception so the wiring can be
+# checked a frame at a time; SimulatedFinishTest then drives the real thing.
+
+
+class StubFinder:
+    def __init__(self, **lane):
+        self.lane = dict(valid=True, error=0.0, forward=0.78, curvature=0.0,
+                         grid=None, fits={}, spans={}, **lane)
+        self.velocities = []
+
+    def follow_speed(self, velocity):
+        self.velocities.append(velocity)
+
+    def find(self, _bgr):
+        return self.lane
+
+    def crossings(self, _grid, _fits):
+        return []
+
+
+class StubDriver:
+    output = 0.0
+
+    def __init__(self, angle=0.0, speed=98):
+        self.angle, self.speed, self.seen = angle, speed, []
+
+    def update(self, _lane, _dt, yaw_rate=0.0, velocity=0.0):
+        self.seen.append((yaw_rate, velocity))
+        return self.angle, self.speed
+
+
+class StubFinish:
+    """Returns a scripted (allowed, state) per call, like FinishLine.update."""
+
+    def __init__(self, *script):
+        self.script, self.travelled, self.velocities = list(script), 0.0, []
+
+    def update(self, _crossings, dt, velocity):
+        self.velocities.append(velocity)
+        self.travelled += abs(velocity) * dt
+        return self.script.pop(0) if self.script else (None, 'lap')
+
+
+class TimeGuardTest(unittest.TestCase):
+    def test_a_slower_byte_gets_a_longer_guard(self):
+        self.assertGreater(time_guard(94), time_guard(98))
+        self.assertGreater(time_guard(94), 179.5)    # the simulated byte 94 lap
+        self.assertGreater(time_guard(98), 88.5)
+
+    def test_a_stopped_byte_does_not_divide_by_zero(self):
+        self.assertEqual(time_guard(SPEED_STOP), 60.0)
+
+    def test_the_parser_leaves_it_unset_so_main_can_compute_it(self):
+        self.assertIsNone(build_parser().parse_args(['--preview']).seconds)
+
+
+class LapRunFinishTest(unittest.TestCase):
+    def run_frames(self, count, **kwargs):
+        finder, driver = StubFinder(), StubDriver()
+        lap = LapRun(finder, driver, speed=98, **kwargs)
+        pairs = [lap.step(None, frame / 30) for frame in range(count)]
+        return lap, finder, driver, pairs
+
+    def test_velocity_comes_from_the_byte_sent_last_frame(self):
+        lap, finder, driver, _ = self.run_frames(3)
+        # Frame one knows only that the car was stopped; after that it is byte 98.
+        self.assertEqual(finder.velocities[0], 0.0)
+        self.assertAlmostEqual(finder.velocities[1], speed_mps(98))
+        self.assertAlmostEqual(driver.seen[1][1], speed_mps(98))
+
+    def test_without_a_finish_line_nothing_clamps_and_it_never_stops(self):
+        lap, _, _, pairs = self.run_frames(5)
+        self.assertEqual(lap.state, 'free')
+        self.assertFalse(lap.stopped)
+        self.assertEqual(lap.travelled, 0.0)
+        self.assertTrue(all(speed == 98 for _, speed in pairs))
+
+    def test_the_finish_line_can_only_slow_the_car(self):
+        lap, _, _, pairs = self.run_frames(
+            3, finish=StubFinish((None, 'lap'), (SPEED_STOP, 'approach'),
+                                 (119, 'approach')))
+        self.assertEqual([speed for _, speed in pairs], [98, SPEED_STOP, 98])
+
+    def test_stopping_propagates_and_reports(self):
+        lap, _, _, _ = self.run_frames(
+            2, finish=StubFinish((None, 'lap'), (SPEED_STOP, 'stopped')))
+        self.assertTrue(lap.stopped)
+        self.assertEqual(lap.rows[-1]['state'], 'stopped')
+        self.assertEqual(lap.rows[-1]['speed'], SPEED_STOP)
+
+    def test_travelled_is_logged_so_the_arm_distance_can_be_checked(self):
+        lap, _, _, _ = self.run_frames(4, finish=StubFinish())
+        self.assertIn('travelled', lap.rows[-1])
+        self.assertGreater(lap.travelled, 0.0)
+        self.assertAlmostEqual(lap.travelled, 3 * speed_mps(98) / 30)
+
+
+class SimulatedFinishTest(unittest.TestCase):
+    """Approach the real checkerboard in MuJoCo and stop between the markings.
+
+    Starts 2 m short of it rather than driving a whole lap, so the finish line is
+    armed from the first frame. sim/lap.py covers the full lap at each speed.
+    """
+
+    ZONE = (-0.950, -0.3585)       # sim/lap.py, the clear gap in metres of x
+
+    @classmethod
+    def setUpClass(cls):
+        from src.control.finish import FinishLine
+        from src.control.pursuit import PurePursuit
+        from src.perception.lane import LaneFinder
+        from sim.manual import PracticeCar, WHEELBASE
+        from sim.track.build import START_Y
+
+        cls.car = PracticeCar(signal='off', x=1.0, y=START_Y, yaw=math.pi)
+        finder = LaneFinder(BirdsEye(cls.car.camera_model()))
+        driver = PurePursuit(WHEELBASE, base_speed=98,
+                             corner_speed=SPEED_STOP + 8 * 0.5625,
+                             lost_speed=SPEED_STOP + 2, corner_hold=False)
+        cls.lap = LapRun(finder, driver, speed=98, wheelbase=WHEELBASE,
+                         finish=FinishLine(arm_distance=0.0))
+        for frame in range(int(20 * 30)):
+            bgr = cv2.cvtColor(cls.car.camera_rgb(), cv2.COLOR_RGB2BGR)
+            cls.car.step(*cls.lap.step(bgr, frame / 30))
+            if cls.lap.stopped:
+                break
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.car.close()
+
+    def test_it_stopped_on_its_own(self):
+        self.assertTrue(self.lap.stopped, self.lap.rows[-1])
+
+    def test_it_saw_the_checkerboard_rather_than_running_out_of_lap(self):
+        self.assertIn('approach', [row['state'] for row in self.lap.rows])
+
+    def test_it_came_to_rest_inside_the_gap(self):
+        x = self.car.pose()[0]
+        self.assertTrue(self.ZONE[0] < x < self.ZONE[1], f'base_link at x {x:+.3f}')
+
+    def test_the_last_command_is_a_stop(self):
+        self.assertEqual(self.lap.rows[-1]['speed'], SPEED_STOP)
