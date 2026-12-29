@@ -20,24 +20,26 @@ MAX_STEP = 15            # the serial bridge's limit on one write
 # from it; this is the one copy, and tests/test_lap_drive.py checks they agree.
 WHEEL_RADIUS = 0.0396
 
-# NOT MEASURED ON THE CAR. One steering byte in radians. This is the value the
-# simulator was tuned against, and it is a guess: it puts full lock at byte 81
-# and leaves 45..80 unreachable, so the simulator only ever uses a fifth of the
-# range the car accepts. A lap in MuJoCo moves the byte between 82 and 91.
+# One steering byte in radians. The front wheels were seen to reach about 45
+# degrees on the car, and byte 45 is 45 units from centre, so one unit is one
+# degree: the Arduino writes the byte straight to a servo in degrees.
 #
-# The competing candidate is math.radians(1), one degree per byte. Full lock on
-# the car looked like roughly 45 degrees by eye, and byte 45 is 45 units from
-# centre, which would make the Arduino write the byte straight to a servo in
-# degrees. That is 2.2 times this value, and if it is right then every command
-# leaving here is 2.2 times too weak: the 0.307 rad that traces this track's
-# 0.905 m corner goes out as byte 82, which would be 8 degrees of real steering
-# instead of 17.6, and the car runs wide out of the first corner.
+# Only the endpoint was observed, by eye, and whether the linkage is linear in
+# between is untested. Measure the angle at byte 90, 70 and 50 to settle it:
+# 0, 20 and 40 degrees confirms this, and anything uneven means a table belongs
+# here instead of a constant. Whether the mechanism could exceed 45 degrees does
+# not matter, because no byte can ask for more.
 #
-# Neither number has been measured, so the simulator's stands until one is.
-# Measure the angle at byte 90, 70 and 50 before any lap at speed: linear and
-# one degree per byte gives 0, 20 and 40 degrees. sim/manual.py reads this
-# constant rather than keeping a copy, so changing it here changes both.
-RAD_PER_STEER_UNIT = 0.039
+# This replaced the simulator's 0.039 rad per unit, which was a guess, 2.2 times
+# this, and put full lock at byte 81 with 45..80 unreachable. Under it every
+# command was 2.2 times too weak: the 0.307 rad that traces this track's 0.905 m
+# corner went out as byte 82, 8 degrees of real steering rather than 17.6, so
+# the car would have run wide out of the first corner. A MuJoCo lap now moves
+# the byte over 72..108 rather than 82..91.
+#
+# sim/manual.py reads this constant rather than keeping a copy, so the simulator
+# and the car cannot disagree about what a byte means.
+RAD_PER_STEER_UNIT = math.radians(1)
 
 # NOT MEASURED ON THE CAR. sim/manual.py anchors byte 98 at 8.0 rad/s at the
 # rear wheels, which is the only calibration point anywhere in the repository,

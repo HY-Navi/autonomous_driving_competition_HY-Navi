@@ -16,6 +16,17 @@ WHEELBASE = 0.270
 MAX_STEER = 0.35      # rad, the steering joint limit
 DRIVE_SPEED = wheel_rate(98)    # rad/s at the rear wheels for command 98, 8.0
 
+# Bytes either side of centre that A and D ask for in the practice window. It is
+# chosen so holding one traces this track's 0.905 m corner, which is what makes
+# the window useful for practice: 16 degrees is 0.279 rad, against the 0.273 the
+# old 7 units gave at 0.039 rad each, so the window steers as it always did.
+#
+# The car's own A and D send 21 (src/vehicle/wasd_receiver.py TURN), which under
+# one degree per byte is a tighter arc than any corner here needs, so the window
+# is gentler than the car. That gap predates this constant and is not closed
+# here; closing it means retuning tests/test_wasd.py's corner radius.
+PRACTICE_TURN = 16
+
 # Both byte conversions now live in src/control/command.py, imported above, so
 # the simulator and the car cannot disagree about what a byte means. They did:
 # this file assumed 0.039 rad of steering per byte unit, against the 1 degree
@@ -47,7 +58,7 @@ class PracticeKeys:
 
     def command(self):
         active = self.held - self.blocked
-        steer = 90 + 7 * (('d' in active) - ('a' in active))
+        steer = 90 + PRACTICE_TURN * (('d' in active) - ('a' in active))
         return steer, 98 if 'w' in active else 90
 
 

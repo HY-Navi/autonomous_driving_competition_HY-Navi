@@ -42,14 +42,20 @@ class SteeringBytesTest(unittest.TestCase):
             self.assertLessEqual(abs(steer_angle(byte) - angle),
                                  RAD_PER_STEER_UNIT / 2 + 1e-12)
 
-    def test_the_simulator_mapping_the_scale_still_stands_on(self):
-        # 0.039 rad per unit, so 83 and 97 are the +-0.273 rad that sim/README
-        # quotes, and full lock arrives at byte 81.
-        self.assertEqual(steer_byte(0.273), 83)
-        self.assertEqual(steer_byte(-0.273), 97)
-        self.assertEqual(steer_byte(0.307), 82)
-        from sim.manual import MAX_STEER
-        self.assertLess(abs(steer_angle(81)) - MAX_STEER, RAD_PER_STEER_UNIT)
+    def test_one_byte_is_one_degree(self):
+        # The front wheels reached about 45 degrees on the car, and byte 45 is
+        # 45 units from centre.
+        self.assertAlmostEqual(math.degrees(RAD_PER_STEER_UNIT), 1.0)
+        self.assertEqual(steer_byte(math.radians(20)), 70)
+        self.assertEqual(steer_byte(math.radians(-20)), 110)
+        self.assertEqual(steer_byte(math.radians(45)), STEER_LEFT)
+        self.assertAlmostEqual(math.degrees(steer_angle(70)), 20)
+
+    def test_the_corner_angle_reaches_the_wheels(self):
+        # pursuit holds 0.307 rad to trace this track's 0.905 m corner. The old
+        # 0.039 rad per unit sent that as byte 82, eight degrees of real steering.
+        self.assertEqual(steer_byte(0.307), 72)
+        self.assertGreater(abs(steer_angle(72)), 0.30)
 
     def test_the_simulator_shares_this_mapping(self):
         # Not merely equal: the same object, so no copy can drift again. This is
@@ -58,12 +64,19 @@ class SteeringBytesTest(unittest.TestCase):
         self.assertIs(sim.manual.steer_angle, steer_angle)
         self.assertIs(sim.manual.wheel_rate, command.wheel_rate)
 
-    def test_most_of_the_range_the_car_accepts_is_unreachable(self):
-        # Not a property worth having, but the one the scale currently implies,
-        # and it is how to tell the two candidate scales apart on the car: if a
-        # byte really is a degree, these all steer and none of them saturate.
-        self.assertEqual(steer_byte(9.9), STEER_LEFT)
-        self.assertTrue(all(steer_angle(byte) > 0.35 for byte in range(45, 81)))
+    def test_the_whole_range_the_car_accepts_now_means_something(self):
+        # Under the old scale every byte from 45 to 80 saturated at the joint
+        # limit, so four fifths of the range the car takes did nothing new.
+        angles = [steer_angle(byte) for byte in range(STEER_LEFT, STEER_STRAIGHT)]
+        self.assertEqual(len(set(angles)), len(angles))
+        self.assertAlmostEqual(max(angles), math.radians(45))
+
+    def test_the_practice_window_keeps_the_arc_it_was_tuned_for(self):
+        # sim/wasd.py's A and D have to keep tracing the 0.905 m corner that
+        # tests/test_wasd.py checks, so the byte count moved with the scale.
+        from sim.manual import PRACTICE_TURN
+        self.assertAlmostEqual(steer_angle(STEER_STRAIGHT - PRACTICE_TURN), 0.279,
+                               places=3)
 
 
 class SpeedBytesTest(unittest.TestCase):

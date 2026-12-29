@@ -2,8 +2,13 @@
 import math
 import unittest
 
-from sim.manual import PracticeKeys
+from sim.manual import PRACTICE_TURN, PracticeKeys
 from sim.wasd import Display, HEIGHT, Practice, VIEWS, WIDTH
+
+# What A and D ask for. Taken from the constant rather than written out, because
+# the byte moved once already when the steering scale was corrected; the value
+# itself is pinned in tests/test_lap_drive.py.
+LEFT, RIGHT = 90 - PRACTICE_TURN, 90 + PRACTICE_TURN
 
 
 class KeyboardTest(unittest.TestCase):
@@ -12,13 +17,13 @@ class KeyboardTest(unittest.TestCase):
         self.assertEqual(keys.command(), (90, 90))
         keys.press('w')
         keys.press('a')
-        self.assertEqual(keys.command(), (83, 98))
+        self.assertEqual(keys.command(), (LEFT, 98))
         keys.press('d')
         self.assertEqual(keys.command(), (90, 98))
         keys.release('a')
-        self.assertEqual(keys.command(), (97, 98))
+        self.assertEqual(keys.command(), (RIGHT, 98))
         keys.release('w')
-        self.assertEqual(keys.command(), (97, 90))
+        self.assertEqual(keys.command(), (RIGHT, 90))
         keys.clear()
         self.assertEqual(keys.command(), (90, 90))
 

@@ -28,13 +28,26 @@ class PracticeCarTest(unittest.TestCase):
         self.assertEqual(self.car.pose(), start)
 
     def test_both_turns(self):
+        """Each byte turns the right way, and a bigger offset turns harder.
+
+        The floor is only "it clearly turned". It used to be 0.1 rad, which was
+        calibrated against a steering scale 2.2 times too strong: byte 85 is five
+        units from centre, so under one degree per byte it is a five degree turn,
+        and a second of it is 0.089 rad by the bicycle model. The ordering check
+        below is what actually guards the mapping, and unlike a magnitude floor
+        it does not quietly pass if the scale changes again.
+        """
+        turns = {}
         for steer, direction in ((80, 1), (85, 1), (95, -1), (100, -1)):
             with self.subTest(steer=steer):
                 self.car.reset()
                 _, y0, yaw0 = self.car.pose()
                 _, y, yaw = self.advance(steer, 98)
-                self.assertGreater(direction * math.remainder(yaw - yaw0, math.tau), 0.1)
+                turns[steer] = direction * math.remainder(yaw - yaw0, math.tau)
+                self.assertGreater(turns[steer], 0.05)
                 self.assertGreater(direction * (y0 - y), 0.02)
+        self.assertGreater(turns[80], turns[85])
+        self.assertGreater(turns[100], turns[95])
 
     def test_empty_track_preserves_pose(self):
         start = self.car.pose()
