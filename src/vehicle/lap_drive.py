@@ -88,11 +88,11 @@ WHEELBASE = 0.270
 # error this node steers on was wrong in metres before the steering bytes ever
 # came into it.
 #
-# The simulator still uses the URDF: sim.manual.PracticeCar.camera_model() reads
-# the pose out of the MJCF, so nothing here reaches it, and tests that drive
-# MuJoCo through this module are unaffected. Sim and car now disagree about the
-# camera, and fixing that means changing the URDF and revalidating the lane
-# tuning and corner behaviour that were tuned against it.
+# The URDF carries the same angle now, so the simulator sees the ground the car
+# sees. PracticeCar.camera_model() reads the pose out of the MJCF rather than
+# copying these numbers, which is why tests compare the two. Correcting the URDF
+# also freed BirdsEye.near: see src/perception/lane.py, where 0.55 was pinned by
+# what the CAD angle could show, not by what the lane finder wanted.
 CAMERA = dict(forward=0.2522, above_ground=0.2298, pitch=math.radians(27.16),
               fovy=math.radians(60), size=(640, 480))
 

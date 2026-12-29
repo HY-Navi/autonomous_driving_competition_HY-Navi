@@ -56,7 +56,7 @@ class VehicleDimensionsTest(unittest.TestCase):
     def test_sensor_frames(self):
         self.assertEqual(self.xyz("camera_joint"), (0.2522447894, 0, 0.19))
         self.assertEqual(self.xyz("laser_joint"), (0.145, 0, 0.22))
-        for name, expected in (("camera_joint", (0, 0.184729565, 0)),
+        for name, expected in (("camera_joint", (0, 0.4740314248416599, 0)),
                                ("camera_optical_joint", (-math.pi / 2, 0, -math.pi / 2)),
                                ("laser_joint", (0, 0, math.pi))):
             rpy = self.joints[name].find("origin").get("rpy")
@@ -92,8 +92,10 @@ class VehicleDynamicsTest(unittest.TestCase):
         np.testing.assert_allclose(data.body("laser").xmat[::3], [-1, 0, 0], atol=1e-7)
         camera = data.cam("front")
         np.testing.assert_allclose(camera.xpos, [0.2522447894, 0, 0.232], atol=1e-7)
-        # MuJoCo uses camera -Z as forward and +X as right.
-        np.testing.assert_allclose(-camera.xmat[2::3], [0.982986, 0, -0.183681], atol=1e-6)
+        # MuJoCo uses camera -Z as forward and +X as right. The axis is
+        # 27.16 deg below horizontal, measured on the car; it read 10.58 for as
+        # long as camera_joint carried the STEP lens axis.
+        np.testing.assert_allclose(-camera.xmat[2::3], [0.889735, 0, -0.456477], atol=1e-6)
         np.testing.assert_allclose(camera.xmat[::3], [0, -1, 0], atol=1e-7)
 
     def test_contact_and_idle_drift(self):

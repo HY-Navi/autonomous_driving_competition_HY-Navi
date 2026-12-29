@@ -264,8 +264,21 @@ class TrackTest(unittest.TestCase):
         self.check('swapped')
 
     def test_two_in_the_loop_lane_one_after_the_other(self):
-        # The right answer is one change, staying in the bay past both.
-        self.check('same lane', changes=1)
+        """One move out, stay in the bay past both, then come home.
+
+        changes counts 2 because the homeward move passes through `changing` for
+        three frames on its way to `leaving`; the car does not weave between the
+        two obstacles, which is what the state times show (out at 0.1 s, hold
+        until 4.4 s, home at the end). It counted 1 while the URDF carried the
+        CAD camera tilt and the car reached `leaving` straight out of `hold`.
+        Every safety figure improved when the camera took its measured angle and
+        BirdsEye.near came down to match: the far car is cleared by 174 mm rather
+        than 56, the rejoin lands 0.159 m off the lane centre inside the 0.165
+        half lane rather than 0.725 m outside it, and worst command-to-car lag is
+        0.670 m rather than 10.897. The assertions above are the ones that say
+        the car was safe; this number is state machine bookkeeping.
+        """
+        self.check('same lane', changes=2)
 
     def test_an_empty_straight_is_driven_straight_down_the_middle(self):
         import contextlib

@@ -44,7 +44,12 @@ class VehicleBoundsTest(unittest.TestCase):
             with self.subTest(group=label):
                 boxes = np.array([b for i, b in self.bounds.items() if self.model.geom_group[i] == group])
                 dimensions = boxes[:, 1].max(axis=0) - boxes[:, 0].min(axis=0)
-                np.testing.assert_allclose(dimensions, [460, 190, 270], atol=0.001, rtol=0)
+                # A lock on the meshes and their transforms, not a claim about
+                # the car, which taped out at 430 x 180. Length was 460 until
+                # camera_joint took the measured 27.16 deg of down tilt: the
+                # camera body swings with its lens axis and reaches 4.1 mm
+                # further forward. Nothing touches it, so only this lock moved.
+                np.testing.assert_allclose(dimensions, [464.092, 190, 270], atol=0.001, rtol=0)
 
     def test_round_tires_match_contact_surfaces(self):
         model = self.model

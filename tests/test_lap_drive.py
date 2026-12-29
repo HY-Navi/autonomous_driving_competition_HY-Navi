@@ -88,7 +88,8 @@ class CameraGeometryTest(unittest.TestCase):
     does not fail loudly: it reads every lane at the wrong ground distance, so
     the lateral error fed to pure pursuit is wrong in metres.
     """
-    URDF_PITCH = 0.184729565
+    STEP_PITCH = 0.184729565     # the CAD lens axis the URDF used to carry
+    URDF_PITCH = STEP_PITCH
 
     def camera(self, pitch):
         from src.perception.lane import Camera
@@ -114,17 +115,23 @@ class CameraGeometryTest(unittest.TestCase):
             rows.append(y[0])
         self.assertGreater(abs(rows[0] - rows[1]), 100)
 
-    def test_the_simulator_still_runs_on_the_urdf(self):
-        # PracticeCar reads the pose out of the MJCF, so this module's default
-        # never reaches it and the MuJoCo tests below are unaffected. The gap is
-        # real and known: sim and car do not see the same ground.
+    def test_the_simulator_sees_the_same_ground(self):
+        """sim/vehicle/orda_car.urdf now carries the measured tilt too.
+
+        PracticeCar reads the pose out of the MJCF rather than copying numbers,
+        so this is the URDF's value arriving by a different route. It settles a
+        fraction of a degree off nominal because the car rests on its tires.
+        """
         from sim.manual import PracticeCar
         car = PracticeCar()
         self.addCleanup(car.close)
-        self.assertAlmostEqual(car.camera_model().pitch, self.URDF_PITCH, places=3)
-        self.assertAlmostEqual(car.camera_model().above_ground,
-                               CAMERA['above_ground'], places=3)
-        self.assertNotAlmostEqual(car.camera_model().pitch, CAMERA['pitch'], places=2)
+        model = car.camera_model()
+        self.assertAlmostEqual(model.pitch, CAMERA['pitch'], places=2)
+        self.assertNotAlmostEqual(model.pitch, self.URDF_PITCH, places=2)
+        # Height is the loaded one: 0.19 above base_link plus the wheel puts the
+        # lens at 0.232 unloaded, and the tires squash about 2 mm under the car.
+        self.assertAlmostEqual(model.above_ground, CAMERA['above_ground'], places=3)
+        self.assertAlmostEqual(model.forward, CAMERA['forward'], places=3)
 
 
 class SpeedBytesTest(unittest.TestCase):

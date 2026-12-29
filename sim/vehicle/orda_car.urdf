@@ -227,11 +227,17 @@
     </collision>
   </link>
 
-  <!-- APC920W. Pitch from the STEP lens axis, optical convention +Z forward. -->
+  <!-- APC920W. Optical convention +Z forward. Pitch is 27.16 deg of down tilt,
+       measured on the assembled car in the field: the RL branch took the median
+       of 250 frames and got 26.87 deg, then drove on 27.16 and followed lanes.
+       The STEP lens axis says 0.184729565 rad (10.58 deg), which is what this
+       joint used to carry, so the CAD and the built car disagree by a factor of
+       2.6. The car is the thing we drive, so the field value wins; whether the
+       mount was assembled off-drawing or the STEP axis was read wrong is open. -->
   <joint name="camera_joint" type="fixed">
     <parent link="base_link"/>
     <child link="camera_link"/>
-    <origin xyz="0.2522447894 0 0.19" rpy="0 0.184729565 0"/>
+    <origin xyz="0.2522447894 0 0.19" rpy="0 0.4740314248416599 0"/>
   </joint>
   <link name="camera_link">
     <inertial>

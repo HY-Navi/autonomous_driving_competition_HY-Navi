@@ -89,9 +89,19 @@ class BirdsEye:
     straight once the car is in a corner and the search starts on the wrong line.
     Dropping `far` from 1.60 to 1.30 was worse again, so the long rows earn their
     keep even though the lens barely resolves them.
+
+    `near` was 0.55 for as long as the URDF carried the CAD camera tilt of 10.58
+    degrees, which could not show ground closer than 0.523 m: 0.55 sat right on
+    that edge, not because the near rows were unwanted. The measured mount is
+    27.16 degrees down and reaches 0.40 m, so 0.45 is now available with more
+    headroom than 0.55 ever had. Those extra rows are what lets the car find the
+    lane again from a large lateral offset: with 0.55 the 'same lane' avoidance
+    layout went blind at the end of the bay and never recovered, straying 1.573 m
+    outside the loop, while 0.45 completes it and widens the tightest pass from
+    0.246 to 0.274 m. Check Camera.ground_limit() before lowering it further.
     """
 
-    def __init__(self, camera, *, near=0.55, far=1.60, view_width=1.20,
+    def __init__(self, camera, *, near=0.45, far=1.60, view_width=1.20,
                  width_px=240, height_px=400):
         self.camera = camera
         self.near, self.far, self.view_width = near, far, view_width
