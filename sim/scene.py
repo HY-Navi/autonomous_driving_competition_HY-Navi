@@ -59,8 +59,10 @@ def export(root, path):
     ET.ElementTree(xml).write(path, encoding='utf-8', xml_declaration=True)
 
 
-def load(x=.6, y=START_Y, yaw=pi, signal=None, *, xml_path=None):
+def load(x=.6, y=START_Y, yaw=pi, signal=None, *, xml_path=None, decorate=None):
     root = build(x, y, yaw, signal)
+    if decorate is not None:
+        decorate(root)
     model = mj.MjModel.from_xml_string(ET.tostring(root, encoding='unicode'))
     if xml_path is not None:
         export(root, xml_path)

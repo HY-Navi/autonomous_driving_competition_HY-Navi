@@ -1,0 +1,111 @@
+{
+  "mode": "camera",
+  "weights": [
+    0.44300558803708945,
+    0.6384624305364505,
+    0.3058914936584136,
+    0.2762915234818092
+  ],
+  "results": [
+    {
+      "offset_m": 0.0,
+      "yaw_deg": 0.0,
+      "status": "complete",
+      "gates": 5,
+      "total_s": 44.766666666666666,
+      "lap_s": 41.3,
+      "travel_m": 21.08015929342198,
+      "min_margin_m": 0.01216247938376211,
+      "max_abs_offset_m": 0.02014435627108624
+    },
+    {
+      "offset_m": -0.03,
+      "yaw_deg": -3,
+      "status": "complete",
+      "gates": 5,
+      "total_s": 44.766666666666666,
+      "lap_s": 41.3,
+      "travel_m": 21.07135187754256,
+      "min_margin_m": 0.009702670464990154,
+      "max_abs_offset_m": 0.030000000000000027
+    },
+    {
+      "offset_m": -0.03,
+      "yaw_deg": 0,
+      "status": "complete",
+      "gates": 5,
+      "total_s": 44.766666666666666,
+      "lap_s": 41.3,
+      "travel_m": 21.075969174987637,
+      "min_margin_m": 0.011120819637164908,
+      "max_abs_offset_m": 0.0300937224131006
+    },
+    {
+      "offset_m": -0.03,
+      "yaw_deg": 3,
+      "status": "complete",
+      "gates": 5,
+      "total_s": 44.8,
+      "lap_s": 41.33333333333333,
+      "travel_m": 21.08330258966164,
+      "min_margin_m": 0.01070954299722579,
+      "max_abs_offset_m": 0.030417367341512902
+    },
+    {
+      "offset_m": 0.0,
+      "yaw_deg": -3,
+      "status": "complete",
+      "gates": 5,
+      "total_s": 44.766666666666666,
+      "lap_s": 41.3,
+      "travel_m": 21.06904452324779,
+      "min_margin_m": 0.011187559488850946,
+      "max_abs_offset_m": 0.020207389197492542
+    },
+    {
+      "offset_m": 0.0,
+      "yaw_deg": 3,
+      "status": "complete",
+      "gates": 5,
+      "total_s": 44.766666666666666,
+      "lap_s": 41.3,
+      "travel_m": 21.07966473679927,
+      "min_margin_m": 0.01245057978190553,
+      "max_abs_offset_m": 0.019945233084743164
+    },
+    {
+      "offset_m": 0.03,
+      "yaw_deg": -3,
+      "status": "complete",
+      "gates": 5,
+      "total_s": 44.766666666666666,
+      "lap_s": 41.3,
+      "travel_m": 21.07164414706998,
+      "min_margin_m": 0.009107212957738392,
+      "max_abs_offset_m": 0.030417367153822594
+    },
+    {
+      "offset_m": 0.03,
+      "yaw_deg": 0,
+      "status": "complete",
+      "gates": 5,
+      "total_s": 44.8,
+      "lap_s": 41.33333333333333,
+      "travel_m": 21.080235076667712,
+      "min_margin_m": 0.010920545395800424,
+      "max_abs_offset_m": 0.030093722391522748
+    },
+    {
+      "offset_m": 0.03,
+      "yaw_deg": 3,
+      "status": "complete",
+      "gates": 5,
+      "total_s": 44.766666666666666,
+      "lap_s": 41.3,
+      "travel_m": 21.07741630976891,
+      "min_margin_m": 0.008700281630801582,
+      "max_abs_offset_m": 0.029999999999999583
+    }
+  ],
+  "completed": 9
+}

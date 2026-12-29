@@ -39,8 +39,8 @@ class PracticeKeys:
 class PracticeCar:
     """Steering angles and wheel speeds are practice estimates, uncalibrated on the car."""
 
-    def __init__(self):
-        self.model, self.data = scene.load()
+    def __init__(self, *, decorate=None):
+        self.model, self.data = scene.load(decorate=decorate)
         self._start = copy(self.data)
 
     def step(self, steer, speed):

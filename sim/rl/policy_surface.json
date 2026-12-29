@@ -1,0 +1,35 @@
+{
+  "algorithm": "paired ARS with prediction",
+  "seed": 2725,
+  "epochs": 50,
+  "epoch": 46,
+  "score": 329.6995865684196,
+  "passed": 10,
+  "steps": 275198,
+  "weights": [
+    0.46814717986333465,
+    0.8132977012953476,
+    0.3389905471711042,
+    0.33025067201295777,
+    5.738928793426139
+  ],
+  "parent": "policy_stress.json",
+  "domain": "surface",
+  "validation_seeds": [
+    170000,
+    170001,
+    170002,
+    170003,
+    170004,
+    170005,
+    170006,
+    170007,
+    170008,
+    170009
+  ],
+  "total_steps": 298853,
+  "training_rollouts": 800,
+  "unique_training_seeds": 400,
+  "validation_rollouts": 510,
+  "selection": "maximum validation score"
+}

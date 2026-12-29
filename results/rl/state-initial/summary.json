@@ -1,0 +1,111 @@
+{
+  "mode": "state",
+  "weights": [
+    0.3,
+    0.36,
+    0.0,
+    0.0
+  ],
+  "results": [
+    {
+      "offset_m": 0.0,
+      "yaw_deg": 0.0,
+      "status": "lane_exit",
+      "gates": 1,
+      "total_s": 6.833333333333333,
+      "lap_s": null,
+      "travel_m": 3.2093279935204317,
+      "min_margin_m": -0.0005278054652323718,
+      "max_abs_offset_m": 0.00850010945367441
+    },
+    {
+      "offset_m": -0.03,
+      "yaw_deg": -3,
+      "status": "lane_exit",
+      "gates": 1,
+      "total_s": 6.866666666666666,
+      "lap_s": null,
+      "travel_m": 3.2241944915566867,
+      "min_margin_m": -0.005377031816213989,
+      "max_abs_offset_m": 0.030000000000000027
+    },
+    {
+      "offset_m": -0.03,
+      "yaw_deg": 0,
+      "status": "lane_exit",
+      "gates": 1,
+      "total_s": 6.866666666666666,
+      "lap_s": null,
+      "travel_m": 3.2237031118060333,
+      "min_margin_m": -0.005269665541029949,
+      "max_abs_offset_m": 0.0300937224131006
+    },
+    {
+      "offset_m": -0.03,
+      "yaw_deg": 3,
+      "status": "lane_exit",
+      "gates": 1,
+      "total_s": 6.866666666666666,
+      "lap_s": null,
+      "travel_m": 3.222589480758263,
+      "min_margin_m": -0.004902721698594097,
+      "max_abs_offset_m": 0.030417367341512902
+    },
+    {
+      "offset_m": 0.0,
+      "yaw_deg": -3,
+      "status": "lane_exit",
+      "gates": 1,
+      "total_s": 6.833333333333333,
+      "lap_s": null,
+      "travel_m": 3.209057468227602,
+      "min_margin_m": -0.000415324850388781,
+      "max_abs_offset_m": 0.00845685691731446
+    },
+    {
+      "offset_m": 0.0,
+      "yaw_deg": 3,
+      "status": "lane_exit",
+      "gates": 1,
+      "total_s": 6.833333333333333,
+      "lap_s": null,
+      "travel_m": 3.2090574596746197,
+      "min_margin_m": -0.0004151294240407879,
+      "max_abs_offset_m": 0.008457036994564349
+    },
+    {
+      "offset_m": 0.03,
+      "yaw_deg": -3,
+      "status": "lane_exit",
+      "gates": 1,
+      "total_s": 6.866666666666666,
+      "lap_s": null,
+      "travel_m": 3.2225894516744518,
+      "min_margin_m": -0.004904323984732089,
+      "max_abs_offset_m": 0.030417367153822594
+    },
+    {
+      "offset_m": 0.03,
+      "yaw_deg": 0,
+      "status": "lane_exit",
+      "gates": 1,
+      "total_s": 6.866666666666666,
+      "lap_s": null,
+      "travel_m": 3.2237030944417033,
+      "min_margin_m": -0.0052710549546509935,
+      "max_abs_offset_m": 0.030093722391522748
+    },
+    {
+      "offset_m": 0.03,
+      "yaw_deg": 3,
+      "status": "lane_exit",
+      "gates": 1,
+      "total_s": 6.866666666666666,
+      "lap_s": null,
+      "travel_m": 3.2241944503726847,
+      "min_margin_m": -0.005378189727909626,
+      "max_abs_offset_m": 0.029999999999999583
+    }
+  ],
+  "completed": 0
+}
