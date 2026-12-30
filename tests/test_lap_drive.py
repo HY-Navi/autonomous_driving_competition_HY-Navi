@@ -288,7 +288,14 @@ class ParserTest(unittest.TestCase):
         self.assertTrue(args.preview)
         self.assertFalse(args.drive)
         self.assertEqual(args.speed, 98)
-        self.assertFalse(args.hold)      # estimated yaw rate, so off by default
+        # corner_hold is on by default now. Without it the byte path loses the
+        # lane at the bottom left corner at both 95 and 98, at the same place;
+        # with it both laps finish and the hold fires exactly once. At 101, where
+        # the lap already finished, it never fires and the drive is unchanged.
+        # PurePursuit has defaulted it on all along and sim/avoid.py has always
+        # used it; only this parser turned it off.
+        self.assertTrue(args.hold)
+        self.assertFalse(build_parser().parse_args(['--preview', '--no-hold']).hold)
 
 
 class SimulatedLapTest(unittest.TestCase):

@@ -614,8 +614,9 @@ def build_parser():
                         help='한 바퀴로 보는 거리 m. 체커보드를 못 보면 이 거리로 멈춘다 (기본 19.6)')
     parser.add_argument('--flat', action='store_true',
                         help='코너 감속을 끈다. 속도 바이트를 끝까지 유지')
-    parser.add_argument('--hold', action='store_true',
-                        help='코너 구간 고정 조향을 켠다. 추정 요레이트를 쓰므로 기본 꺼짐')
+    parser.add_argument('--no-hold', dest='hold', action='store_false',
+                        help='코너 구간 고정 조향을 끈다. 기본은 켬')
+    parser.set_defaults(hold=True)
     parser.add_argument('--blind-limit', type=int, default=45,
                         help='차선을 못 본 채 지나갈 수 있는 연속 프레임 (기본 45 = 1.5초)')
     parser.add_argument('--wheelbase', type=float, default=WHEELBASE,
