@@ -17,7 +17,8 @@ import numpy as np
 from src.control.finish import FinishLine
 from src.control.pursuit import PurePursuit
 from src.perception.lane import BirdsEye, LaneFinder
-from src.control.command import speed_fraction
+from src.control import command
+from src.control.command import SPEED_STOP, speed_fraction
 from .manual import PracticeCar, WHEELBASE, wheel_rate
 
 HZ = 30
@@ -54,21 +55,42 @@ def body_extent(car):
     return low, high
 
 
-def drive(*, seconds=120.0, image=None, quiet=False, base_speed=None):
-    """One lap and a stop. Returns the finish state and the wheel positions."""
+def drive(*, seconds=120.0, image=None, quiet=False, base_speed=None,
+          slow_corners=False):
+    """One lap and a stop. Returns the finish state and the wheel positions.
+
+    One speed the whole way round by default, corners included, which is what
+    src/vehicle/lap_drive.py ships: 양유경 asked for the corner slowdown to go
+    on 2026-12-30, since touching the lane costs nothing here. This module
+    kept slowing down regardless and so was timing a car nobody drives, 64.0 s
+    against the 47.63 s in docs/03-lap-drive.md. `slow_corners` is the old
+    policy, matching lap_drive.py's --slow-corners.
+
+    The corner and lost shares are fractions of the way from a standstill up
+    to the chosen byte, and a standstill is SPEED_DEADBAND rather than
+    SPEED_STOP: see command.speed_fraction.
+    """
     car = PracticeCar()
     finder = LaneFinder(BirdsEye(car.camera_model()))
-    # The corner and lost shares are fractions of the way from a standstill up
-    # to the chosen byte, and a standstill is SPEED_DEADBAND rather than
-    # SPEED_STOP: see command.speed_fraction.
     driver = (PurePursuit(WHEELBASE) if base_speed is None else
               PurePursuit(WHEELBASE, base_speed=base_speed,
-                          corner_speed=speed_fraction(base_speed, 0.5625),
+                          corner_speed=(speed_fraction(base_speed, 0.5625)
+                                        if slow_corners else base_speed),
                           lost_speed=speed_fraction(base_speed, 0.25)))
     finish = FinishLine()
     path, states, braking = [], [], []
+    # The speed the controller last asked for, which is what it steers by.
+    # NOT car.twist(). src/vehicle has always used the commanded byte, and
+    # feeding the measured one back makes this a different car: the same lap
+    # at byte 100 came out 64.0 s here against 47.63 s through LapRun, and
+    # every flat out number in docs/03-lap-drive.md is from the byte path.
+    # The measured feedback also deadlocks the moment the car touches
+    # anything, which is written up in sim/lap2.py and sim/avoid.py. One
+    # model of the car, not two.
+    sent, sent_steer = SPEED_STOP, 0.0
     for _ in range(int(seconds * HZ)):
-        velocity, yaw_rate = car.twist()
+        velocity = command.speed_mps(sent)
+        yaw_rate = command.yaw_rate(sent_steer, velocity, WHEELBASE)
         finder.follow_speed(velocity)
         lane = finder.find(cv2.cvtColor(car.camera_rgb(), cv2.COLOR_RGB2BGR))
         steer, speed = driver.update(lane, 1 / HZ, yaw_rate=yaw_rate, velocity=velocity)
@@ -77,6 +99,7 @@ def drive(*, seconds=120.0, image=None, quiet=False, base_speed=None):
         if allowed is not None:
             speed = min(speed, allowed)
         car.drive(steer, wheel_rate(speed))
+        sent, sent_steer = speed, steer
         path.append(car.pose()[:2])
         states.append(state)
         braking.append(finish.braking)
@@ -136,5 +159,8 @@ if __name__ == '__main__':
                         help='give up after this long; a guard, not a target')
     parser.add_argument('--image', help='write the path over a picture of the track')
     parser.add_argument('--speed', type=float, help='speed byte on the straights, 90 stop to 119 full')
+    parser.add_argument('--slow-corners', action='store_true',
+                        help='코너에서 감속하던 옛 방식 (실차 기본값은 유지다)')
     args = parser.parse_args()
-    drive(seconds=args.seconds, image=args.image, base_speed=args.speed)
+    drive(seconds=args.seconds, image=args.image, base_speed=args.speed,
+          slow_corners=args.slow_corners)
