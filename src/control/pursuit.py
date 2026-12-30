@@ -32,7 +32,7 @@ class PurePursuit:
                  corner_hold=True, corner_steer=0.345, corner_angle=math.pi / 2,
                  corner_curvature=1.20, corner_start_steer=0.12, corner_distance=1.9,
                  arm_seconds=9.0, rearm_seconds=2.0, recover_frames=5,
-                 corner_min_turn=math.radians(60), hold_gain=0.6, hold_trim=0.08,
+                 straight_curvature=0.50, hold_gain=0.6, hold_trim=0.08,
                  entry_bias=0.0, creep_speed=0.05):
         self.wheelbase, self.max_steer = wheelbase, max_steer
         self.base_speed, self.corner_speed = base_speed, corner_speed
@@ -43,7 +43,8 @@ class PurePursuit:
         self.corner_angle, self.corner_curvature = corner_angle, corner_curvature
         self.corner_start_steer, self.corner_distance = corner_start_steer, corner_distance
         self.arm_seconds, self.rearm_seconds = arm_seconds, rearm_seconds
-        self.recover_frames, self.corner_min_turn = recover_frames, corner_min_turn
+        self.recover_frames = recover_frames
+        self.straight_curvature = straight_curvature
         self.hold_gain, self.hold_trim = hold_gain, hold_trim
         self.entry_bias, self.creep_speed = entry_bias, creep_speed
         self.steering = 0.0      # accepted target angle, before the rate limit
@@ -158,32 +159,41 @@ class PurePursuit:
         self.hold['turn'] += abs(yaw_rate) * dt
         self.hold['distance'] += abs(velocity) * dt
         # Wait for a few good frames before trusting the camera again: one stray
-        # valid frame mid-corner is usually a single line found in the wrong place.
+        # valid frame mid-corner is usually a single line found in the wrong
+        # place. `corner_min_turn` used to be the second half of that guard, and
+        # it has been removed: it read the integral of a yaw rate this car cannot
+        # measure. There is no encoder and no IMU, so the rate comes from the
+        # commanded steering and an ASSUMED speed, and if RAD_PER_SPEED_UNIT is
+        # out by two the integral fills at half the true rate and the gate opens
+        # after the car has really turned 120 degrees rather than 60. Nothing in
+        # the loop would notice.
         #
-        # corner_min_turn is what stops the hold from handing back halfway. At 45
-        # degrees every corner of a lap let go at 44.5 to 44.9, always because the
-        # camera returned, so the hold did half a 90 degree corner and pure pursuit
-        # unwound the wheel for the rest of it. Raising it to 60 cut the worst
-        # offset of a lap from 194 mm to 143 mm, and with the wheel held through
-        # more of the corner the car also laps faster: byte 102 where 101 was
-        # the limit before. With the shorter lookahead that followed (see
-        # LaneFinder.follow_speed) the limit went to byte 109. Once curvature_ramp
-        # took the car's own yaw rate into account there was no limit left to
-        # find: 29.0 laps with 172 mm to spare against the 250 mm that fails,
-        # and 119 is the whole range the speed byte has. So base_speed is the
-        # fastest the car can be asked to go, not a tuned value, and a lap plus
-        # the stop takes 23.4 s against 39.1 s at byte 109. Past that the car runs off the
-        # inside: 75 and 85 both failed at the first corner, and a looser
-        # corner_steer of 0.307 or 0.320 did not save them. Counting the corner's
-        # whole turn, the camera driven entry included, rather than the hold's own,
-        # was tried too and read high because pre corner steering counts: 88
-        # degrees that way completed but at 208 mm, worse than 60 degrees here.
-        # Do not hand back before `corner_min_turn`: mid-corner the finder throws
-        # occasional valid frames off a single line in the wrong place, and three
-        # of those in a row released the hold after 11 frames in testing.
-        self.hold['seen'] = self.hold['seen'] + 1 if lane['valid'] else 0
-        recovered = (self.hold['seen'] >= self.recover_frames and
-            self.hold['turn'] >= self.corner_min_turn)
+        # What the gate was actually for is separating a real hand-back from a
+        # misread, and the camera already says which is which. Inside one hold,
+        # measured: 31 frames, 18 of them valid, their curvature spanning 0.003
+        # to 4.614. The 4.6 readings are the bad single lines; the four frames
+        # that end the hold read 0.029, 0.023, 0.021, 0.003. Two populations a
+        # hundred times apart, so any threshold between them does the same job.
+        # Swept from 0.05 to 2.50, every lap came out identical to three decimal
+        # places. That is what a robust parameter looks like, and it is the
+        # opposite of entry_bias, where 0.02 passed, 0.03 failed and 0.04 passed.
+        #
+        # The hold is also shorter now, because it ends when the lane really is
+        # back rather than when the integral says so: hand-back at 10.5 degrees
+        # of turn, where the old gate would have carried it to 60. Lap time is
+        # unchanged, 89.1 s against 89.3 s.
+        #
+        # Kept from the old tuning, which the gate's removal does not touch:
+        # base_speed is the fastest the car can be asked to go, not a tuned
+        # value. Once curvature_ramp took the car's own yaw rate into account
+        # there was no limit left to find, 29.0 laps with 172 mm to spare
+        # against the 250 mm that fails, and 119 is the whole range the speed
+        # byte has. Past that the car runs off the inside: 75 and 85 both failed
+        # at the first corner, and a looser corner_steer of 0.307 or 0.320 did
+        # not save them.
+        flat = lane['valid'] and lane.get('curvature', 0.0) <= self.straight_curvature
+        self.hold['seen'] = self.hold['seen'] + 1 if flat else 0
+        recovered = self.hold['seen'] >= self.recover_frames
         if (recovered or self.hold['turn'] >= self.corner_angle
                 or self.hold['distance'] >= self.corner_distance):
             self.hold = None

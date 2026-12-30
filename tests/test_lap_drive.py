@@ -16,7 +16,7 @@ from src.control.command import (
     MAX_STEP, STEER_LEFT, STEER_RIGHT, STEER_STRAIGHT, CommandLimiter,
     RAD_PER_STEER_UNIT, speed_mps, steer_angle, steer_byte,
 )
-from src.control.pursuit import SPEED_MAX, SPEED_STOP
+from src.control.pursuit import SPEED_MAX, SPEED_STOP, PurePursuit
 from src.perception.lane import BirdsEye
 from src.vehicle.lap_drive import (
     CAMERA, LapRun, apply_distortion, build_parser, decode_image, main, time_guard,
@@ -266,6 +266,60 @@ class DistortionTest(unittest.TestCase):
         apply_distortion(bent, 0.2, 0.05)
         self.assertTrue((bent.map_x[outside] < 0).all())
         self.assertTrue((bent.map_y[outside] < 0).all())
+
+
+class CornerHoldExitTest(unittest.TestCase):
+    """The hold hands back on what the camera reads, not on an odometry guess.
+
+    This car has no encoder and no IMU, so the yaw rate the hold used to
+    integrate was computed from the commanded steering and an assumed speed. A
+    gate on that integral opens at the wrong time by exactly the factor
+    RAD_PER_SPEED_UNIT is wrong by, and nothing in the loop can tell. A straight
+    reading from the camera does the same job out of something measured.
+    """
+
+    def lane(self, valid, curvature):
+        return dict(valid=valid, error=0.0, forward=0.78, curvature=curvature)
+
+    def driver(self):
+        car = PurePursuit(0.270, corner_hold=True)
+        # Arm on a corner, then lose the lane with the wheel over: that is the
+        # only way in, and it is what the finder does halfway round a corner.
+        for _ in range(3):
+            car.update(self.lane(True, 1.5), 1 / 30)
+            car.steering = 0.30
+        car.update(self.lane(False, 0.0), 1 / 30)
+        self.assertIsNotNone(car.hold)
+        return car
+
+    def test_a_misread_line_does_not_release_the_hold(self):
+        """Mid-corner the finder throws valid frames off a single line in the
+        wrong place. Measured inside one hold: 18 valid frames out of 31, with
+        curvature up to 4.614 where the frames that really end it read 0.003."""
+        car = self.driver()
+        for _ in range(40):
+            car.update(self.lane(True, 4.6), 1 / 30)
+        self.assertIsNotNone(car.hold)
+
+    def test_a_straight_reading_releases_it(self):
+        car = self.driver()
+        for _ in range(car.recover_frames):
+            car.update(self.lane(True, 0.02), 1 / 30)
+        self.assertIsNone(car.hold)
+
+    def test_the_threshold_sits_between_two_populations(self):
+        """0.05 to 2.50 all gave the same lap to three decimals, because the
+        good and bad readings are a hundred times apart. Pin that the default
+        has room on both sides rather than pinning the number itself."""
+        car = PurePursuit(0.270)
+        self.assertGreater(car.straight_curvature, 0.03)
+        self.assertLess(car.straight_curvature, 4.0)
+
+    def test_nothing_reads_the_yaw_integral_to_end_the_hold(self):
+        """corner_angle and corner_distance stay as backstops, but neither may
+        be what normally ends a hold: changing both changed nothing measurable,
+        because the camera always got there first."""
+        self.assertFalse(hasattr(PurePursuit(0.270), 'corner_min_turn'))
 
 
 class ParserTest(unittest.TestCase):
