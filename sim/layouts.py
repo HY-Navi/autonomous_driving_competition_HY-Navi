@@ -69,6 +69,11 @@ def main(argv=None):
                         help='LaneChange.rejoin 을 바꿔서 돌린다')
     parser.add_argument('--bay-speed', type=int, default=None, metavar='BYTE',
                         help='2차선 구간 속도 상한')
+    parser.add_argument('--only', choices=sorted(LAYOUTS), metavar='배치',
+                        help=f'한 배치만 돌린다: {", ".join(sorted(LAYOUTS))}')
+    parser.add_argument('--watch', action='store_true',
+                        help='MuJoCo 창을 열고 실시간으로 보여준다. 다섯을 '
+                             '모두 보려면 오래 걸리니 --only 와 함께 쓴다')
     args = parser.parse_args(argv)
 
     tuning = dict(BAY_TUNING)
@@ -77,13 +82,16 @@ def main(argv=None):
     from . import lap2
     lap2.BAY_TUNING = tuning
     extra = {} if args.bay_speed is None else dict(bay_speed=args.bay_speed)
+    if args.watch:
+        extra['watch'] = True
+    draws = ({args.only: LAYOUTS[args.only]} if args.only else LAYOUTS)
 
     print(f'  제한 {args.seconds:.0f}초 · 튜닝 {tuning}')
     print(f'  {"배치":>10} {"랩":>9} {"접촉":>16} {"이탈":>8} {"간격":>9}  판정')
     worst = []
     with tempfile.TemporaryDirectory() as folder:
         where = scenes(folder)
-        for name, obstacles in LAYOUTS.items():
+        for name, obstacles in draws.items():
             poses, states, hits, gaps = drive(
                 seconds=args.seconds, quiet=True, obstacles=obstacles,
                 vehicles=where[name], **extra)
