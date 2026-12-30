@@ -13,7 +13,16 @@ from . import scene
 # Front steering axis x=+0.135 to rear axle x=-0.135 in the URDF, so base_link
 # sits exactly between them. Pure pursuit measures from the rear axle instead.
 WHEELBASE = 0.270
-MAX_STEER = 0.35      # rad, the steering joint limit
+# rad, the steering joint limit, read off the knuckle joints in
+# sim/vehicle/orda_car.urdf. It was 0.35 here, which is not the joint's limit
+# but the lane follower's own default, so the clip in drive() refused angles
+# the model would have taken. The lane follower never asks for more than 0.35
+# and is unaffected; src/control/cone_run.py needs the whole joint, because the
+# two mouths of the cone corridor are square on to the lane and a 0.35 rad turn
+# into them clips a cone. Whether the car really reaches 45 deg, as one byte
+# per degree in src/control/command.py implies, is still unmeasured; this is
+# the URDF's number, not that one.
+MAX_STEER = 0.45
 DRIVE_SPEED = wheel_rate(98)    # rad/s at the rear wheels for command 98, 8.0
 
 # Bytes either side of centre that A and D ask for in the practice window. It is
