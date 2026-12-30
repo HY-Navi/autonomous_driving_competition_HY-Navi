@@ -608,8 +608,9 @@ def build_parser():
                              '(기본값은 속도에 맞춰 자동: 98이면 158초, 94면 302초)')
     parser.add_argument('--finish', action='store_true',
                         help='한 바퀴 뒤 체커보드와 흰 선 사이에서 스스로 멈춘다')
-    parser.add_argument('--arm-distance', type=float, default=15.0,
-                        help='이만큼 달리기 전에는 체커보드를 찾지 않는다 m (기본 15)')
+    parser.add_argument('--arm-distance', type=float, default=5.0,
+                        help='이만큼 달리기 전에는 체커보드를 찾지 않는다 m (기본 5). '
+                             '출발선 통과만 걸러내면 되므로 짧다. src/control/finish.py 참고')
     parser.add_argument('--lap-distance', type=float, default=19.6,
                         help='한 바퀴로 보는 거리 m. 체커보드를 못 보면 이 거리로 멈춘다 (기본 19.6)')
     parser.add_argument('--flat', action='store_true',

@@ -322,6 +322,77 @@ class CornerHoldExitTest(unittest.TestCase):
         self.assertFalse(hasattr(PurePursuit(0.270), 'corner_min_turn'))
 
 
+class FinishEntryGateTest(unittest.TestCase):
+    """Only a run of consecutive sightings may start the approach.
+
+    Logging a whole lap against the car's true position, bands that pass the
+    checkerboard test turn up in four places, and the false ones are told apart
+    by how long they last, not by where they are:
+
+        0.03 .. 1.15 m   the start pass, real          up to 13 frames
+        6.45 .. 7.21 m   the bottom left junction      1 to 2
+       13.91 ..14.04 m   the other white bar, right    1, five separate times
+       19.41 ..20.53 m   the finish pass, real         up to 17
+
+    Driven in the simulator with the run gate weakened to one frame, the car
+    stopped at x -2.961 y -1.562 at the junction, 7.38 m in. At three and at six
+    it stopped at x -0.654, dead on the target.
+    """
+
+    def band(self, forward):
+        return dict(forward=forward, length=0.10, fill=0.51)
+
+    def gate(self, **kw):
+        from src.control.finish import FinishLine
+        return FinishLine(arm_distance=0.0, **kw)
+
+    def feed(self, gate, forwards):
+        for forward in forwards:
+            gate.update([] if forward is None else [self.band(forward)], 1 / 30, 0.3)
+
+    def test_a_short_burst_does_not_enter(self):
+        gate = self.gate()
+        self.feed(gate, [1.0, 0.99])
+        self.assertEqual(gate.state, 'lap')
+        self.assertIsNone(gate.to_checker)
+
+    def test_a_confirmed_run_enters(self):
+        gate = self.gate()
+        self.feed(gate, [1.0] * gate.confirm_frames)
+        self.assertEqual(gate.state, 'approach')
+        self.assertAlmostEqual(gate.to_checker, 1.0, places=2)
+
+    def test_bursts_broken_by_a_miss_never_add_up(self):
+        """The right straight's white bar read once, five separate times."""
+        gate = self.gate()
+        self.feed(gate, [1.0, 0.99, None] * 6)
+        self.assertEqual(gate.state, 'lap')
+
+    def test_one_frame_still_corrects_an_approach_already_under_way(self):
+        """Confirmation gates entry only. Requiring it throughout would drop
+        every reading between 19.78 and 20.36 m of the measured lap and leave
+        0.58 m of the approach on odometry."""
+        gate = self.gate()
+        self.feed(gate, [1.0] * gate.confirm_frames)
+        before = gate.to_checker
+        self.feed(gate, [None, 0.90])
+        self.assertEqual(gate.state, 'approach')
+        self.assertAlmostEqual(gate.to_checker, 0.90, places=2)
+        self.assertLess(gate.to_checker, before)
+
+    def test_the_arm_distance_only_has_to_clear_the_start_pass(self):
+        """With the gate in place the window is 1.0 to 19.7 m rather than the
+        14.04 to 19.41 m it was, so the default sits where the speed
+        calibration can be out by a factor of four either way. travelled is
+        odometry and inherits that error in full, which is the whole point."""
+        from src.control.finish import FinishLine
+        default = FinishLine()
+        self.assertGreater(default.arm_distance, 1.0)
+        self.assertLess(default.arm_distance, 19.7)
+        self.assertLess(default.arm_distance, 14.04)
+        self.assertGreaterEqual(default.confirm_frames, 3)
+
+
 class ParserTest(unittest.TestCase):
     def test_drive_needs_confirmation(self):
         with self.assertRaises(SystemExit):

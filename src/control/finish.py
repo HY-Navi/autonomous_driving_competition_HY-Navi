@@ -29,6 +29,36 @@ its 100 mm length are both unmistakable, and it is in frame from 1.50 m down to
 
 The lane is lost to the camera closer than about 0.52 m ahead of base_link, so
 the last of the approach runs on odometry alone.
+
+The checkerboard test above is not clean on a whole lap. Logging every frame of
+one lap against the car's true position, bands passing it turned up in four
+places:
+
+    true distance   where                        strictly consecutive frames
+       0.03 .. 1.15 m   the start pass, real          up to 13
+       6.45 .. 7.21 m   the bottom left junction      1 to 2
+      13.91 ..14.04 m   the other white bar, right    1, five separate times
+      19.41 ..20.53 m   the finish pass, real         up to 17
+
+So arm_distance was never slack: 15.0 m sat in the 5 m gap between the right
+straight's false reading and the finish, and `travelled` is odometry, which
+inherits the speed calibration's error in full. The window it had to land in
+left the car only 7 percent faster than assumed before the gate stopped opening
+in time.
+
+The two populations separate on how long they last, not on where they are: every
+false reading is one or two frames, both real passes hold six or more. So
+`confirm_frames` gates entry on a run of consecutive sightings, which costs
+nothing and is not odometry, and arm_distance then only has to tell the start
+pass from the finish. That window is 1.0 to 19.7 m, so at 5.0 m the calibration
+can be out by a factor of four either way, where before it was 7 percent.
+
+Confirmation gates ENTRY only. Once the approach is under way single frames
+still correct the distance, so the stop stays on the camera: requiring a
+confirmed run throughout would drop every reading between 19.78 and 20.36 m and
+leave 0.58 m of the approach on odometry. Six frames is also low enough to enter
+at 19.67 m, with 0.96 m still to run, where twelve would wait for the 17 frame
+run at 20.36 m and leave no room to brake.
 """
 import math
 
@@ -51,18 +81,21 @@ class FinishLine:
     then stops dead; see `braking_distance`.
     """
 
-    def __init__(self, *, arm_distance=15.0, lap_distance=19.6, overrun=2.5,
+    def __init__(self, *, arm_distance=5.0, lap_distance=19.6, overrun=2.5,
+                 confirm_frames=6,
                  checker_fill=(0.30, 0.75), checker_length=0.06,
                  stop_before=STOP_BEFORE,
                  brake_decel=2.5, brake_margin=0.02, settle_frames=4):
         self.arm_distance, self.lap_distance = arm_distance, lap_distance
         self.overrun = overrun
         self.checker_fill, self.checker_length = checker_fill, checker_length
+        self.confirm_frames = confirm_frames
         self.stop_before = stop_before
         self.brake_decel, self.brake_margin = brake_decel, brake_margin
         self.settle_frames = settle_frames
         self.braking = False
         self.travelled = 0.0
+        self.run = 0            # consecutive frames a checkerboard has been seen
         self.to_checker = None      # metres from base_link, once anything is seen
         self.state = 'lap'
         self.still = 0
@@ -93,12 +126,16 @@ class FinishLine:
         # camera whenever a marking is actually in frame.
         if self.to_checker is not None:
             self.to_checker -= abs(velocity) * dt
-        if self.armed:
-            seen = self.sighting(crossings)
-            if seen is not None and (self.to_checker is None or self.state == 'lap'
-                                     or abs(seen - self.to_checker) < 0.35):
+        seen = self.sighting(crossings)
+        self.run = self.run + 1 if seen is not None else 0
+        if self.armed and seen is not None:
+            if self.state != 'approach':
+                # Entry: only a run of consecutive sightings gets in, which is
+                # what keeps the junction and the right straight's white bar out.
+                if self.run >= self.confirm_frames:
+                    self.to_checker, self.state = seen, 'approach'
+            elif self.to_checker is None or abs(seen - self.to_checker) < 0.35:
                 self.to_checker = seen
-                self.state = 'approach'
 
         if self.to_checker is None:
             # Never saw the markings. Do not start another lap: stop on odometry.
