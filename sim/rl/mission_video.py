@@ -17,10 +17,10 @@ def _cone(frame, centre, colour):
     cv2.circle(frame, centre, 1, WHITE, -1, cv2.LINE_AA)
 
 
-def _parked(frame, x, y):
+def _parked(frame, x, y, colour=(50, 117, 205)):
     left, top = point(x-CAR_HALF_X, y+CAR_HALF_Y)
     right, bottom = point(x+CAR_HALF_X, y-CAR_HALF_Y)
-    cv2.rectangle(frame, (left, top), (right, bottom), (50, 117, 205), -1)
+    cv2.rectangle(frame, (left, top), (right, bottom), colour, -1)
     cv2.rectangle(frame, (left, top), (right, bottom), INK, 1)
     cv2.rectangle(frame, (right-12, top+2), (right-4, bottom-2), (138, 191, 251), -1)
     cv2.rectangle(frame, (left+4, top+3), (left+14, bottom-3), (29, 60, 106), -1)
@@ -42,12 +42,13 @@ class MissionVideo(Video):
         self.cars = tuple(cars)
 
     def _map_details(self, frame, row):
-        for centre in self.green:
-            _cone(frame, centre, GREEN)
+        palette = getattr(self, 'colours', None)
+        for i, centre in enumerate(self.green):
+            _cone(frame, centre, palette[i] if palette else GREEN)
         if row['active']:
-            _cone(frame, self.red, RED)
-            for xy in self.cars:
-                _parked(frame, *xy)
+            _cone(frame, self.red, palette[-3] if palette else RED)
+            for i, xy in enumerate(self.cars):
+                _parked(frame, *xy, colour=palette[i-2] if palette else (50, 117, 205))
 
         # The route diverts into the north-west infield. Keep its entrance and exit clear.
         cv2.rectangle(frame, (284, 260), (571, 433), PANEL, -1)

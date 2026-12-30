@@ -16,7 +16,8 @@ import mujoco as mj
 
 class LaneTest(unittest.TestCase):
     def test_lane_and_footprint(self):
-        self.assertAlmostEqual(LENGTH, 19.5663, places=4)
+        self.assertAlmostEqual(R, .9225)
+        self.assertAlmostEqual(LENGTH, 4*(2.4675 + .9675) + 2*pi*.9225, places=6)
         bottom = 2*CENTER_Y - START_Y
         self.assertAlmostEqual(distance(0, bottom), 0.)
         self.assertAlmostEqual(distance(0, bottom - PITCH), PITCH)

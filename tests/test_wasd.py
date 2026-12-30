@@ -3,6 +3,8 @@ import math
 import unittest
 
 from sim.manual import PracticeKeys
+from sim.rl.course import A, B, R
+from sim.track.build import BLACK, CENTER_Y
 from sim.wasd import Display, HEIGHT, Practice, VIEWS, WIDTH
 
 
@@ -80,20 +82,20 @@ class WasdTest(unittest.TestCase):
         p.keys.press('w')
         for _ in range(400):
             p.step()
-            if p.car.pose()[0] <= -2.5:
+            if p.car.pose()[0] <= -A:
                 break
         p.keys.press('a')
         floor = p.car.model.geom('flat_floor').id
         for _ in range(161):
             p.step()
             x, y, yaw = p.car.pose()
-            self.assertAlmostEqual(math.hypot(x + 2.485, y - 1.155), .905, delta=.05)
+            self.assertAlmostEqual(math.hypot(x + A, y - CENTER_Y - B), R, delta=.05)
             # Distance to the corner centre, clamped at the two straight sections.
             for contact in p.car.data.contact:
                 if floor in contact.geom:
                     cx, cy = contact.pos[:2]
-                    r = math.hypot(max(-cx - 2.485, 0), max(cy - 1.155, 0))
-                    self.assertTrue(.74 < r < 1.07, f'tire outside black lane at {cx}, {cy}')
+                    r = math.hypot(max(-cx - A, 0), max(cy - CENTER_Y - B, 0))
+                    self.assertLess(abs(r-R), BLACK/2, f'tire outside black lane at {cx}, {cy}')
         self.assertAlmostEqual(yaw, -math.pi / 2, delta=.08)
 
     def test_switch_view_while_moving(self):

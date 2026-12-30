@@ -83,6 +83,24 @@ class GuardedMotorTest(unittest.TestCase):
                             for r in rows if r['speed'] == '98'))
 
     @patch.multiple(guarded, STARTUP_NS=0, STOP_PACKETS=3, PERIOD=.005)
+    def test_signal_hold_is_neutral_but_emergency_stop_is_terminal(self):
+        received = Event()
+        def write(port, command):
+            self.write(port, command)
+            received.set()
+        self.driver.write_motor_command = write
+        with guarded.GuardedMotor(self.root, live=True) as motor:
+            for moving, expected in [(True,(80,98)), (False,(90,90)), (True,(80,98))]:
+                motor.update(80, time.monotonic_ns(), moving=moving)
+                received.clear()
+                self.assertTrue(received.wait(.1))
+                self.assertEqual(self.calls[-1], expected)
+            motor.stop()
+            with self.assertRaises(RuntimeError):
+                motor.update(80, time.monotonic_ns())
+        self.assertEqual(self.calls[-3:], [(90,90)]*3)
+
+    @patch.multiple(guarded, STARTUP_NS=0, STOP_PACKETS=3, PERIOD=.005)
     def test_dry_run_never_opens_device_and_stops_on_body_error(self):
         with self.assertRaisesRegex(ValueError, 'perception'):
             with guarded.GuardedMotor(self.root) as motor:
@@ -96,6 +114,17 @@ class GuardedMotorTest(unittest.TestCase):
         self.assertEqual(rows[-1]['speed'], '90')
         with self.assertRaises(ValueError):
             guarded.GuardedMotor(self.root, live='yes')
+
+    @patch.multiple(guarded, STARTUP_NS=0, STOP_PACKETS=3, PERIOD=.005)
+    def test_lidar_expires_independently_of_camera(self):
+        with self.assertRaisesRegex(RuntimeError, '라이다 stale'):
+            with guarded.GuardedMotor(self.root, live=True) as motor:
+                motor.scan(time.monotonic_ns()-275_000_000)
+                motor.update(75, time.monotonic_ns())
+                self.assertTrue(motor._stopped.wait(.3))
+                motor.check()
+        self.assertIn((75,98),self.calls)
+        self.assertEqual(self.calls[-3:],[(90,90)]*3)
 
     @patch.multiple(guarded, STARTUP_NS=0, STOP_PACKETS=3, PERIOD=.005)
     def test_bad_inputs_cannot_be_replaced_by_a_fresh_update(self):

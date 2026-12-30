@@ -1,0 +1,474 @@
+{
+  "laps": 2,
+  "cases": [
+    [
+      740000,
+      0.6924186714187349
+    ],
+    [
+      740001,
+      1.0844400364523832
+    ],
+    [
+      740002,
+      0.5529881369165448
+    ],
+    [
+      740003,
+      1.1614015741291999
+    ],
+    [
+      740004,
+      0.6854399309621055
+    ],
+    [
+      740005,
+      0.8035494541880822
+    ],
+    [
+      740006,
+      0.6277489369815763
+    ],
+    [
+      740007,
+      0.6947869302658394
+    ],
+    [
+      740008,
+      0.5934246039485873
+    ],
+    [
+      740009,
+      1.224953886421489
+    ],
+    [
+      740010,
+      0.5828921308925945
+    ],
+    [
+      740011,
+      1.042902835799606
+    ],
+    [
+      740012,
+      0.5291527901253188
+    ],
+    [
+      740013,
+      0.9661497499528768
+    ],
+    [
+      740014,
+      0.5985260156163347
+    ],
+    [
+      740015,
+      0.7252958032967252
+    ],
+    [
+      740016,
+      0.5879743056120954
+    ],
+    [
+      740017,
+      0.7487462926563706
+    ],
+    [
+      740018,
+      0.5670965378984345
+    ],
+    [
+      740019,
+      0.9029492276529865
+    ],
+    [
+      740020,
+      0.5167003669284582
+    ],
+    [
+      740021,
+      0.5171402694365306
+    ],
+    [
+      740022,
+      0.6992247835485019
+    ],
+    [
+      740023,
+      0.7835376629124585
+    ],
+    [
+      740024,
+      0.5355982940253174
+    ],
+    [
+      740025,
+      1.1421747863569411
+    ],
+    [
+      740026,
+      0.5444171540080751
+    ],
+    [
+      740027,
+      0.9585243942736928
+    ],
+    [
+      740028,
+      0.5339387319728242
+    ],
+    [
+      740029,
+      1.1307465002898862
+    ],
+    [
+      740030,
+      0.6095858569472367
+    ],
+    [
+      740031,
+      1.0265441600442817
+    ],
+    [
+      740032,
+      0.5080471345138851
+    ],
+    [
+      740033,
+      0.5912038263719801
+    ],
+    [
+      740034,
+      0.6227066180424634
+    ],
+    [
+      740035,
+      0.5500325581125535
+    ],
+    [
+      740036,
+      0.6765969116068015
+    ],
+    [
+      740037,
+      1.075902481407343
+    ],
+    [
+      740038,
+      0.6543415876714602
+    ],
+    [
+      740039,
+      1.1837487146363284
+    ]
+  ],
+  "candidates": [
+    {
+      "epoch": 22,
+      "tested": 40,
+      "completed": 40,
+      "median_s": 31.550000000000004,
+      "mean_return": 84.13620508598078,
+      "no_overlap": 21,
+      "risk_s": 4.923513073911959,
+      "status": [
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete"
+      ]
+    },
+    {
+      "epoch": 20,
+      "tested": 40,
+      "completed": 40,
+      "median_s": 32.050000000000004,
+      "mean_return": 83.88665785979936,
+      "no_overlap": 21,
+      "risk_s": 5.14593901991145,
+      "status": [
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete"
+      ]
+    },
+    {
+      "epoch": 21,
+      "tested": 40,
+      "completed": 40,
+      "median_s": 32.025,
+      "mean_return": 83.91371365308314,
+      "no_overlap": 21,
+      "risk_s": 4.884372438208326,
+      "status": [
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete"
+      ]
+    },
+    {
+      "epoch": 19,
+      "tested": 40,
+      "completed": 40,
+      "median_s": 32.45,
+      "mean_return": 83.69571140479931,
+      "no_overlap": 21,
+      "risk_s": 4.459118116033613,
+      "status": [
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete"
+      ]
+    },
+    {
+      "epoch": 18,
+      "tested": 40,
+      "completed": 40,
+      "median_s": 33.1,
+      "mean_return": 83.3971132874533,
+      "no_overlap": 26,
+      "risk_s": 3.587515072025687,
+      "status": [
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete"
+      ]
+    },
+    {
+      "epoch": 0,
+      "tested": 40,
+      "completed": 40,
+      "median_s": 33.050000000000004,
+      "mean_return": 83.35269004149924,
+      "no_overlap": 18,
+      "risk_s": 10.079534324654276,
+      "status": [
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete"
+      ]
+    }
+  ],
+  "selected": 22
+}

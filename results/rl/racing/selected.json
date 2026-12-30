@@ -1,0 +1,92 @@
+{
+  "kind": "camera-only-racing-v3",
+  "algorithm": "paired ARS",
+  "fps": 20,
+  "width": 240,
+  "profile": {
+    "pitch_deg": 26.866,
+    "floor_rgb": [
+      95.0,
+      96.75,
+      97.0
+    ],
+    "paint_rgb": [
+      255.0,
+      255.0,
+      255.0
+    ]
+  },
+  "radius_m": 0.9225000000000001,
+  "jitter": 0.02,
+  "friction": [
+    0.5,
+    1.3
+  ],
+  "seed": 733,
+  "epochs": 24,
+  "pairs": 9,
+  "validation_count": 18,
+  "epoch": 10,
+  "weights": [
+    1.2826893842202691,
+    0.08330082276923766,
+    0.07662615756795804,
+    0.13654537988217452,
+    31.180425504284752,
+    4.884496500528578
+  ],
+  "steps": 137482,
+  "tested": 18,
+  "completed": 16,
+  "median_s": 16.675,
+  "mean_return": 68.98484380528777,
+  "two_lap_validation": {
+    "epoch": 10,
+    "tested": 40,
+    "completed": 37,
+    "median_s": 33.25,
+    "mean_return": 74.64531800496532,
+    "status": [
+      "lane_exit",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "lane_exit",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "lane_exit",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete",
+      "complete"
+    ]
+  }
+}

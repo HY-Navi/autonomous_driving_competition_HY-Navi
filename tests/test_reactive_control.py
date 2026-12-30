@@ -34,7 +34,8 @@ class SupervisionTest(unittest.TestCase):
 
     def test_no_implicit_live(self):
         for args in (['--live'], ['--confirmed'], ['--liv', '--confirmed'], ['--host', 'bad-host'],
-                     ['--onboard', '--live'], ['--onboard', '--confirmed']):
+                     ['--onboard', '--live'], ['--onboard', '--confirmed'], ['--mission'],
+                     ['--mission','--onboard','--racing'], ['--mission','--onboard','--record']):
             with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
                 reactive.main(args)
         self.popen.assert_not_called()
@@ -67,6 +68,45 @@ class SupervisionTest(unittest.TestCase):
         self.panel.stop()
         self.panel.start()
         self.popen.assert_not_called()
+
+    def test_racing_waits_for_local_start_and_sends_stop_once(self):
+        panel = reactive.Panel(self.root, '192.0.2.10', True, onboard=True, racing=True)
+        self.assertIsNotNone(panel.launch_button)
+        self.popen.assert_not_called()
+        self.assertIn('cd ~/hy-navi-racing-v3 ', panel.command[-1])
+        self.assertTrue(panel.command[-1].endswith('--onboard --racing --live --confirmed'))
+        panel.start()
+        panel.stop()
+        panel.start()
+        self.popen.assert_called_once()
+        self.process.stdin.write.assert_called_once_with(b'!')
+
+    @patch('scripts.mission_kit.runtime_id', return_value='fedcba987654')
+    @patch('scripts.mission_kit.policy_id', return_value='012345abcdef')
+    def test_mission_pins_checkpoint_and_waits_for_operator(self, _policy_id, _runtime_id):
+        panel = reactive.Panel(self.root, '192.0.2.10', True, onboard=True, mission=True)
+        self.assertIsNotNone(panel.launch_button)
+        self.popen.assert_not_called()
+        dry = reactive.vehicle_command('192.0.2.10', onboard=True, mission=True)[-1]
+        self.assertIn('cd ~/hy-navi-mission-012345abcdef ', dry)
+        self.assertTrue(dry.endswith('--onboard --mission --policy-id 012345abcdef --runtime-id fedcba987654'))
+        self.assertEqual(panel.command[-1], dry+' --live --confirmed')
+        panel.start()
+        panel.stop()
+        panel.start()
+        self.popen.assert_called_once()
+        self.process.stdin.write.assert_called_once_with(b'!')
+
+    @patch('scripts.mission_kit.clone_directory',return_value='hy-navi-mission-rl-'+'a'*40)
+    def test_clone_uses_verified_checkout_and_no_command_forwarding(self, folder):
+        cmd = reactive.vehicle_command('192.0.2.10',onboard=True,mission=True,clone=True)[-1]
+        self.assertTrue(cmd.startswith('cd ~/'+folder.return_value+' && '))
+        self.assertIn('git rev-parse HEAD',cmd)
+        self.assertIn('refs/heads/RL',cmd)
+        self.assertIn('--runtime-id',cmd)
+        self.assertNotIn('--live',cmd)
+        with self.assertRaises(ValueError):
+            reactive.vehicle_command('192.0.2.10',onboard=True,clone=True)
 
     def test_heartbeat_then_stop(self):
         self.panel.start()

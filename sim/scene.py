@@ -96,7 +96,7 @@ def overhead(model, data, *, hide_vehicle=False):
         return renderer.render()
 
 
-def lidar_ranges(model, data, beams=360, max_m=12.0):
+def lidar_ranges(model, data, beams=360, max_m=12.0, *, diagnostic_ids=False):
     """360° in /scan order. Mask vehicle geoms so no rays hit the housing."""
     laser = data.body('laser')
     angles = np.arange(beams) * (2 * pi / beams)
@@ -107,7 +107,10 @@ def lidar_ranges(model, data, beams=360, max_m=12.0):
     mj.mj_multiRay(model, data, laser.xpos, rays.ravel(), visible, True, -1, geomids,
                    distances, None, beams, max_m)
     distances[(distances < 0) | (distances > max_m)] = np.inf
-    return distances.astype(np.float32)
+    ranges = distances.astype(np.float32)
+    if diagnostic_ids:
+        return ranges, geomids
+    return ranges
 
 
 def wheel_contacts(model, data):

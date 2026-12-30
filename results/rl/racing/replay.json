@@ -1,0 +1,167 @@
+{
+  "tested": 1,
+  "completed": 1,
+  "median_s": 32.95,
+  "mean_return": 83.52372381920287,
+  "laps": 2,
+  "policy": {
+    "kind": "camera-only-racing-v3",
+    "algorithm": "paired ARS",
+    "fps": 20,
+    "width": 240,
+    "profile": {
+      "pitch_deg": 26.866,
+      "floor_rgb": [
+        95.0,
+        96.75,
+        97.0
+      ],
+      "paint_rgb": [
+        255.0,
+        255.0,
+        255.0
+      ]
+    },
+    "radius_m": 0.9225000000000001,
+    "jitter": 0.02,
+    "friction": [
+      0.5,
+      1.3
+    ],
+    "seed": 733,
+    "epochs": 24,
+    "pairs": 9,
+    "validation_count": 18,
+    "epoch": 10,
+    "weights": [
+      1.2826893842202691,
+      0.08330082276923766,
+      0.07662615756795804,
+      0.13654537988217452,
+      31.180425504284752,
+      4.884496500528578
+    ],
+    "steps": 137482,
+    "tested": 18,
+    "completed": 16,
+    "median_s": 16.675,
+    "mean_return": 68.98484380528777,
+    "two_lap_validation": {
+      "epoch": 10,
+      "tested": 40,
+      "completed": 37,
+      "median_s": 33.25,
+      "mean_return": 74.64531800496532,
+      "status": [
+        "lane_exit",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "lane_exit",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "lane_exit",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete",
+        "complete"
+      ]
+    }
+  },
+  "nominal_geometry": true,
+  "results": [
+    {
+      "status": "complete",
+      "score": 83.52372381920287,
+      "gates": 9,
+      "steps": 689,
+      "lap_s": 32.95,
+      "splits_s": [
+        16.45,
+        16.500000000000004
+      ],
+      "total_s": 34.45,
+      "min_margin_m": 0.02148343391420854,
+      "overlap_s": 0.0,
+      "longest_overlap_s": 0.0,
+      "radius_m": 0.9225000000000001,
+      "domain": {
+        "seed": 180001,
+        "light": 1.119314189004462,
+        "friction": 0.9,
+        "pitch_deg": 16.28177557421239,
+        "yaw_deg": -0.0,
+        "roll_deg": -0.0,
+        "sigma": 4.589989155579833,
+        "drop": 0.00996623363148239,
+        "phase": 2.9430929711968887,
+        "start_m": 0.0,
+        "start_deg": 0.0,
+        "height_m": 0.0,
+        "k1": -0.0,
+        "shadow": 0.44073650849439694,
+        "glare": 0.41298312308728524,
+        "dx_m": 0.0,
+        "dy_m": -0.0,
+        "dr_m": -0.0,
+        "dw_m": -0.0,
+        "jetson_ticks": 1,
+        "servo_ticks": 0,
+        "tau_s": 0.07424970244129692,
+        "gain_left": 1.0556333673441358,
+        "gain_right": 1.0911565732433461,
+        "trim_rad": -0.007802486548882283,
+        "floor_rgb": [
+          100,
+          94,
+          103
+        ],
+        "paint_rgb": [
+          255,
+          255,
+          255
+        ],
+        "wall_rgb": [
+          225,
+          217,
+          221
+        ],
+        "grain": 8.585886305785968,
+        "dust": 33.3110244697077,
+        "specks": 0.019015582429587785,
+        "colour_change": 0.05209761819213357
+      },
+      "dropped": 4,
+      "missed": 4,
+      "estimated_pitch_deg": 26.877513977444504
+    }
+  ]
+}

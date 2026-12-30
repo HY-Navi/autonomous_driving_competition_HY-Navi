@@ -1,0 +1,93 @@
+{
+  "standard": {
+    "camera": {
+      "n": 8,
+      "completed": 0,
+      "no_overlap": 0,
+      "median_s": null,
+      "median_zone_s": null,
+      "mean_return": 25.83817776397257,
+      "statuses": {
+        "obstacle_contact": 2,
+        "block_unresolved": 6
+      },
+      "all_gates": 0,
+      "both_cars": 0
+    },
+    "warm": {
+      "n": 8,
+      "completed": 8,
+      "no_overlap": 8,
+      "median_s": 172.0,
+      "median_zone_s": 23.0,
+      "mean_return": 116.44599413570106,
+      "statuses": {
+        "complete": 8
+      },
+      "all_gates": 8,
+      "both_cars": 8
+    },
+    "selected": {
+      "n": 8,
+      "completed": 8,
+      "no_overlap": 8,
+      "median_s": 172.0,
+      "median_zone_s": 23.0,
+      "mean_return": 116.83071676744791,
+      "statuses": {
+        "complete": 8
+      },
+      "all_gates": 8,
+      "both_cars": 8
+    }
+  },
+  "stress": {
+    "camera": {
+      "n": 24,
+      "completed": 0,
+      "no_overlap": 0,
+      "median_s": null,
+      "median_zone_s": null,
+      "mean_return": 28.31975795531909,
+      "statuses": {
+        "block_unresolved": 14,
+        "obstacle_contact": 8,
+        "stop_outside_box": 2
+      },
+      "all_gates": 2,
+      "both_cars": 0
+    },
+    "warm": {
+      "n": 24,
+      "completed": 13,
+      "no_overlap": 9,
+      "median_s": 169.2,
+      "median_zone_s": 22.400000000000006,
+      "mean_return": 75.41614991110355,
+      "statuses": {
+        "obstacle_contact": 6,
+        "complete": 13,
+        "lane_exit": 3,
+        "stop_outside_box": 2
+      },
+      "all_gates": 16,
+      "both_cars": 13
+    },
+    "selected": {
+      "n": 24,
+      "completed": 14,
+      "no_overlap": 10,
+      "median_s": 168.39999999999998,
+      "median_zone_s": 22.599999999999994,
+      "mean_return": 78.50683639170673,
+      "statuses": {
+        "obstacle_contact": 6,
+        "complete": 14,
+        "lane_exit": 2,
+        "stop_outside_box": 2
+      },
+      "all_gates": 16,
+      "both_cars": 14
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "epochs": [
+    10,
+    22
+  ],
+  "kinds": [
+    "camera-only-racing-v3",
+    "camera-only-corners-v4"
+  ],
+  "trace_ids": [
+    "drive-20261229-180238-785437",
+    "drive-20261229-180753-446427"
+  ],
+  "runs": [
+    {
+      "listed": 250,
+      "decoded": 250,
+      "missing": 0,
+      "gaps": 0,
+      "policies": [
+        {
+          "estimated_pitch_deg": 27.167,
+          "detected": 250,
+          "undetected": 0,
+          "detection_pct": 100.0,
+          "saturated": 0,
+          "consecutive_pairs": 249,
+          "jumps_over_15": 0,
+          "delta_p95": 2.0,
+          "delta_max": 6
+        },
+        {
+          "estimated_pitch_deg": 27.173,
+          "detected": 250,
+          "undetected": 0,
+          "detection_pct": 100.0,
+          "saturated": 1,
+          "consecutive_pairs": 249,
+          "jumps_over_15": 0,
+          "delta_p95": 2.0,
+          "delta_max": 10
+        }
+      ]
+    },
+    {
+      "listed": 703,
+      "decoded": 522,
+      "missing": 181,
+      "gaps": 0,
+      "policies": [
+        {
+          "estimated_pitch_deg": 27.259,
+          "detected": 522,
+          "undetected": 0,
+          "detection_pct": 100.0,
+          "saturated": 3,
+          "consecutive_pairs": 521,
+          "jumps_over_15": 0,
+          "delta_p95": 2.0,
+          "delta_max": 9
+        },
+        {
+          "estimated_pitch_deg": 27.233,
+          "detected": 522,
+          "undetected": 0,
+          "detection_pct": 100.0,
+          "saturated": 8,
+          "consecutive_pairs": 521,
+          "jumps_over_15": 0,
+          "delta_p95": 3.0,
+          "delta_max": 15
+        }
+      ]
+    }
+  ]
+}

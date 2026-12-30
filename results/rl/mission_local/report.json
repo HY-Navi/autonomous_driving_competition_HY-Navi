@@ -1,0 +1,58 @@
+{
+  "selected_epoch": 10,
+  "nominal": {
+    "initial": {
+      "n": 8,
+      "completed": 8,
+      "no_overlap": 8,
+      "median_s": 172.29999999999998,
+      "median_zone_s": 23.0,
+      "mean_return": 116.88677454703159,
+      "statuses": {
+        "complete": 8
+      }
+    },
+    "trained": {
+      "n": 8,
+      "completed": 8,
+      "no_overlap": 7,
+      "median_s": 171.89999999999998,
+      "median_zone_s": 23.0,
+      "mean_return": 117.163477876503,
+      "statuses": {
+        "complete": 8
+      }
+    }
+  },
+  "random": {
+    "initial": {
+      "n": 32,
+      "completed": 20,
+      "no_overlap": 18,
+      "median_s": 167.5,
+      "median_zone_s": 22.39999999999999,
+      "mean_return": 80.79162634951126,
+      "statuses": {
+        "complete": 20,
+        "lane_exit": 2,
+        "obstacle_contact": 6,
+        "yellow_crossed": 4
+      }
+    },
+    "trained": {
+      "n": 32,
+      "completed": 23,
+      "no_overlap": 14,
+      "median_s": 165.8,
+      "median_zone_s": 22.19999999999999,
+      "mean_return": 92.45276742604143,
+      "statuses": {
+        "stop_outside_box": 2,
+        "obstacle_contact": 3,
+        "complete": 23,
+        "lane_exit": 2,
+        "reentry_failed": 2
+      }
+    }
+  }
+}

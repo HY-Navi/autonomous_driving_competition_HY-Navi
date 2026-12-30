@@ -1,0 +1,29 @@
+{
+  "policy_sha256": "1856d71bf68cc7305b6caa54d50722e034627fc0940d1a8688d008b44e9ee08a",
+  "folder": "drive-20261229-180238-785437",
+  "scope": "Recorded sensor times without compute delay. The vehicle in the log was controlled separately. No simulated response to new commands.",
+  "scans": {
+    "scans": 95,
+    "reasons": {
+      "dense": 95
+    },
+    "prior_count_ok": 95,
+    "current_ok": 95,
+    "max_gap_ms": 151.784778,
+    "max_age_ms": 156.964855,
+    "centre_min": 22,
+    "centre_max": 36,
+    "front_min": 79,
+    "front_max": 103,
+    "front_inf": 1631,
+    "front_invalid": 0,
+    "min_valid_m": 0.8840000033378601
+  },
+  "frames": 250,
+  "accepted_scans": 95,
+  "moving_requests": 0,
+  "alignment_completed": true,
+  "first_rejection": null,
+  "max_skew_ms": 202.340468,
+  "last_phase": "start"
+}

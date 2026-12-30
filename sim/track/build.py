@@ -7,10 +7,14 @@ import subprocess
 HERE = Path(__file__).resolve().parent
 # Outer edges of the regular loop, excluding the lower passing lane.
 WIDTH, HEIGHT, CENTER_Y = 7.18, 4.18, 0.17
-LINE, BLACK = 0.035, 0.33
-PITCH = LINE + BLACK
+LINE = 0.035
+# Field measurements refer to the centre of each white stripe, in metres.
+OUTER_WHITE_RADIUS, INNER_WHITE_RADIUS = 1.105, .740
+PITCH = OUTER_WHITE_RADIUS - INNER_WHITE_RADIUS
+BLACK = PITCH - LINE
 LANE_WIDTH = PITCH + LINE
-RADIUS = 1.105
+# outline() and the regular loop envelope use the very outside edge of the paint.
+RADIUS = OUTER_WHITE_RADIUS + LINE / 2
 BAY_HALF = 2.605
 CHECKER_X, STOP_X = -1.0, -0.341
 TOP = CENTER_Y + HEIGHT / 2

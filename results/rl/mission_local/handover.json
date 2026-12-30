@@ -1,0 +1,414 @@
+{
+  "training_cases": [
+    [
+      620000,
+      false,
+      0.6
+    ],
+    [
+      620001,
+      false,
+      1.0
+    ],
+    [
+      620002,
+      false,
+      0.6
+    ],
+    [
+      620003,
+      false,
+      1.0
+    ],
+    [
+      620004,
+      false,
+      0.6
+    ],
+    [
+      620005,
+      false,
+      1.0
+    ],
+    [
+      620006,
+      false,
+      0.6
+    ],
+    [
+      620007,
+      false,
+      1.0
+    ]
+  ],
+  "search": [
+    {
+      "epoch": 0,
+      "weights": [
+        1.12,
+        0.42,
+        0.3,
+        1.36,
+        1.17,
+        0.113,
+        0.308,
+        0.55,
+        1.37,
+        0.296,
+        0.534,
+        0.0
+      ],
+      "n": 8,
+      "completed": 5,
+      "no_overlap": 1,
+      "median_s": 177.8,
+      "median_zone_s": 23.80000000000001,
+      "mean_return": 79.31718468016433,
+      "statuses": {
+        "complete": 5,
+        "yellow_crossed": 2,
+        "lane_exit": 1
+      },
+      "returns": [
+        "complete",
+        "yellow_crossed",
+        "complete",
+        "complete",
+        "complete",
+        "yellow_crossed",
+        "lane_exit",
+        "complete"
+      ],
+      "steps": 5569
+    },
+    {
+      "epoch": 0,
+      "weights": [
+        1.12,
+        0.42,
+        0.3,
+        1.36,
+        1.17,
+        0.113,
+        0.308,
+        0.55,
+        1.37,
+        0.296,
+        0.534,
+        0.12
+      ],
+      "n": 8,
+      "completed": 6,
+      "no_overlap": 5,
+      "median_s": 172.10000000000002,
+      "median_zone_s": 23.10000000000001,
+      "mean_return": 88.83805257018423,
+      "statuses": {
+        "complete": 6,
+        "yellow_crossed": 2
+      },
+      "returns": [
+        "complete",
+        "yellow_crossed",
+        "complete",
+        "complete",
+        "complete",
+        "yellow_crossed",
+        "complete",
+        "complete"
+      ],
+      "steps": 5747
+    },
+    {
+      "epoch": 0,
+      "weights": [
+        1.12,
+        0.42,
+        0.3,
+        1.36,
+        1.17,
+        0.113,
+        0.308,
+        0.55,
+        1.37,
+        0.296,
+        0.534,
+        0.18
+      ],
+      "n": 8,
+      "completed": 6,
+      "no_overlap": 5,
+      "median_s": 172.10000000000002,
+      "median_zone_s": 23.099999999999994,
+      "mean_return": 88.83805257018423,
+      "statuses": {
+        "complete": 6,
+        "yellow_crossed": 2
+      },
+      "returns": [
+        "complete",
+        "yellow_crossed",
+        "complete",
+        "complete",
+        "complete",
+        "yellow_crossed",
+        "complete",
+        "complete"
+      ],
+      "steps": 5747
+    },
+    {
+      "epoch": 0,
+      "weights": [
+        1.12,
+        0.42,
+        0.3,
+        1.36,
+        1.17,
+        0.113,
+        0.308,
+        0.55,
+        1.37,
+        0.296,
+        0.534,
+        0.24
+      ],
+      "n": 8,
+      "completed": 6,
+      "no_overlap": 5,
+      "median_s": 172.10000000000002,
+      "median_zone_s": 23.099999999999994,
+      "mean_return": 88.84105257018423,
+      "statuses": {
+        "complete": 6,
+        "yellow_crossed": 2
+      },
+      "returns": [
+        "complete",
+        "yellow_crossed",
+        "complete",
+        "complete",
+        "complete",
+        "yellow_crossed",
+        "complete",
+        "complete"
+      ],
+      "steps": 5746
+    },
+    {
+      "epoch": 10,
+      "weights": [
+        1.2253295133052085,
+        0.2898984251917507,
+        0.30999444117916286,
+        1.3604640715744605,
+        1.1586996708532533,
+        0.09639756307893108,
+        0.30024338922623484,
+        0.6178992672078614,
+        1.3674369655907812,
+        0.29496038478947845,
+        0.5293911197649245,
+        0.0
+      ],
+      "n": 8,
+      "completed": 5,
+      "no_overlap": 1,
+      "median_s": 177.4,
+      "median_zone_s": 23.799999999999983,
+      "mean_return": 85.73315874454002,
+      "statuses": {
+        "complete": 5,
+        "reentry_failed": 1,
+        "stop_outside_box": 1,
+        "lane_exit": 1
+      },
+      "returns": [
+        "complete",
+        "reentry_failed",
+        "complete",
+        "complete",
+        "complete",
+        "stop_outside_box",
+        "lane_exit",
+        "complete"
+      ],
+      "steps": 6146
+    },
+    {
+      "epoch": 10,
+      "weights": [
+        1.2253295133052085,
+        0.2898984251917507,
+        0.30999444117916286,
+        1.3604640715744605,
+        1.1586996708532533,
+        0.09639756307893108,
+        0.30024338922623484,
+        0.6178992672078614,
+        1.3674369655907812,
+        0.29496038478947845,
+        0.5293911197649245,
+        0.12
+      ],
+      "n": 8,
+      "completed": 6,
+      "no_overlap": 4,
+      "median_s": 171.8,
+      "median_zone_s": 23.0,
+      "mean_return": 95.38432928025658,
+      "statuses": {
+        "complete": 6,
+        "reentry_failed": 1,
+        "stop_outside_box": 1
+      },
+      "returns": [
+        "complete",
+        "reentry_failed",
+        "complete",
+        "complete",
+        "complete",
+        "stop_outside_box",
+        "complete",
+        "complete"
+      ],
+      "steps": 6323
+    },
+    {
+      "epoch": 10,
+      "weights": [
+        1.2253295133052085,
+        0.2898984251917507,
+        0.30999444117916286,
+        1.3604640715744605,
+        1.1586996708532533,
+        0.09639756307893108,
+        0.30024338922623484,
+        0.6178992672078614,
+        1.3674369655907812,
+        0.29496038478947845,
+        0.5293911197649245,
+        0.18
+      ],
+      "n": 8,
+      "completed": 6,
+      "no_overlap": 4,
+      "median_s": 171.7,
+      "median_zone_s": 22.900000000000006,
+      "mean_return": 95.38732928025658,
+      "statuses": {
+        "complete": 6,
+        "reentry_failed": 1,
+        "stop_outside_box": 1
+      },
+      "returns": [
+        "complete",
+        "reentry_failed",
+        "complete",
+        "complete",
+        "complete",
+        "stop_outside_box",
+        "complete",
+        "complete"
+      ],
+      "steps": 6322
+    },
+    {
+      "epoch": 10,
+      "weights": [
+        1.2253295133052085,
+        0.2898984251917507,
+        0.30999444117916286,
+        1.3604640715744605,
+        1.1586996708532533,
+        0.09639756307893108,
+        0.30024338922623484,
+        0.6178992672078614,
+        1.3674369655907812,
+        0.29496038478947845,
+        0.5293911197649245,
+        0.24
+      ],
+      "n": 8,
+      "completed": 6,
+      "no_overlap": 4,
+      "median_s": 171.8,
+      "median_zone_s": 22.900000000000006,
+      "mean_return": 95.38732928025658,
+      "statuses": {
+        "complete": 6,
+        "reentry_failed": 1,
+        "stop_outside_box": 1
+      },
+      "returns": [
+        "complete",
+        "reentry_failed",
+        "complete",
+        "complete",
+        "complete",
+        "stop_outside_box",
+        "complete",
+        "complete"
+      ],
+      "steps": 6322
+    }
+  ],
+  "validation": [
+    {
+      "epoch": 0,
+      "weights": [
+        1.12,
+        0.42,
+        0.3,
+        1.36,
+        1.17,
+        0.113,
+        0.308,
+        0.55,
+        1.37,
+        0.296,
+        0.534,
+        0.24
+      ],
+      "n": 16,
+      "completed": 13,
+      "no_overlap": 11,
+      "median_s": 167.8,
+      "median_zone_s": 22.400000000000006,
+      "mean_return": 99.07431037524115,
+      "statuses": {
+        "complete": 13,
+        "yellow_crossed": 1,
+        "obstacle_contact": 1,
+        "lane_exit": 1
+      }
+    },
+    {
+      "epoch": 10,
+      "weights": [
+        1.2253295133052085,
+        0.2898984251917507,
+        0.30999444117916286,
+        1.3604640715744605,
+        1.1586996708532533,
+        0.09639756307893108,
+        0.30024338922623484,
+        0.6178992672078614,
+        1.3674369655907812,
+        0.29496038478947845,
+        0.5293911197649245,
+        0.18
+      ],
+      "n": 16,
+      "completed": 15,
+      "no_overlap": 11,
+      "median_s": 167.4,
+      "median_zone_s": 22.399999999999977,
+      "mean_return": 110.63665851623878,
+      "statuses": {
+        "complete": 15,
+        "stop_outside_box": 1
+      }
+    }
+  ]
+}

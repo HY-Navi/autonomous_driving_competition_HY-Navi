@@ -1,0 +1,212 @@
+{
+  "low": {
+    "laps": 2,
+    "tested": 40,
+    "old": {
+      "completed": 28,
+      "no_overlap_completed": 9,
+      "median_s": 33.125,
+      "max_recovery_s": 0.9,
+      "failures": {
+        "vision_lost": 1,
+        "unrecovered": 8,
+        "lane_exit": 3
+      }
+    },
+    "new": {
+      "completed": 39,
+      "no_overlap_completed": 25,
+      "median_s": 31.6,
+      "max_recovery_s": 0.8,
+      "failures": {
+        "lane_exit": 1
+      }
+    },
+    "both_completed": 28,
+    "paired_median_change_s": -1.675,
+    "new_faster": 28,
+    "by_delay_ticks": {
+      "1": {
+        "tested": 4,
+        "old_completed": 3,
+        "new_completed": 4
+      },
+      "2": {
+        "tested": 6,
+        "old_completed": 6,
+        "new_completed": 6
+      },
+      "3": {
+        "tested": 11,
+        "old_completed": 7,
+        "new_completed": 10
+      },
+      "4": {
+        "tested": 11,
+        "old_completed": 9,
+        "new_completed": 11
+      },
+      "5": {
+        "tested": 8,
+        "old_completed": 3,
+        "new_completed": 8
+      }
+    }
+  },
+  "high": {
+    "laps": 2,
+    "tested": 40,
+    "old": {
+      "completed": 31,
+      "no_overlap_completed": 13,
+      "median_s": 33.35,
+      "max_recovery_s": 0.9,
+      "failures": {
+        "vision_lost": 1,
+        "unrecovered": 4,
+        "lane_exit": 4
+      }
+    },
+    "new": {
+      "completed": 40,
+      "no_overlap_completed": 26,
+      "median_s": 31.9,
+      "max_recovery_s": 0.6,
+      "failures": {}
+    },
+    "both_completed": 31,
+    "paired_median_change_s": -1.45,
+    "new_faster": 31,
+    "by_delay_ticks": {
+      "1": {
+        "tested": 4,
+        "old_completed": 3,
+        "new_completed": 4
+      },
+      "2": {
+        "tested": 6,
+        "old_completed": 6,
+        "new_completed": 6
+      },
+      "3": {
+        "tested": 11,
+        "old_completed": 8,
+        "new_completed": 11
+      },
+      "4": {
+        "tested": 11,
+        "old_completed": 10,
+        "new_completed": 11
+      },
+      "5": {
+        "tested": 8,
+        "old_completed": 4,
+        "new_completed": 8
+      }
+    }
+  },
+  "two": {
+    "laps": 2,
+    "tested": 40,
+    "old": {
+      "completed": 36,
+      "no_overlap_completed": 23,
+      "median_s": 33.15,
+      "max_recovery_s": 0.95,
+      "failures": {
+        "unrecovered": 3,
+        "lane_exit": 1
+      }
+    },
+    "new": {
+      "completed": 39,
+      "no_overlap_completed": 32,
+      "median_s": 31.5,
+      "max_recovery_s": 0.7,
+      "failures": {
+        "lane_exit": 1
+      }
+    },
+    "both_completed": 36,
+    "paired_median_change_s": -1.65,
+    "new_faster": 36,
+    "by_delay_ticks": {
+      "1": {
+        "tested": 6,
+        "old_completed": 6,
+        "new_completed": 6
+      },
+      "2": {
+        "tested": 9,
+        "old_completed": 9,
+        "new_completed": 9
+      },
+      "3": {
+        "tested": 14,
+        "old_completed": 13,
+        "new_completed": 13
+      },
+      "4": {
+        "tested": 5,
+        "old_completed": 5,
+        "new_completed": 5
+      },
+      "5": {
+        "tested": 6,
+        "old_completed": 3,
+        "new_completed": 6
+      }
+    }
+  },
+  "one": {
+    "laps": 1,
+    "tested": 100,
+    "old": {
+      "completed": 92,
+      "no_overlap_completed": 45,
+      "median_s": 16.6,
+      "max_recovery_s": 0.9,
+      "failures": {
+        "lane_exit": 4,
+        "unrecovered": 4
+      }
+    },
+    "new": {
+      "completed": 100,
+      "no_overlap_completed": 81,
+      "median_s": 15.85,
+      "max_recovery_s": 1.0,
+      "failures": {}
+    },
+    "both_completed": 92,
+    "paired_median_change_s": -0.75,
+    "new_faster": 91,
+    "by_delay_ticks": {
+      "1": {
+        "tested": 7,
+        "old_completed": 6,
+        "new_completed": 7
+      },
+      "2": {
+        "tested": 28,
+        "old_completed": 28,
+        "new_completed": 28
+      },
+      "3": {
+        "tested": 27,
+        "old_completed": 25,
+        "new_completed": 27
+      },
+      "4": {
+        "tested": 28,
+        "old_completed": 26,
+        "new_completed": 28
+      },
+      "5": {
+        "tested": 10,
+        "old_completed": 7,
+        "new_completed": 10
+      }
+    }
+  }
+}

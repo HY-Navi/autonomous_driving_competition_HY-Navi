@@ -26,6 +26,7 @@ def label(img, pos, text, size=.6, color=WHITE, weight=1):
 
 
 class Video:
+    fps = HZ
     rgb_heading = 'MuJoCo  /  ARS  /  RGB + MAP  /  2x'
     map_heading = 'TRAJECTORY    /    LANE 1'
     margin_heading = 'MIN CLEARANCE'
@@ -43,7 +44,7 @@ class Video:
     def __enter__(self):
         self.stream = subprocess.Popen([
             'ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
-            '-s', '1280x720', '-r', str(HZ), '-i', '-', '-an', '-c:v', 'libx264',
+            '-s', '1280x720', '-r', str(self.fps), '-i', '-', '-an', '-c:v', 'libx264',
             '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags',
             '+faststart', str(self.path)], stdin=subprocess.PIPE)
         return self
@@ -57,7 +58,7 @@ class Video:
             colour = LAP_COLOURS[(len(self.crossings)-1) % 2] if self.crossings else MUTED
             cv2.line(self.map, self.previous, pixel, colour, 3, cv2.LINE_AA)
         self.previous = pixel
-        valid = row['margin_m'] > 0 and row['pose_error_m'] is not None
+        valid = row['margin_m'] > 0 and row.get('pose_error_m', True) is not None
         if valid and row['gate'] == 1 + 4*len(self.crossings):
             self.crossings.append(row['t'])
         return valid and row['gate'] == 1 + 4*self.laps
@@ -156,7 +157,7 @@ class Video:
             label(frame, (28+310*i, 684), value, 1.05, MINT if i == 3 else WHITE, 2)
         if done:
             cv2.imwrite(str(self.path.with_suffix('.png')), cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
-        self.stream.stdin.write(frame.tobytes() * (HZ if done else 1))
+        self.stream.stdin.write(frame.tobytes() * (self.fps if done else 1))
 
     def __exit__(self, exc_type, exc, tb):
         if self.renderer is not None:

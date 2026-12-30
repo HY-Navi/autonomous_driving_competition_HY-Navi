@@ -1,0 +1,46 @@
+{
+  "seed": 1100000,
+  "inner_first": true,
+  "policy": "mission.json",
+  "policy_sha256": "1856d71bf68cc7305b6caa54d50722e034627fc0940d1a8688d008b44e9ee08a",
+  "simulation_status": "complete",
+  "trace_ticks": 901,
+  "applied_ticks": 900,
+  "preflight": true,
+  "ticks": 901,
+  "action_matches": 898,
+  "phase_matches": 901,
+  "applied_action_matches": 897,
+  "hold_matches": 901,
+  "first_difference": {
+    "t": 102.6,
+    "expected": [
+      51,
+      true
+    ],
+    "actual": [
+      [
+        55,
+        true
+      ],
+      [
+        55,
+        true
+      ],
+      [
+        55,
+        true
+      ],
+      [
+        55,
+        true
+      ]
+    ],
+    "expected_phase": "cone_gates",
+    "actual_phase": "cone_gates"
+  },
+  "rejection": null,
+  "finish_stop_s": null,
+  "extra_ticks": 0,
+  "scope": "Open-loop playback of logged actions. Synthetic timestamps, one 5 Hz image and scan held for four 20 Hz callbacks, first sample repeated for preflight. Stop commands compared as neutral. Applied counts exclude the final unapplied simulator output. No sensor latency measurement, ROS or hardware. Includes synthetic wall returns and the onboard path guard. Up to five extra simulated ticks after a completed trace check the neutral request separately."
+}

@@ -1,0 +1,159 @@
+{
+  "mixed": {
+    "laps": 2,
+    "tested": 100,
+    "old": {
+      "completed": 89,
+      "no_overlap_completed": 41,
+      "median_s": 33.25,
+      "max_recovery_s": 1.0,
+      "failures": {
+        "lane_exit": 5,
+        "unrecovered": 6
+      }
+    },
+    "new": {
+      "completed": 100,
+      "no_overlap_completed": 77,
+      "median_s": 31.65,
+      "max_recovery_s": 0.85,
+      "failures": {}
+    },
+    "both_completed": 89,
+    "paired_median_change_s": -1.65,
+    "new_faster": 89,
+    "by_delay_ticks": {
+      "1": {
+        "tested": 10,
+        "old_completed": 10,
+        "new_completed": 10
+      },
+      "2": {
+        "tested": 21,
+        "old_completed": 20,
+        "new_completed": 21
+      },
+      "3": {
+        "tested": 30,
+        "old_completed": 29,
+        "new_completed": 30
+      },
+      "4": {
+        "tested": 27,
+        "old_completed": 23,
+        "new_completed": 27
+      },
+      "5": {
+        "tested": 12,
+        "old_completed": 7,
+        "new_completed": 12
+      }
+    }
+  },
+  "low": {
+    "laps": 2,
+    "tested": 60,
+    "old": {
+      "completed": 54,
+      "no_overlap_completed": 31,
+      "median_s": 33.05,
+      "max_recovery_s": 0.8,
+      "failures": {
+        "lane_exit": 3,
+        "unrecovered": 3
+      }
+    },
+    "new": {
+      "completed": 59,
+      "no_overlap_completed": 49,
+      "median_s": 31.55,
+      "max_recovery_s": 0.8,
+      "failures": {
+        "lane_exit": 1
+      }
+    },
+    "both_completed": 54,
+    "paired_median_change_s": -1.65,
+    "new_faster": 54,
+    "by_delay_ticks": {
+      "1": {
+        "tested": 9,
+        "old_completed": 8,
+        "new_completed": 9
+      },
+      "2": {
+        "tested": 22,
+        "old_completed": 21,
+        "new_completed": 22
+      },
+      "3": {
+        "tested": 14,
+        "old_completed": 13,
+        "new_completed": 13
+      },
+      "4": {
+        "tested": 10,
+        "old_completed": 10,
+        "new_completed": 10
+      },
+      "5": {
+        "tested": 5,
+        "old_completed": 2,
+        "new_completed": 5
+      }
+    }
+  },
+  "high": {
+    "laps": 2,
+    "tested": 60,
+    "old": {
+      "completed": 53,
+      "no_overlap_completed": 37,
+      "median_s": 33.25,
+      "max_recovery_s": 0.65,
+      "failures": {
+        "lane_exit": 4,
+        "unrecovered": 3
+      }
+    },
+    "new": {
+      "completed": 59,
+      "no_overlap_completed": 50,
+      "median_s": 31.85,
+      "max_recovery_s": 0.65,
+      "failures": {
+        "lane_exit": 1
+      }
+    },
+    "both_completed": 53,
+    "paired_median_change_s": -1.55,
+    "new_faster": 53,
+    "by_delay_ticks": {
+      "1": {
+        "tested": 9,
+        "old_completed": 7,
+        "new_completed": 9
+      },
+      "2": {
+        "tested": 22,
+        "old_completed": 21,
+        "new_completed": 22
+      },
+      "3": {
+        "tested": 14,
+        "old_completed": 13,
+        "new_completed": 13
+      },
+      "4": {
+        "tested": 10,
+        "old_completed": 10,
+        "new_completed": 10
+      },
+      "5": {
+        "tested": 5,
+        "old_completed": 2,
+        "new_completed": 5
+      }
+    }
+  }
+}

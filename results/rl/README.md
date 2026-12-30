@@ -4,6 +4,10 @@
 
 | 학습 단계 | 가중치 | 이력과 결과 |
 |---|---|---|
+| RGB·라이다 미션 1·2랩 | [실차용과 공통인 정책](fusion/mission.json) | [보호 조건 적용](fusion/guarded.json) · [학습 이력](fusion/history.json) · [후보 선택](fusion/refinement.json) · [독립 평가](fusion/report.json) · [실측 재생](fusion/field.json) · [재현과 Jetson 준비](../../docs/16-fusion-mission.md) |
+| 실차 코드 98 기반 RGB 미션 1·2랩 | [최종 정책](mission_local/mission.json) | [동역학 검산](mission_local/plant_check.json) · [영상 검출](mission_local/vision_check.json) · [ARS 이력](mission_local/history.json) · [복귀 시점](mission_local/handover.json) · [독립 평가](mission_local/independent.json) · [재현 절차](../../docs/14-local-mission.md) |
+| 저마찰 커브 감속·복귀 | [시뮬레이션 후보](corners/selected.json) | [학습](corners/history.json) · [선정](corners/selection.json) · [동일 환경 비교](corners/independent/comparison.json) · [실차 영상 재생](corners/field.json) · [재현 절차](../../docs/12-corner-training.md) |
+| 실측 코너·카메라 단독 조향과 속도 | [2랩 검증으로 선정](racing/selected.json) | [학습 이력](racing/history.json) · [후보 비교](racing/selection.json) · [독립 평가](racing/comparison.json) · [재현 절차](../../docs/11-camera-racing.md) |
 | 기본 ARS | [시드 42](../../sim/rl/policy.json) · [7](seed7/policy.json) · [123](seed123/policy.json) | [학습](train/history.json) · [영상 기반 평가](camera/summary.json) |
 | 조명·마찰 등 무작위화 | [정책](../../sim/rl/policy_domain.json) | [학습](dr/train/history.json) · [비교](dr/paired.csv) |
 | 지연·렌즈·트랙 오차 | [정책](../../sim/rl/policy_stress.json) | [학습](stress/train-v1/history.json) · [비교](stress/comparison.json) |
@@ -12,7 +16,7 @@
 | 실차 영상 조건을 적용한 MuJoCo 1랩 | 기존 46회차 | [영상 250장 집계](field/profile.json) · [시드 180001 평가](field/summary.json) · [해석과 한계](../../docs/10-reality-gap.md) |
 | OT 미션 2랩 | 46회차와 지도 기반 제어 | [안쪽 차량 먼저](two/mission-inner/summary.json) · [바깥 차량 먼저](two/mission-outer/summary.json) |
 
-정책 JSON의 `weights` 앞 4개 값은 차로 조향 계수다. 5번째 값이 있는 경우 30 Hz 기준 예측 틱 수다. 모델 실행에는 차선 인식, 위치 추정, 조향 명령 이력을 포함한 [정책 코드](../../sim/rl/)가 필요하다.
+기존 지도 기반 정책 JSON의 `weights` 앞 4개 값은 차로 조향 계수다. 5번째 값이 있는 경우 30 Hz 기준 예측 틱 수다. [카메라 단독 정책](../../sim/rl/racing_policy.py)은 앞 4개 값으로 조향을 계산하고 5·6번째 값으로 직선 속도와 코너 감속량을 결정한다. 저마찰 후보의 7~9번째 계수는 각도 변화에 따른 감속, 조향이 풀리는 중의 감속 유지와 재가속 한계에 해당한다.
 
 ## 재생 영상
 

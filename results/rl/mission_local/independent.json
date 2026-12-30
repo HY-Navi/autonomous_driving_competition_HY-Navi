@@ -1,0 +1,67 @@
+{
+  "selected_epoch": 10,
+  "standard": {
+    "initial": {
+      "n": 8,
+      "completed": 8,
+      "no_overlap": 8,
+      "median_s": 171.8,
+      "median_zone_s": 23.0,
+      "mean_return": 117.00239948582717,
+      "statuses": {
+        "complete": 8
+      },
+      "inner": 4,
+      "outer": 4
+    },
+    "mission": {
+      "n": 8,
+      "completed": 8,
+      "no_overlap": 8,
+      "median_s": 171.39999999999998,
+      "median_zone_s": 23.0,
+      "mean_return": 117.79746436989842,
+      "statuses": {
+        "complete": 8
+      },
+      "inner": 4,
+      "outer": 4
+    }
+  },
+  "stress": {
+    "initial": {
+      "n": 32,
+      "completed": 23,
+      "no_overlap": 18,
+      "median_s": 174.6,
+      "median_zone_s": 23.400000000000006,
+      "mean_return": 86.72374549880908,
+      "statuses": {
+        "complete": 23,
+        "lane_exit": 3,
+        "yellow_crossed": 2,
+        "stop_outside_box": 2,
+        "obstacle_contact": 2
+      },
+      "inner": 12,
+      "outer": 11
+    },
+    "mission": {
+      "n": 32,
+      "completed": 24,
+      "no_overlap": 18,
+      "median_s": 172.6,
+      "median_zone_s": 23.10000000000001,
+      "mean_return": 96.71878719539149,
+      "statuses": {
+        "complete": 24,
+        "reentry_failed": 4,
+        "obstacle_contact": 1,
+        "stop_outside_box": 2,
+        "lane_exit": 1
+      },
+      "inner": 12,
+      "outer": 12
+    }
+  }
+}

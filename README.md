@@ -4,15 +4,33 @@
 
 [다른 PC 및 Jetson 준비](docs/09-sim2real.md) · [학습 기록과 주행 영상](results/rl/README.md) · [기존 계측 ZIP](results/rl/hy-measure.zip)
 
-학습을 다시 할 필요 없이 검증 점수가 가장 높았던 [46회차 정책](sim/rl/policy_surface.json)으로 연속 2랩을 시험한다. 저장소를 처음 복제한 PC에서 아래 명령을 실행한다.
+**카메라·라이다 융합 미션**은 [학습 결과와 Jetson 직접 복제 절차](docs/16-fusion-mission.md)에 정리했다. [예상 경로 보호 검사](docs/15-lidar-guard.md)를 켠 실내 시뮬레이션에서 기본 8회 중 6회 완주했다. 최대 변동 24회는 모두 정지했다.
+
+```console
+conda activate mujoco
+python -m sim.rl.local_mission --guarded --seed 1100000 --video --out data/rl/path/inner
+python -m sim.rl.local_mission --guarded --seed 1100000 --outer-first --video --out data/rl/path/outer
+```
+
+**전역 위치 없이 본선 미션 1·2랩**을 실행하려면 [실차 기록 기반 동역학](docs/13-field-dynamics.md)과 [RGB 미션 학습 및 평가](docs/14-local-mission.md)를 참고한다. 전진 코드 98 조건을 모사한 로컬 MuJoCo 실험이다. 차량에는 명령을 보내지 않는다.
+
+```console
+conda activate mujoco
+python -m sim.rl.local_mission --seed 910000 --video --out data/rl/mission_local/inner
+python -m sim.rl.local_mission --seed 910000 --outer-first --video --out data/rl/mission_local/outer
+```
+
+**기본 차로 속도 실험**은 흰 선 중앙 반지름 110.5 cm와 74 cm를 적용해 MuJoCo에서 학습했다. [실측 코너와 마찰 실험](docs/11-camera-racing.md)에 이어 [저마찰 진입 감속과 복귀](docs/12-corner-training.md)를 시험했다. 아래 명령은 순서대로 지도 기반 46회차를 점검하고 카메라 10회차와 22회차가 장애물 없는 기본 차로를 두 바퀴 도는 영상을 만든다. 기존 [지도 기반 미션 시연](docs/08-two-lap.md)은 별도 비교용이다.
 
 ```console
 conda env create -f environment.yml
 conda activate mujoco
 python -m sim.rl.preflight
+python -m sim.rl.racing --policy results/rl/racing/selected.json --nominal --friction 0.9 0.9 --seed 180001 --laps 2 --video --out data/rl/racing/replay-selected
+python -m sim.rl.racing --policy results/rl/corners/selected.json --friction 0.5 0.5 --seed 850010 --laps 2 --video --out data/rl/corners/new-curve-video
 ```
 
-학습한 정책은 [Jetson 정지 점검](docs/09-sim2real.md#4-jetson에서-정지-점검과-녹화-주행)에서 실제 영상으로 확인한다. 실차 주행은 별도 제어기가 현재 영상으로 조향하고 라이다로 전방을 확인한다. 주행 후 [실차 기록으로 시뮬레이션 오차 줄이기](docs/10-reality-gap.md)에 따라 MuJoCo의 카메라와 노면 조건을 보정하고 다시 학습할 수 있다. OT 미션 시연은 시뮬레이터가 제공하는 차량 위치와 지도에 의존한다.
+기존 46회차 정책은 [Jetson 정지 점검](docs/09-sim2real.md#4-jetson에서-정지-점검과-녹화-주행)에서 실제 영상으로 확인한다. 기본 실차 모드는 별도 제어기가 현재 영상으로 조향하고 라이다로 전방을 확인한다. 카메라 ARS 시험 모드에서는 10회차 조향과 기존 전진 코드 98을 사용한다. 주행 후 [실차 기록으로 시뮬레이션 오차 줄이기](docs/10-reality-gap.md)에 따라 MuJoCo의 카메라와 노면 조건을 보정하고 다시 학습할 수 있다. OT 미션 시연은 시뮬레이터가 제공하는 차량 위치와 지도에 의존한다.
 
 ## 프로젝트 개요
 

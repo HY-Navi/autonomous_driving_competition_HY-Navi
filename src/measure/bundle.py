@@ -12,7 +12,7 @@ def build(target):
         'src/measure': '__init__ common capture preview latency shadow straight field motor intrinsics gates odometry scans motion',
         'src/checks': 'check_sensor check_vehicle check_wheel ros_env runtime single_sensor.launch view_sensors vnc_display',
         'src/debug': 'sensors sensor_metrics sensor_view',
-        'src/vehicle': 'guarded_motor reactive',
+        'src/vehicle': 'guarded_motor lidar_guard reactive',
         'sim': '__init__',
         'sim/rl': '__init__ course policy adaptive vision shadow_demo reactive',
         'sim/track': 'build',

@@ -1,0 +1,43 @@
+{
+  "kind": "camera-only-racing-v3",
+  "algorithm": "paired ARS",
+  "fps": 20,
+  "width": 240,
+  "profile": {
+    "pitch_deg": 26.866,
+    "floor_rgb": [
+      95.0,
+      96.75,
+      97.0
+    ],
+    "paint_rgb": [
+      255.0,
+      255.0,
+      255.0
+    ]
+  },
+  "radius_m": 0.9225000000000001,
+  "jitter": 0.02,
+  "friction": [
+    0.5,
+    1.3
+  ],
+  "seed": 733,
+  "epochs": 24,
+  "pairs": 9,
+  "validation_count": 18,
+  "epoch": 1,
+  "weights": [
+    1.2560302621149881,
+    0.055157445376025835,
+    0.20597311865076284,
+    0.14131083201309033,
+    24.735981205991806,
+    5.40598422995625
+  ],
+  "steps": 22909,
+  "tested": 18,
+  "completed": 17,
+  "median_s": 21.5,
+  "mean_return": 71.99968374624781
+}

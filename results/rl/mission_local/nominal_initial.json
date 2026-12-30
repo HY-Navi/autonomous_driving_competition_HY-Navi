@@ -1,0 +1,642 @@
+[
+  {
+    "status": "complete",
+    "total_s": 180.0,
+    "gate_times_s": [
+      7.8,
+      24.8,
+      46.4,
+      68.0,
+      96.6,
+      110.4,
+      132.4,
+      154.0,
+      180.0
+    ],
+    "gates": 9,
+    "events": {
+      "blockers": 54.6,
+      "stop": 92.8,
+      "stop_x": -0.6643046917812337,
+      "green": 94.4,
+      "restart": 95.0,
+      "pair_1": 101.8,
+      "pair_2": 102.8,
+      "pair_3": 104.0,
+      "pair_4": 105.2,
+      "pair_5": 106.4,
+      "pair_6": 107.6,
+      "pair_7": 108.8,
+      "rejoined": 113.6,
+      "pass_1": 128.2,
+      "pass_2": 136.6,
+      "zone_in": 154.0,
+      "zone_out": 177.0
+    },
+    "phases": {
+      "lap_1": 0.0,
+      "red_light": 80.2,
+      "wait_green": 92.0,
+      "find_block": 94.4,
+      "cone_gates": 97.6,
+      "rejoin": 113.0,
+      "passing": 121.8,
+      "approach_40": 137.8,
+      "zone": 154.0,
+      "finish": 177.0
+    },
+    "pairs": 7,
+    "speed_zone_s": 23.0,
+    "overlap_s": 0.0,
+    "longest_overlap_s": 0.0,
+    "min_obstacle_m": 0.07051197807284701,
+    "min_margin_m": 0.004211977627467224,
+    "end_x": -1.0169753412117195,
+    "end_y": 2.0580491524337283,
+    "lap_times_s": [
+      88.8,
+      83.4
+    ],
+    "elapsed_s": 172.2,
+    "seed": 880000,
+    "inner_first": true,
+    "scale": 0.0,
+    "friction": 1.086631597585932,
+    "dr_m": -0.0,
+    "cars": [
+      [
+        -0.9207484311529865,
+        -1.7199999999999998
+      ],
+      [
+        0.924751314345778,
+        -2.085
+      ]
+    ],
+    "speed_mps": 0.22408210246991822,
+    "delay_s": 0.22,
+    "left": 1.0,
+    "right": 1.0,
+    "trim": 0.008303556192936897
+  },
+  {
+    "status": "complete",
+    "total_s": 180.2,
+    "gate_times_s": [
+      7.8,
+      24.8,
+      46.4,
+      68.0,
+      96.6,
+      110.4,
+      132.2,
+      154.2,
+      180.2
+    ],
+    "gates": 9,
+    "events": {
+      "blockers": 54.6,
+      "stop": 92.8,
+      "stop_x": -0.6643046917812337,
+      "green": 94.4,
+      "restart": 95.0,
+      "pair_1": 101.8,
+      "pair_2": 102.8,
+      "pair_3": 104.0,
+      "pair_4": 105.2,
+      "pair_5": 106.4,
+      "pair_6": 107.6,
+      "pair_7": 108.8,
+      "rejoined": 113.6,
+      "pass_1": 128.0,
+      "pass_2": 136.6,
+      "zone_in": 154.2,
+      "zone_out": 177.2
+    },
+    "phases": {
+      "lap_1": 0.0,
+      "red_light": 80.2,
+      "wait_green": 92.0,
+      "find_block": 94.4,
+      "cone_gates": 97.6,
+      "rejoin": 113.0,
+      "passing": 121.8,
+      "approach_40": 142.2,
+      "zone": 154.2,
+      "finish": 177.2
+    },
+    "pairs": 7,
+    "speed_zone_s": 23.0,
+    "overlap_s": 0.0,
+    "longest_overlap_s": 0.0,
+    "min_obstacle_m": 0.07051197807284701,
+    "min_margin_m": 0.004211977627467224,
+    "end_x": -1.0286346708473557,
+    "end_y": 2.058049600266818,
+    "lap_times_s": [
+      88.8,
+      83.6
+    ],
+    "elapsed_s": 172.39999999999998,
+    "seed": 880000,
+    "inner_first": false,
+    "scale": 0.0,
+    "friction": 1.086631597585932,
+    "dr_m": -0.0,
+    "cars": [
+      [
+        -0.9207484311529865,
+        -2.085
+      ],
+      [
+        0.924751314345778,
+        -1.7199999999999998
+      ]
+    ],
+    "speed_mps": 0.22408210246991822,
+    "delay_s": 0.22,
+    "left": 1.0,
+    "right": 1.0,
+    "trim": 0.008303556192936897
+  },
+  {
+    "status": "complete",
+    "total_s": 180.0,
+    "gate_times_s": [
+      7.8,
+      24.8,
+      46.4,
+      68.0,
+      96.6,
+      110.6,
+      132.4,
+      154.0,
+      180.0
+    ],
+    "gates": 9,
+    "events": {
+      "blockers": 54.6,
+      "stop": 92.8,
+      "stop_x": -0.6606662360498082,
+      "green": 94.4,
+      "restart": 95.0,
+      "pair_1": 101.8,
+      "pair_2": 103.0,
+      "pair_3": 104.2,
+      "pair_4": 105.4,
+      "pair_5": 106.4,
+      "pair_6": 107.6,
+      "pair_7": 108.8,
+      "rejoined": 113.6,
+      "pass_1": 128.2,
+      "pass_2": 136.8,
+      "zone_in": 154.0,
+      "zone_out": 177.0
+    },
+    "phases": {
+      "lap_1": 0.0,
+      "red_light": 80.2,
+      "wait_green": 92.0,
+      "find_block": 94.4,
+      "cone_gates": 97.8,
+      "rejoin": 113.0,
+      "passing": 121.8,
+      "approach_40": 137.8,
+      "zone": 154.0,
+      "finish": 177.0
+    },
+    "pairs": 7,
+    "speed_zone_s": 23.0,
+    "overlap_s": 0.0,
+    "longest_overlap_s": 0.0,
+    "min_obstacle_m": 0.037335871680078236,
+    "min_margin_m": 0.004826474256529657,
+    "end_x": -1.0153258840779864,
+    "end_y": 2.057552023247538,
+    "lap_times_s": [
+      88.8,
+      83.4
+    ],
+    "elapsed_s": 172.2,
+    "seed": 880001,
+    "inner_first": true,
+    "scale": 0.0,
+    "friction": 1.138416993339625,
+    "dr_m": 0.0,
+    "cars": [
+      [
+        -0.9143160503843254,
+        -1.7199999999999998
+      ],
+      [
+        0.9491818275692248,
+        -2.085
+      ]
+    ],
+    "speed_mps": 0.22408210246991822,
+    "delay_s": 0.22,
+    "left": 1.0,
+    "right": 1.0,
+    "trim": 0.008303556192936897
+  },
+  {
+    "status": "complete",
+    "total_s": 180.2,
+    "gate_times_s": [
+      7.8,
+      24.8,
+      46.4,
+      68.0,
+      96.6,
+      110.6,
+      132.2,
+      154.2,
+      180.2
+    ],
+    "gates": 9,
+    "events": {
+      "blockers": 54.6,
+      "stop": 92.8,
+      "stop_x": -0.6606662360498082,
+      "green": 94.4,
+      "restart": 95.0,
+      "pair_1": 101.8,
+      "pair_2": 103.0,
+      "pair_3": 104.2,
+      "pair_4": 105.4,
+      "pair_5": 106.4,
+      "pair_6": 107.6,
+      "pair_7": 108.8,
+      "rejoined": 113.6,
+      "pass_1": 128.0,
+      "pass_2": 136.6,
+      "zone_in": 154.2,
+      "zone_out": 177.2
+    },
+    "phases": {
+      "lap_1": 0.0,
+      "red_light": 80.2,
+      "wait_green": 92.0,
+      "find_block": 94.4,
+      "cone_gates": 97.8,
+      "rejoin": 113.0,
+      "passing": 121.8,
+      "approach_40": 142.4,
+      "zone": 154.2,
+      "finish": 177.2
+    },
+    "pairs": 7,
+    "speed_zone_s": 23.0,
+    "overlap_s": 0.0,
+    "longest_overlap_s": 0.0,
+    "min_obstacle_m": 0.037335871680078236,
+    "min_margin_m": 0.004826474256529657,
+    "end_x": -1.0224880041545616,
+    "end_y": 2.0582517067324453,
+    "lap_times_s": [
+      88.8,
+      83.6
+    ],
+    "elapsed_s": 172.39999999999998,
+    "seed": 880001,
+    "inner_first": false,
+    "scale": 0.0,
+    "friction": 1.138416993339625,
+    "dr_m": 0.0,
+    "cars": [
+      [
+        -0.9143160503843254,
+        -2.085
+      ],
+      [
+        0.9491818275692248,
+        -1.7199999999999998
+      ]
+    ],
+    "speed_mps": 0.22408210246991822,
+    "delay_s": 0.22,
+    "left": 1.0,
+    "right": 1.0,
+    "trim": 0.008303556192936897
+  },
+  {
+    "status": "complete",
+    "total_s": 179.6,
+    "gate_times_s": [
+      7.8,
+      24.8,
+      46.2,
+      67.8,
+      96.6,
+      110.4,
+      132.0,
+      153.6,
+      179.6
+    ],
+    "gates": 9,
+    "events": {
+      "blockers": 54.4,
+      "stop": 92.4,
+      "stop_x": -0.635158492258003,
+      "green": 94.2,
+      "restart": 94.8,
+      "pair_1": 101.6,
+      "pair_2": 102.8,
+      "pair_3": 104.0,
+      "pair_4": 105.2,
+      "pair_5": 106.2,
+      "pair_6": 107.4,
+      "pair_7": 108.6,
+      "rejoined": 113.4,
+      "pass_1": 127.8,
+      "pass_2": 136.6,
+      "zone_in": 153.6,
+      "zone_out": 176.6
+    },
+    "phases": {
+      "lap_1": 0.0,
+      "red_light": 80.0,
+      "wait_green": 91.6,
+      "find_block": 94.2,
+      "cone_gates": 97.6,
+      "rejoin": 112.8,
+      "passing": 121.4,
+      "approach_40": 137.8,
+      "zone": 153.6,
+      "finish": 176.6
+    },
+    "pairs": 7,
+    "speed_zone_s": 23.0,
+    "overlap_s": 0.0,
+    "longest_overlap_s": 0.0,
+    "min_obstacle_m": 0.05495156574568677,
+    "min_margin_m": 0.008429642759651357,
+    "end_x": -1.0365263380720229,
+    "end_y": 2.0582599802901727,
+    "lap_times_s": [
+      88.8,
+      83.0
+    ],
+    "elapsed_s": 171.79999999999998,
+    "seed": 880002,
+    "inner_first": true,
+    "scale": 0.0,
+    "friction": 0.8585726769085926,
+    "dr_m": 0.0,
+    "cars": [
+      [
+        -0.9493807767593305,
+        -1.7199999999999998
+      ],
+      [
+        0.9822556062559519,
+        -2.085
+      ]
+    ],
+    "speed_mps": 0.22408210246991822,
+    "delay_s": 0.22,
+    "left": 1.0,
+    "right": 1.0,
+    "trim": 0.008303556192936897
+  },
+  {
+    "status": "complete",
+    "total_s": 179.8,
+    "gate_times_s": [
+      7.8,
+      24.8,
+      46.2,
+      67.8,
+      96.6,
+      110.4,
+      131.8,
+      153.8,
+      179.8
+    ],
+    "gates": 9,
+    "events": {
+      "blockers": 54.4,
+      "stop": 92.4,
+      "stop_x": -0.635158492258003,
+      "green": 94.2,
+      "restart": 94.8,
+      "pair_1": 101.6,
+      "pair_2": 102.8,
+      "pair_3": 104.0,
+      "pair_4": 105.2,
+      "pair_5": 106.2,
+      "pair_6": 107.4,
+      "pair_7": 108.6,
+      "rejoined": 113.4,
+      "pass_1": 127.6,
+      "pass_2": 136.4,
+      "zone_in": 153.8,
+      "zone_out": 176.8
+    },
+    "phases": {
+      "lap_1": 0.0,
+      "red_light": 80.0,
+      "wait_green": 91.6,
+      "find_block": 94.2,
+      "cone_gates": 97.6,
+      "rejoin": 112.8,
+      "passing": 121.4,
+      "approach_40": 142.4,
+      "zone": 153.8,
+      "finish": 176.8
+    },
+    "pairs": 7,
+    "speed_zone_s": 23.0,
+    "overlap_s": 0.0,
+    "longest_overlap_s": 0.0,
+    "min_obstacle_m": 0.05495156574568677,
+    "min_margin_m": 0.006390291551332805,
+    "end_x": -1.0351209507085175,
+    "end_y": 2.0583165633722404,
+    "lap_times_s": [
+      88.8,
+      83.20000000000002
+    ],
+    "elapsed_s": 172.0,
+    "seed": 880002,
+    "inner_first": false,
+    "scale": 0.0,
+    "friction": 0.8585726769085926,
+    "dr_m": 0.0,
+    "cars": [
+      [
+        -0.9493807767593305,
+        -2.085
+      ],
+      [
+        0.9822556062559519,
+        -1.7199999999999998
+      ]
+    ],
+    "speed_mps": 0.22408210246991822,
+    "delay_s": 0.22,
+    "left": 1.0,
+    "right": 1.0,
+    "trim": 0.008303556192936897
+  },
+  {
+    "status": "complete",
+    "total_s": 180.2,
+    "gate_times_s": [
+      7.8,
+      24.8,
+      46.4,
+      68.0,
+      96.6,
+      110.6,
+      132.6,
+      154.2,
+      180.2
+    ],
+    "gates": 9,
+    "events": {
+      "blockers": 54.6,
+      "stop": 92.8,
+      "stop_x": -0.6572641049350207,
+      "green": 94.4,
+      "restart": 95.0,
+      "pair_1": 101.8,
+      "pair_2": 103.0,
+      "pair_3": 104.2,
+      "pair_4": 105.4,
+      "pair_5": 106.4,
+      "pair_6": 107.6,
+      "pair_7": 108.8,
+      "rejoined": 113.8,
+      "pass_1": 128.4,
+      "pass_2": 136.8,
+      "zone_in": 154.2,
+      "zone_out": 177.2
+    },
+    "phases": {
+      "lap_1": 0.0,
+      "red_light": 80.2,
+      "wait_green": 92.0,
+      "find_block": 94.4,
+      "cone_gates": 97.8,
+      "rejoin": 113.0,
+      "passing": 121.8,
+      "approach_40": 137.8,
+      "zone": 154.2,
+      "finish": 177.2
+    },
+    "pairs": 7,
+    "speed_zone_s": 23.0,
+    "overlap_s": 0.0,
+    "longest_overlap_s": 0.0,
+    "min_obstacle_m": 0.038609380350522415,
+    "min_margin_m": 0.004449113642399694,
+    "end_x": -1.0430160384862734,
+    "end_y": 2.0575193346916323,
+    "lap_times_s": [
+      88.8,
+      83.6
+    ],
+    "elapsed_s": 172.39999999999998,
+    "seed": 880003,
+    "inner_first": true,
+    "scale": 0.0,
+    "friction": 1.1948525412498725,
+    "dr_m": 0.0,
+    "cars": [
+      [
+        -0.913053123095981,
+        -1.7199999999999998
+      ],
+      [
+        0.9361595750330208,
+        -2.085
+      ]
+    ],
+    "speed_mps": 0.22408210246991822,
+    "delay_s": 0.22,
+    "left": 1.0,
+    "right": 1.0,
+    "trim": 0.008303556192936897
+  },
+  {
+    "status": "complete",
+    "total_s": 180.2,
+    "gate_times_s": [
+      7.8,
+      24.8,
+      46.4,
+      68.0,
+      96.6,
+      110.6,
+      132.2,
+      154.2,
+      180.2
+    ],
+    "gates": 9,
+    "events": {
+      "blockers": 54.6,
+      "stop": 92.8,
+      "stop_x": -0.6572641049350207,
+      "green": 94.4,
+      "restart": 95.0,
+      "pair_1": 101.8,
+      "pair_2": 103.0,
+      "pair_3": 104.2,
+      "pair_4": 105.4,
+      "pair_5": 106.4,
+      "pair_6": 107.6,
+      "pair_7": 108.8,
+      "rejoined": 113.8,
+      "pass_1": 128.2,
+      "pass_2": 136.6,
+      "zone_in": 154.2,
+      "zone_out": 177.4
+    },
+    "phases": {
+      "lap_1": 0.0,
+      "red_light": 80.2,
+      "wait_green": 92.0,
+      "find_block": 94.4,
+      "cone_gates": 97.8,
+      "rejoin": 113.0,
+      "passing": 121.8,
+      "approach_40": 142.4,
+      "zone": 154.2,
+      "finish": 177.4
+    },
+    "pairs": 7,
+    "speed_zone_s": 23.200000000000017,
+    "overlap_s": 0.0,
+    "longest_overlap_s": 0.0,
+    "min_obstacle_m": 0.038609380350522415,
+    "min_margin_m": 0.004449113642399694,
+    "end_x": -1.008568505871528,
+    "end_y": 2.0573698118535004,
+    "lap_times_s": [
+      88.8,
+      83.6
+    ],
+    "elapsed_s": 172.39999999999998,
+    "seed": 880003,
+    "inner_first": false,
+    "scale": 0.0,
+    "friction": 1.1948525412498725,
+    "dr_m": 0.0,
+    "cars": [
+      [
+        -0.913053123095981,
+        -2.085
+      ],
+      [
+        0.9361595750330208,
+        -1.7199999999999998
+      ]
+    ],
+    "speed_mps": 0.22408210246991822,
+    "delay_s": 0.22,
+    "left": 1.0,
+    "right": 1.0,
+    "trim": 0.008303556192936897
+  }
+]

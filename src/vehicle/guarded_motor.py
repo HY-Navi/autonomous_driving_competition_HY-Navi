@@ -5,6 +5,8 @@ from queue import Empty, Queue
 from threading import Event, RLock, Thread
 import time
 
+from .lidar_guard import MAX_AGE_NS as SCAN_AGE_NS
+
 
 NEUTRAL = (90, 90)
 PERIOD = 1 / 30
@@ -27,6 +29,7 @@ class GuardedMotor:
         self._lock = RLock()
         self._error = None
         self._target = None
+        self._scan_ns = None
         self._last_tick = None
         self._steer = 90
         self._seq = 0
@@ -72,6 +75,17 @@ class GuardedMotor:
             raise self._fail('모터 송신 주기 초과')
         if self._target is not None and now - self._target[1] > MAX_AGE_NS:
             raise self._fail('카메라 입력 만료')
+        if self._scan_ns is not None and now - self._scan_ns >= SCAN_AGE_NS:
+            raise self._fail('라이다 stale · 입력 만료')
+
+    def scan(self, captured_ns):
+        """Start an independent expiry deadline after the first accepted scan."""
+        with self._lock:
+            self.check()
+            if (type(captured_ns) is not int or not 0 <= time.monotonic_ns()-captured_ns < SCAN_AGE_NS
+                    or (self._scan_ns is not None and captured_ns <= self._scan_ns)):
+                raise self._fail('라이다 timestamp · 입력 시각 오류 또는 만료')
+            self._scan_ns = captured_ns
 
     def check(self):
         with self._lock:
@@ -79,16 +93,19 @@ class GuardedMotor:
             if not self._ready.is_set():
                 raise RuntimeError('모터 시작 전입니다.')
 
-    def update(self, steer_code, captured_ns):
+    def update(self, steer_code, captured_ns, *, moving=True):
+        """A neutral signal hold still requires fresh images. stop() remains terminal."""
         with self._lock:
             # A new frame must never hide an already-expired previous request.
             self.check()
             if type(steer_code) is not int or not 50 <= steer_code <= 130:
                 raise self._fail('조향 명령은 50~130 정수여야 합니다.')
+            if type(moving) is not bool:
+                raise self._fail('전진 또는 중립 상태 오류')
             if (type(captured_ns) is not int or not 0 <= time.monotonic_ns() - captured_ns <= MAX_AGE_NS
                     or (self._target is not None and captured_ns <= self._target[1])):
                 raise self._fail('카메라 입력 시각 오류 또는 만료')
-            self._target = steer_code, captured_ns
+            self._target = steer_code if moving else 90, captured_ns, 98 if moving else 90
 
     def _packet(self, motor, port, target, stamp):
         steer = self._steer + max(-15, min(15, target[0] - self._steer))
@@ -128,8 +145,8 @@ class GuardedMotor:
                         if self._target is None:
                             self._packet(motor, port, NEUTRAL, None)
                         else:
-                            steer, stamp = self._target
-                            self._packet(motor, port, (steer, 98), stamp)
+                            steer, stamp, speed = self._target
+                            self._packet(motor, port, (steer, speed), stamp)
                         next_tick = now + round(PERIOD * 1e9)
                         if now - start >= STARTUP_NS:
                             self._ready.set()
@@ -137,6 +154,8 @@ class GuardedMotor:
                     wake = next_tick
                     if self._target is not None:
                         wake = min(wake, self._target[1] + MAX_AGE_NS + 1)
+                    if self._scan_ns is not None:
+                        wake = min(wake, self._scan_ns + SCAN_AGE_NS)
                 self._stopped.wait(max(0., (wake - time.monotonic_ns()) / 1e9))
         except BaseException as error:
             self._fail(error)

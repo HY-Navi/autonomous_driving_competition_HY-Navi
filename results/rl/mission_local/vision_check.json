@@ -1,0 +1,178 @@
+{
+  "scope": "Unlabelled frame counts only. No mission control or accuracy estimates.",
+  "width": 320,
+  "height": 240,
+  "pitch_prior_deg": 26.866,
+  "max_gap_ms": 75.0,
+  "green_hue_max": {
+    "default": 54,
+    "field": 62
+  },
+  "decoded": 772,
+  "cues": {
+    "red_lamp": {
+      "frames": 0,
+      "longest": 0
+    },
+    "green_lamp": {
+      "frames": 0,
+      "longest": 0
+    },
+    "sign_40": {
+      "frames": 0,
+      "longest": 0
+    },
+    "sign_80": {
+      "frames": 0,
+      "longest": 0
+    },
+    "transverse_line": {
+      "frames": 0,
+      "longest": 0
+    },
+    "red_cone": {
+      "frames": 158,
+      "longest": 72
+    },
+    "green_cone": {
+      "frames": 1,
+      "longest": 1
+    },
+    "green_cone_field": {
+      "frames": 307,
+      "longest": 123
+    },
+    "multiple_green": {
+      "frames": 0,
+      "longest": 0
+    },
+    "multiple_green_field": {
+      "frames": 119,
+      "longest": 49
+    },
+    "blue_car": {
+      "frames": 0,
+      "longest": 0
+    },
+    "lane_arc": {
+      "frames": 772,
+      "longest": 522
+    }
+  },
+  "runs": [
+    {
+      "listed": 250,
+      "decoded": 250,
+      "missing": 0,
+      "gaps": 0,
+      "estimated_pitch_deg": 27.159,
+      "cues": {
+        "red_lamp": {
+          "frames": 0,
+          "longest": 0
+        },
+        "green_lamp": {
+          "frames": 0,
+          "longest": 0
+        },
+        "sign_40": {
+          "frames": 0,
+          "longest": 0
+        },
+        "sign_80": {
+          "frames": 0,
+          "longest": 0
+        },
+        "transverse_line": {
+          "frames": 0,
+          "longest": 0
+        },
+        "red_cone": {
+          "frames": 74,
+          "longest": 60
+        },
+        "green_cone": {
+          "frames": 1,
+          "longest": 1
+        },
+        "green_cone_field": {
+          "frames": 98,
+          "longest": 98
+        },
+        "multiple_green": {
+          "frames": 0,
+          "longest": 0
+        },
+        "multiple_green_field": {
+          "frames": 50,
+          "longest": 49
+        },
+        "blue_car": {
+          "frames": 0,
+          "longest": 0
+        },
+        "lane_arc": {
+          "frames": 250,
+          "longest": 250
+        }
+      }
+    },
+    {
+      "listed": 703,
+      "decoded": 522,
+      "missing": 181,
+      "gaps": 0,
+      "estimated_pitch_deg": 27.267,
+      "cues": {
+        "red_lamp": {
+          "frames": 0,
+          "longest": 0
+        },
+        "green_lamp": {
+          "frames": 0,
+          "longest": 0
+        },
+        "sign_40": {
+          "frames": 0,
+          "longest": 0
+        },
+        "sign_80": {
+          "frames": 0,
+          "longest": 0
+        },
+        "transverse_line": {
+          "frames": 0,
+          "longest": 0
+        },
+        "red_cone": {
+          "frames": 84,
+          "longest": 72
+        },
+        "green_cone": {
+          "frames": 0,
+          "longest": 0
+        },
+        "green_cone_field": {
+          "frames": 209,
+          "longest": 123
+        },
+        "multiple_green": {
+          "frames": 0,
+          "longest": 0
+        },
+        "multiple_green_field": {
+          "frames": 69,
+          "longest": 43
+        },
+        "blue_car": {
+          "frames": 0,
+          "longest": 0
+        },
+        "lane_arc": {
+          "frames": 522,
+          "longest": 522
+        }
+      }
+    }
+  ]
+}

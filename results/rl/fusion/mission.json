@@ -1,0 +1,63 @@
+{
+  "kind": "relative-rgb-laser-v1",
+  "algorithm": "paired ARS + hard-case search",
+  "width": 320,
+  "fps": 5,
+  "profile": {
+    "pitch_deg": 26.866,
+    "floor_rgb": [
+      95.0,
+      96.75,
+      97.0
+    ],
+    "paint_rgb": [
+      255.0,
+      255.0,
+      255.0
+    ]
+  },
+  "cruise_mps": 0.22408210246991822,
+  "fit": {
+    "lag_ms": 220,
+    "gain_rad_per_code": 0.008513387677229433,
+    "intercept_rad": 0.008303556192936897,
+    "rms_rad": 0.014225084940155093,
+    "within_10pct_rms_ms": [
+      150,
+      300
+    ]
+  },
+  "speed_code": 98,
+  "seed": 4839,
+  "directions": 8,
+  "epochs": 8,
+  "laser_offset_m": 0.28,
+  "epoch": null,
+  "weights": [
+    1.2282547491325964,
+    0.2289387364008349,
+    0.3060875707530971,
+    1.3632820406537949,
+    1.1484751763618875,
+    0.08691559153702448,
+    0.30526101106497916,
+    0.6827546458199932,
+    1.3691586072265423,
+    0.2922706838332894,
+    0.5297543253580415,
+    0.17455291188264171
+  ],
+  "training_steps": 166447,
+  "n": 32,
+  "completed": 26,
+  "no_overlap": 24,
+  "median_s": 169.3,
+  "median_zone_s": 22.700000000000003,
+  "mean_return": 99.92280691538446,
+  "statuses": {
+    "complete": 26,
+    "obstacle_contact": 5,
+    "stop_outside_box": 1
+  },
+  "candidate": 11
+}

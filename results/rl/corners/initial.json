@@ -1,0 +1,48 @@
+{
+  "kind": "camera-only-corners-v4",
+  "algorithm": "paired ARS",
+  "fps": 20,
+  "width": 240,
+  "profile": {
+    "pitch_deg": 26.866,
+    "floor_rgb": [
+      95.0,
+      96.75,
+      97.0
+    ],
+    "paint_rgb": [
+      255.0,
+      255.0,
+      255.0
+    ]
+  },
+  "radius_m": 0.9225000000000001,
+  "jitter": 0.02,
+  "friction": [
+    0.5,
+    1.3
+  ],
+  "seed": 745,
+  "epochs": 22,
+  "pairs": 10,
+  "validation_count": 20,
+  "epoch": 0,
+  "weights": [
+    1.26,
+    0.08,
+    0.88,
+    0.12,
+    35.0,
+    11.0,
+    3.0,
+    0.65,
+    2.5
+  ],
+  "steps": 7256,
+  "tested": 20,
+  "completed": 20,
+  "median_s": 16.5,
+  "mean_return": 83.40864130982082,
+  "no_overlap": 8,
+  "risk_s": 2.4756472231503523
+}

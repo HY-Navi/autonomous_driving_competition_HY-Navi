@@ -79,16 +79,19 @@ class TrackTest(unittest.TestCase):
         white = vertices('white')
         # Two concentric painted bands separated by 330 mm, in all four corners.
         for side in (-1, 1):
-            for vertical, cy in ((-1, -.815), (1, 1.155)):
-                radii = {round(hypot(side * x - 2.485, y - cy), 6)
+            for vertical, cy in ((-1, -.7975), (1, 1.1375)):
+                radii = {round(hypot(side * x - 2.4675, y - cy), 6)
                          for x, y in white if side * x > 2.605 and vertical * (y - cy) > 0}
-                self.assertEqual(radii, {.705, .74, 1.07, 1.105})
+                self.assertEqual(radii, {.7225, .7575, 1.0875, 1.1225})
+                a, b, c, d = sorted(radii)
+                self.assertAlmostEqual((a+b)/2, .740)
+                self.assertAlmostEqual((c+d)/2, 1.105)
             # Both corners share the exact endpoints of the vertical white strips.
-            for edge, radius in ((2.605, 1.105), (2.57, 1.07)):
+            for edge, radius in ((2.605, 1.1225), (2.57, 1.0875)):
                 shared = [y for x, y in white if x == side * edge and -1.92 < y < -1.85]
                 self.assertEqual(len(shared), 2)
                 self.assertEqual(shared[0], shared[1])
-                self.assertAlmostEqual(hypot(edge - 2.485, shared[0] + .815), radius)
+                self.assertAlmostEqual(hypot(edge - 2.4675, shared[0] + .7975), radius)
 
     def test_checker_and_control_lines(self):
         white = vertices('white')

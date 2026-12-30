@@ -1,0 +1,213 @@
+{
+  "speed_code": 98,
+  "scan_registration": {
+    "scans": 95,
+    "median_period_ms": 134.96320427873076,
+    "min_matches": 498,
+    "median_error_mm": 3.299862395818784,
+    "stationary_abs_mps_p95": 0.03263111094503109,
+    "lateral_abs_mps_p95": 0.010553653081336847,
+    "straight_mps_p10_p50_p90": [
+      0.20373419826603364,
+      0.22408210246991822,
+      0.2461697489492156
+    ],
+    "turn_mps_p10_p50_p90": [
+      0.204654973772669,
+      0.22649614187889525,
+      0.26126955010795716
+    ],
+    "start_above_0_08_s": 0.44928634283899693
+  },
+  "fit": {
+    "lag_ms": 220,
+    "gain_rad_per_code": 0.008513387677229433,
+    "intercept_rad": 0.008303556192936897,
+    "rms_rad": 0.014225084940155093,
+    "within_10pct_rms_ms": [
+      150,
+      300
+    ]
+  },
+  "turn_only_fit": {
+    "lag_ms": 180,
+    "gain_rad_per_code": 0.009402150855689087,
+    "intercept_rad": -0.016054669460720223,
+    "rms_rad": 0.013878890274885616,
+    "within_10pct_rms_ms": [
+      160,
+      230
+    ]
+  },
+  "observed_bins": [
+    {
+      "codes": [
+        50,
+        54
+      ],
+      "count": 1,
+      "median_k_per_m": 1.3755190212748967,
+      "median_deg": 20.37449996857061
+    },
+    {
+      "codes": [
+        55,
+        59
+      ],
+      "count": 3,
+      "median_k_per_m": 1.115255075767618,
+      "median_deg": 16.75803946082669
+    },
+    {
+      "codes": [
+        60,
+        64
+      ],
+      "count": 7,
+      "median_k_per_m": 0.9377475544931906,
+      "median_deg": 14.20823514103693
+    },
+    {
+      "codes": [
+        65,
+        69
+      ],
+      "count": 12,
+      "median_k_per_m": 0.8119427763727448,
+      "median_deg": 12.364977793206283
+    },
+    {
+      "codes": [
+        70,
+        79
+      ],
+      "count": 5,
+      "median_k_per_m": 0.5879233262205599,
+      "median_deg": 9.019833207645913
+    },
+    {
+      "codes": [
+        80,
+        87
+      ],
+      "count": 5,
+      "median_k_per_m": 0.11005479644421286,
+      "median_deg": 1.7020315157354435
+    },
+    {
+      "codes": [
+        88,
+        93
+      ],
+      "count": 43,
+      "median_k_per_m": -0.0052533456395054716,
+      "median_deg": -0.08126846953567372
+    }
+  ],
+  "front_trend": {
+    "samples": 36,
+    "approach_mps": 0.22347505755221736,
+    "rms_m": 0.01297723215039118
+  },
+  "flow_250": {
+    "listed": 250,
+    "decoded": 250,
+    "pairs": 248,
+    "sections": {
+      "low_yaw": {
+        "pairs": 117,
+        "median_mps": 0.1377271113297226,
+        "median_yaw_rad_s": -0.009212247689590137
+      },
+      "left": {
+        "pairs": 67,
+        "median_mps": 0.14274636184610132,
+        "median_yaw_rad_s": 0.21109987848156342
+      }
+    }
+  },
+  "flow_522": {
+    "listed": 703,
+    "decoded": 522,
+    "pairs": 520,
+    "sections": {
+      "low_yaw": {
+        "pairs": 253,
+        "median_mps": 0.13382207926371284,
+        "median_yaw_rad_s": 0.006168634388965845
+      },
+      "left": {
+        "pairs": 187,
+        "median_mps": 0.14455744252512825,
+        "median_yaw_rad_s": 0.22832234158267906
+      }
+    }
+  },
+  "serial_by_run": {
+    "drive-20261229-175503-053042": {
+      "writes": 179,
+      "elapsed_s": 6.030253052,
+      "code_range": [
+        89,
+        90
+      ],
+      "unique_frames": 121,
+      "image_to_write_ms_p50_p95": [
+        38.063075,
+        51.415986
+      ]
+    },
+    "drive-20261229-175555-424861": {
+      "writes": 123,
+      "elapsed_s": 4.11080854,
+      "code_range": [
+        75,
+        87
+      ],
+      "unique_frames": 82,
+      "image_to_write_ms_p50_p95": [
+        32.821686,
+        48.349136650000005
+      ]
+    },
+    "drive-20261229-175654-910919": {
+      "writes": 438,
+      "elapsed_s": 14.764236806000001,
+      "code_range": [
+        50,
+        93
+      ],
+      "unique_frames": 292,
+      "image_to_write_ms_p50_p95": [
+        32.6493975,
+        46.782072
+      ]
+    },
+    "drive-20261229-175909-754141": {
+      "writes": 2063,
+      "elapsed_s": 69.537050276,
+      "code_range": [
+        50,
+        130
+      ],
+      "unique_frames": 1391,
+      "image_to_write_ms_p50_p95": [
+        33.067005,
+        50.4804535
+      ]
+    },
+    "drive-20261229-180238-785437": {
+      "writes": 343,
+      "elapsed_s": 11.500656478000002,
+      "code_range": [
+        50,
+        93
+      ],
+      "unique_frames": 231,
+      "image_to_write_ms_p50_p95": [
+        28.779932,
+        44.537999
+      ]
+    }
+  }
+}

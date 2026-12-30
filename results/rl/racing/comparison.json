@@ -1,0 +1,102 @@
+{
+  "training_steps_including_validation": 299394,
+  "training_pairs": 216,
+  "selected_epoch": 10,
+  "independent_tests": {
+    "one_lap": {
+      "initial-one": {
+        "tested": 100,
+        "completed": 91,
+        "median_s": 21.05,
+        "no_overlap_completed": 73,
+        "max_recovery_s": 0.95,
+        "status": {
+          "complete": 91,
+          "vision_lost": 1,
+          "unrecovered": 5,
+          "lane_exit": 3
+        },
+        "seed_start": 830000
+      },
+      "selected-one": {
+        "tested": 100,
+        "completed": 92,
+        "median_s": 16.6,
+        "no_overlap_completed": 45,
+        "max_recovery_s": 0.9,
+        "status": {
+          "complete": 92,
+          "lane_exit": 4,
+          "unrecovered": 4
+        },
+        "seed_start": 830000
+      },
+      "both_completed": 89,
+      "paired_median_change_s": -4.45,
+      "paired_faster_second": 89
+    },
+    "two_lap": {
+      "initial-two": {
+        "tested": 40,
+        "completed": 36,
+        "median_s": 42.05,
+        "no_overlap_completed": 33,
+        "max_recovery_s": 0.7,
+        "status": {
+          "complete": 36,
+          "unrecovered": 4
+        },
+        "seed_start": 840000
+      },
+      "selected-two": {
+        "tested": 40,
+        "completed": 36,
+        "median_s": 33.15,
+        "no_overlap_completed": 23,
+        "max_recovery_s": 0.95,
+        "status": {
+          "complete": 36,
+          "unrecovered": 3,
+          "lane_exit": 1
+        },
+        "seed_start": 840000
+      },
+      "both_completed": 33,
+      "paired_median_change_s": -8.9,
+      "paired_faster_second": 33
+    },
+    "two_lap_friction": {
+      "friction-min": {
+        "tested": 40,
+        "completed": 28,
+        "median_s": 33.125,
+        "no_overlap_completed": 9,
+        "max_recovery_s": 0.9,
+        "status": {
+          "complete": 28,
+          "vision_lost": 1,
+          "unrecovered": 8,
+          "lane_exit": 3
+        },
+        "seed_start": 850000
+      },
+      "friction-max": {
+        "tested": 40,
+        "completed": 31,
+        "median_s": 33.35,
+        "no_overlap_completed": 13,
+        "max_recovery_s": 0.9,
+        "status": {
+          "complete": 31,
+          "vision_lost": 1,
+          "unrecovered": 4,
+          "lane_exit": 4
+        },
+        "seed_start": 850000
+      },
+      "both_completed": 28,
+      "paired_median_change_s": 0.2,
+      "paired_faster_second": 1
+    }
+  }
+}

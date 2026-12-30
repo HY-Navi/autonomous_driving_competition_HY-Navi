@@ -1,0 +1,226 @@
+{
+  "seed": 1100000,
+  "inner_first": false,
+  "beams": 1080,
+  "near_threshold_m": 0.7,
+  "simulation_status": "complete",
+  "synthetic_room": false,
+  "first_rejection": {
+    "t": 0.0,
+    "phase": "start",
+    "reason": "blind_centre",
+    "nearest_m": 2.0907633304595947
+  },
+  "scope": "Independent planar raycasts on the logged trajectory, without noise, dropouts or sensor age. A rejection would end a live run. Later samples describe hypothetical poses only.",
+  "overall": {
+    "frames": 902,
+    "accepted": 0,
+    "near": 34,
+    "coverage_rejected": 868,
+    "nearest_m": 0.3404463827610016,
+    "reasons": {
+      "blind_centre": 87,
+      "blind_side": 185,
+      "empty_front": 539,
+      "near": 34,
+      "blind_gap": 55,
+      "sparse": 2
+    }
+  },
+  "phases": {
+    "start": {
+      "frames": 1,
+      "accepted": 0,
+      "near": 0,
+      "coverage_rejected": 1,
+      "nearest_m": 2.0907633304595947,
+      "reasons": {
+        "blind_centre": 1
+      }
+    },
+    "lap_1": {
+      "frames": 400,
+      "accepted": 0,
+      "near": 1,
+      "coverage_rejected": 399,
+      "nearest_m": 0.6870909333229065,
+      "reasons": {
+        "blind_centre": 27,
+        "blind_side": 44,
+        "empty_front": 328,
+        "near": 1
+      }
+    },
+    "red_light": {
+      "frames": 58,
+      "accepted": 0,
+      "near": 0,
+      "coverage_rejected": 58,
+      "nearest_m": 1.0677024126052856,
+      "reasons": {
+        "blind_side": 3,
+        "blind_gap": 30,
+        "blind_centre": 25
+      }
+    },
+    "wait_green": {
+      "frames": 13,
+      "accepted": 0,
+      "near": 0,
+      "coverage_rejected": 13,
+      "nearest_m": 1.4545223712921143,
+      "reasons": {
+        "blind_side": 13
+      }
+    },
+    "find_block": {
+      "frames": 17,
+      "accepted": 0,
+      "near": 0,
+      "coverage_rejected": 17,
+      "nearest_m": 0.981199324131012,
+      "reasons": {
+        "blind_side": 17
+      }
+    },
+    "cone_gates": {
+      "frames": 76,
+      "accepted": 0,
+      "near": 33,
+      "coverage_rejected": 43,
+      "nearest_m": 0.3404463827610016,
+      "reasons": {
+        "blind_side": 7,
+        "blind_centre": 3,
+        "near": 33,
+        "blind_gap": 1,
+        "empty_front": 32
+      }
+    },
+    "rejoin": {
+      "frames": 45,
+      "accepted": 0,
+      "near": 0,
+      "coverage_rejected": 45,
+      "nearest_m": 1.331507921218872,
+      "reasons": {
+        "empty_front": 35,
+        "blind_side": 10
+      }
+    },
+    "passing": {
+      "frames": 99,
+      "accepted": 0,
+      "near": 0,
+      "coverage_rejected": 99,
+      "nearest_m": 0.9537184238433838,
+      "reasons": {
+        "blind_centre": 1,
+        "blind_side": 49,
+        "empty_front": 49
+      }
+    },
+    "approach_40": {
+      "frames": 62,
+      "accepted": 0,
+      "near": 0,
+      "coverage_rejected": 62,
+      "nearest_m": 0.7136992812156677,
+      "reasons": {
+        "empty_front": 48,
+        "blind_side": 14
+      }
+    },
+    "zone": {
+      "frames": 115,
+      "accepted": 0,
+      "near": 0,
+      "coverage_rejected": 115,
+      "nearest_m": 1.0524448156356812,
+      "reasons": {
+        "empty_front": 47,
+        "blind_side": 15,
+        "blind_centre": 30,
+        "sparse": 2,
+        "blind_gap": 21
+      }
+    },
+    "finish": {
+      "frames": 16,
+      "accepted": 0,
+      "near": 0,
+      "coverage_rejected": 16,
+      "nearest_m": 1.0677900314331055,
+      "reasons": {
+        "blind_gap": 3,
+        "blind_side": 13
+      }
+    }
+  },
+  "near_intervals": [
+    {
+      "phase": "lap_1",
+      "first_s": 64.4,
+      "object": "sign_40_v2",
+      "nearest_m": 0.6870909333229065,
+      "frames": 1,
+      "last_s": 64.4
+    },
+    {
+      "phase": "cone_gates",
+      "first_s": 98.6,
+      "object": "mission_green_0_shell",
+      "nearest_m": 0.4038967788219452,
+      "frames": 7,
+      "last_s": 99.8
+    },
+    {
+      "phase": "cone_gates",
+      "first_s": 100.0,
+      "object": "mission_green_2_shell",
+      "nearest_m": 0.3587741553783417,
+      "frames": 6,
+      "last_s": 101.0
+    },
+    {
+      "phase": "cone_gates",
+      "first_s": 101.2,
+      "object": "mission_green_4_shell",
+      "nearest_m": 0.3404463827610016,
+      "frames": 3,
+      "last_s": 101.6
+    },
+    {
+      "phase": "cone_gates",
+      "first_s": 101.8,
+      "object": "mission_green_8_shell",
+      "nearest_m": 0.6935087442398071,
+      "frames": 1,
+      "last_s": 101.8
+    },
+    {
+      "phase": "cone_gates",
+      "first_s": 103.2,
+      "object": "mission_green_9_shell",
+      "nearest_m": 0.5365845561027527,
+      "frames": 4,
+      "last_s": 103.8
+    },
+    {
+      "phase": "cone_gates",
+      "first_s": 104.2,
+      "object": "mission_green_11_shell",
+      "nearest_m": 0.4035128355026245,
+      "frames": 7,
+      "last_s": 105.4
+    },
+    {
+      "phase": "cone_gates",
+      "first_s": 105.6,
+      "object": "mission_green_13_shell",
+      "nearest_m": 0.42099282145500183,
+      "frames": 5,
+      "last_s": 106.4
+    }
+  ]
+}
