@@ -485,7 +485,7 @@ class LaneFinder:
         rows, cols = grid.nonzero()
         result = dict(valid=False, error=0.0, forward=self.pursuit_distance, curvature=0.0,
                       grid=grid, boxes=[], fits={}, spans={}, centres={}, targets={},
-                      divider=self.divider)
+                      across=0.0, heading=0.0, divider=self.divider)
         fits, spans, counts = {}, {}, {}
         for side, start in self.find_starts(grid).items():
             picked = self.sliding_window(rows, cols, start, side, result['boxes'])
@@ -540,7 +540,9 @@ class LaneFinder:
         # from two lines, this is kept through single line frames: naming a lone
         # line is exactly what a corner needs and exactly when both lines are gone.
         self.named_centre = centre
+        across, heading = self.pose_in_lane(result['centres'])
         result.update(valid=True, forward=float(forward), error=float(error),
+                      across=across, heading=heading,
                       fits=fits, spans=spans, targets=targets,
                       curvature=max(self.line_curvature(f, spans[s]) for s, f in fits.items()))
         # Refuse a fit the track cannot produce. The tightest painted line here is
@@ -551,8 +553,49 @@ class LaneFinder:
         # then 19.7, which is a 5 cm radius, and the sign of the error flipped
         # with it; the car then held full lock the wrong way and left the mat.
         if result['curvature'] > self.max_curvature:
-            result.update(valid=False, error=0.0, curvature=0.0)
+            result.update(valid=False, error=0.0, across=0.0, heading=0.0,
+                          curvature=0.0)
         return result
+
+    def pose_in_lane(self, centres):
+        """Where the car sits in the lane and which way it points, at the car.
+
+        `error` is the lane centre's offset at `pursuit_distance`, which is what
+        the follower steers by and is not where the car is. Yawed, the two are
+        a long way apart: coming off the bottom left corner the car ran 19 to 35
+        degrees across the lane and `error` read +0.25 to +0.35 m with the car
+        sitting on the lane centre to within 5 mm. Anything that wants the car's
+        place across the lane, rather than a steering command, wants this.
+
+        Returns (across, heading). `across` is metres, positive the same way
+        `error` is, so on a straight the two agree. `heading` is radians,
+        positive when the lane runs off to the car's left, which is the angle
+        the car's own frame has to be turned through to line up with the lane.
+        """
+        nearest = None
+        for forward, left in centres.values():
+            if len(forward) < 2:
+                continue
+            order = np.argsort(forward)
+            forward, left = np.asarray(forward)[order], np.asarray(left)[order]
+            if nearest is None or forward[0] < nearest[0][0]:
+                nearest = (forward, left)
+        if nearest is None:
+            return 0.0, 0.0
+        forward, left = nearest
+        # Reach a little along the line for the heading: neighbouring points are
+        # one BEV row apart and their slope is mostly fitting noise.
+        far = min(len(forward) - 1,
+                  max(1, int(np.searchsorted(forward, forward[0] + 0.30))))
+        run = forward[far] - forward[0]
+        rise = left[far] - left[0]
+        heading = math.atan2(rise, run) if run > 1e-6 else 0.0
+        # The nearest centre point is at the bird's eye view's own near edge,
+        # 0.45 m out, not under the car, and at an angle that stretch carries a
+        # lot of sideways: at 30 degrees it is 0.26 m of the 0.27 measured with
+        # the car dead on the lane centre. Walk back along the lane to the car.
+        across = left[0] - forward[0] * math.tan(heading)
+        return float(across), float(heading)
 
     def line_curvature(self, fit, span):
         """Largest curvature of one fitted line over the rows it covers, in 1/m."""

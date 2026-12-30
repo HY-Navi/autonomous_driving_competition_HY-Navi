@@ -16,9 +16,14 @@ The bay is painted to x 2.605 and the car has to be back in the loop lane by
 then, so the manoeuvre is limited by distance, not by time. Driving the `same
 lane` layout at every byte:
 
-    byte 117   1.973 m/s   rejoins 0.170 m off the lane centre
-    byte 118   2.063 m/s   15 mm outside the loop at the paint's end
-    byte 119   2.153 m/s   3.525 m off the lane centre, 1.518 m outside
+    byte 117   1.973 m/s   rejoins 0.162 m off the lane centre, on the mat
+    byte 118   2.063 m/s   0.197 m off, and 3.5 mm outside the line
+    byte 119   2.153 m/s   1.49 m off the mat
+
+Re-measured 2026-12-31, after obstacles started being placed across the lane
+rather than across the car (src/control/lane_change.py). The ceiling did not
+move: 117 is still the last byte that fits. What changed is how 119 fails. It
+used to carry on down the bay and rejoin past x 3.0; now it leaves the mat.
 
 So the manoeuvre fits up to about 2.0 m/s and falls off a cliff just past it.
 This used to be invisible: PurePursuit's own default of byte 119 was 0.929 m/s

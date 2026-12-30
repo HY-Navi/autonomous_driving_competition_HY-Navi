@@ -10,9 +10,17 @@ HZ, SPEED = 30.0, 1.148
 STEP = SPEED / HZ                   # metres of travel per frame, about 38 mm
 
 
-def frame(error=0.0, *, valid=True, divider=True, forward=0.78):
-    """A LaneFinder result with only the fields the controller reads."""
+def frame(error=0.0, *, valid=True, divider=True, forward=0.78,
+          across=None, heading=0.0):
+    """A LaneFinder result with only the fields the controller reads.
+
+    `across` is where the car sits across the lane and `error` is the steering
+    command a lookahead ahead of it. Pointing down the lane the two agree, and
+    these frames are square to it unless `heading` says otherwise, so `across`
+    follows `error` by default.
+    """
     return dict(valid=valid, error=error, divider=divider, forward=forward,
+                across=error if across is None else across, heading=heading,
                 fits={}, grid=None)
 
 
@@ -286,27 +294,50 @@ class TrackTest(unittest.TestCase):
         """
         self.check('same lane', changes=2)
 
-    def test_full_speed_no_longer_fits_inside_the_painted_bay(self):
+    def test_full_speed_still_does_not_fit_inside_the_painted_bay(self):
         """The manoeuvre is limited by distance, and 119 is past the limit.
 
         Not a regression: the lane change behaves the same at a given ground
         speed as it always did. Measuring the car on 2026-12-30 moved byte 119
         from an untested 0.929 m/s to 2.153 m/s, and the bay, painted only to
-        x 2.605, has no room at that speed. Byte 117 is the last one that
-        rejoins; 118 ends 15 mm outside. Recorded here so raising the harness
-        or the vehicle speed cannot quietly reintroduce it.
+        x 2.605, has no room at that speed.
+
+        Measured again on 2026-12-31, after obstacles started being placed
+        across the lane rather than across the car, on the `same lane` draw:
+
+            byte 110   rejoins 0.177 m off the loop lane centre, on the mat
+            byte 114   0.172 m, on the mat
+            byte 117   0.162 m, on the mat      <- last one that fits
+            byte 118   0.197 m, 3.5 mm off the line
+            byte 119   1.49 m off the mat
+
+        So the ceiling is where it was. What did change is the shape of the
+        failure at 119: the car used to carry on down the bay and rejoin past
+        x 3.0, and now it leaves the mat instead, so `home_at` no longer says
+        anything useful about that run and only `off_track` is asserted.
+
+        Recorded so that raising the harness or the vehicle speed cannot quietly
+        reintroduce it.
         """
         import contextlib
         import io
         import tempfile
         obstacles = avoid.LAYOUTS['same lane']
         with tempfile.TemporaryDirectory() as folder:
+            where = avoid.layout_file(obstacles, folder)
             with contextlib.redirect_stdout(io.StringIO()):
-                path, _, _, _, _ = avoid.drive(
-                    seconds=20.0, speed=119, quiet=True, obstacles=obstacles,
-                    vehicles=avoid.layout_file(obstacles, folder))
-        self.assertGreater(avoid.off_track(path), 1.0)
-        self.assertGreater(avoid.home_at(path), 3.0)
+                fast, _, fast_gaps, _, _ = avoid.drive(
+                    seconds=20.0, speed=119, quiet=True,
+                    obstacles=obstacles, vehicles=where)
+                fits, _, fits_gaps, _, _ = avoid.drive(
+                    seconds=20.0, speed=117, quiet=True,
+                    obstacles=obstacles, vehicles=where)
+        self.assertGreater(avoid.off_track(fast), 1.0)
+        self.assertFalse(avoid.verdict_of(fast, fast_gaps))
+        # And the last byte that does fit still fits, so the test is about a
+        # ceiling and not about the manoeuvre having stopped working.
+        self.assertEqual(avoid.off_track(fits), 0.0)
+        self.assertTrue(avoid.verdict_of(fits, fits_gaps))
 
     def test_an_empty_straight_is_driven_straight_down_the_middle(self):
         import contextlib

@@ -63,6 +63,8 @@ controller would call a checkerboard. Nothing here looks at crossings(), but
 the mission sequencer must keep FinishLine and SpeedZone disarmed until this
 controller reports that it is done.
 """
+import math
+
 from .pursuit import SPEED_STOP
 from ..perception.obstacle import ObstacleFinder
 
@@ -204,14 +206,30 @@ class LaneChange:
         low, high = self.slots
         return high if abs(slot - low) < abs(slot - high) else low
 
-    def place(self, position, ranges):
+    def place(self, position, ranges, heading=0.0):
         """Put every obstacle ahead on the lane axis.
 
-        Returns [(lane position, distance ahead)], nearest first. A lidar offset
-        is measured from the car, so the car's own place on the axis is added
-        back to make the two comparable.
+        Returns [(lane position, distance ahead)], nearest first.
+
+        A lidar offset is measured across the CAR, and the slots are places
+        across the LANE. The two are the same thing only while the car is
+        pointing down the lane, and coming out of the bottom left corner it is
+        not: measured on the `swapped` draw, the car ran 19 to 35 degrees across
+        the lane for the whole entry. At 29 degrees a car parked in the bay,
+        1.58 m ahead and 0.40 m to the car's left, came out at -0.20 on the lane
+        axis, inside `corridor` 0.22 of the loop lane, so the controller read the
+        one slot it could escape to as the one that was blocked and moved into
+        the car it was trying to avoid. Turning the offset through `heading`
+        first puts it at +0.365, which is the bay to the millimetre.
+
+        `position` is where the car itself sits across the lane and `heading` is
+        how far the lane runs off to its left, both from LaneFinder.pose_in_lane.
+        Neither is `error`, which is a steering command measured a lookahead
+        ahead of the car and carries most of that angle in it.
         """
-        return [(position - o.offset, o.distance) for o in self.finder.find(ranges)]
+        across, along = math.cos(heading), math.sin(heading)
+        return [(position - (o.offset * across - o.distance * along), o.distance)
+                for o in self.finder.find(ranges)]
 
     def threat(self, slot, *, corridor, within):
         """The nearest obstacle sitting in that slot, or None."""
@@ -241,7 +259,7 @@ class LaneChange:
         if lane['valid']:
             # Before anything else: the axis the error is measured on can move,
             # and the frame it moves on is usually the frame the divider goes.
-            self.rereference(lane['error'], bool(lane.get('divider')))
+            self.rereference(lane['across'], bool(lane.get('divider')))
         else:
             self.last_error = None      # nothing to compare a blind frame with
 
@@ -260,7 +278,7 @@ class LaneChange:
             self.state = 'blind'
             return self.shift, None, self.state
 
-        self.seen = self.place(lane['error'], ranges)
+        self.seen = self.place(lane['across'], ranges, lane['heading'])
         self.since += step
         home, bay = self.slots
         home_blocked = self.threat(home, corridor=self.corridor,
