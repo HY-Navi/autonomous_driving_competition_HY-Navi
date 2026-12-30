@@ -16,6 +16,60 @@ def _prefixes(install):
     return found
 
 
+def _follow_dsv(dsv, prefix, seen):
+    """PYTHONPATH entries one colcon .dsv asks for, resolved against its prefix.
+
+    Relative paths in a .dsv are relative to the prefix of the package that
+    declares it, which is why the prefix is carried down rather than derived
+    from the file: a `source` line can point outside the install tree entirely.
+    """
+    dsv = dsv.resolve()
+    if dsv in seen or not dsv.is_file():
+        return []
+    seen.add(dsv)
+    found = []
+    for line in dsv.read_text(encoding='utf-8').splitlines():
+        parts = line.strip().split(';')
+        if parts[0] == 'source' and len(parts) > 1 and parts[1].endswith('.dsv'):
+            nested = (prefix / parts[1]).resolve()
+            # <prefix>/share/<pkg>/hook/<name>.dsv, or <prefix>/share/<pkg>/<name>.dsv
+            up = 3 if nested.parent.name == 'hook' else 2
+            if len(nested.parents) > up:
+                found += _follow_dsv(nested, nested.parents[up], seen)
+        elif (parts[0].startswith('prepend') and len(parts) > 2
+                and parts[1] == 'PYTHONPATH'):
+            found.append((prefix / parts[2]) if parts[2] else prefix)
+    return found
+
+
+def develop_paths(prefix):
+    """PYTHONPATH entries colcon records for a `--symlink-install` package.
+
+    Such a build leaves the importable module in the build tree and says so in a
+    hook that lives outside the install prefix:
+
+        install/<pkg>/share/<pkg>/package.dsv
+            source;../../build/<pkg>/share/<pkg>/hook/pythonpath_develop.dsv
+        build/<pkg>/share/<pkg>/hook/pythonpath_develop.dsv
+            prepend-non-duplicate;PYTHONPATH;
+
+    Measured on the car: hanyang_finals.motor is at
+    build/hanyang_finals/hanyang_finals/motor.py and nothing under the install
+    prefix holds it, so walking the prefix alone found the package in the ament
+    index while `from hanyang_finals.motor import ...` still failed. The
+    egg-link beside the missing site-packages copy does not help, because
+    Python reads .pth and .egg-link files in site directories, not in
+    PYTHONPATH entries.
+    """
+    prefix = Path(prefix).expanduser()
+    found = [path for dsv in sorted(prefix.glob('share/*/package.dsv'))
+             for path in _follow_dsv(dsv, prefix, set())]
+    # Each line is a prepend, so the last one declared ends up first. Reversing
+    # reproduces the order sourcing setup.bash gives: on the car that puts
+    # build/hanyang_finals ahead of the install prefix's site-packages.
+    return found[::-1]
+
+
 def ros_environment(*, overlays=()):
     """Build an environment for subprocesses. Later workspaces take precedence."""
     env = os.environ.copy()
@@ -39,9 +93,11 @@ def ros_environment(*, overlays=()):
     prepend('AMENT_PREFIX_PATH', prefixes)
     prepend('PATH', (p / 'bin' for p in prefixes))
     prepend('LD_LIBRARY_PATH', (p / 'lib' / suffix for p in prefixes for suffix in ('', arch or '')))
-    prepend('PYTHONPATH', (p / base / f'python{version}' / packages for p in prefixes
-                           for base in ('local/lib', 'lib')
-                           for packages in ('site-packages', 'dist-packages')))
+    # Develop paths first, as sourcing the package's own setup.bash orders them.
+    prepend('PYTHONPATH', [p for prefix in prefixes for p in develop_paths(prefix)]
+            + [p / base / f'python{version}' / packages for p in prefixes
+               for base in ('local/lib', 'lib')
+               for packages in ('site-packages', 'dist-packages')])
     env.update(ROS_DISTRO=distro, ROS_VERSION='2', ROS_PYTHON_VERSION='3')
     if distro == 'jazzy':
         if 'ROS_LOCALHOST_ONLY' not in env:

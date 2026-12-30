@@ -5,6 +5,7 @@ import io
 import os
 from pathlib import Path
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -15,6 +16,7 @@ from unittest.mock import Mock, patch
 
 from src.checks import check_vehicle as checks
 from src.checks import check_wheel
+from src.checks import ros_env
 from src.checks.runtime import motor_lock
 from src.checks.vnc_display import setup_vnc_display
 from src.vehicle import wasd_receiver
@@ -181,4 +183,60 @@ class WheelReportTest(unittest.TestCase):
         held = float(re.search(r'구동 98 · ([\d.]+)초', out).group(1))
         self.assertGreaterEqual(held, 0.2)
         self.assertLess(held, 1.0)
+
+
+class DevelopPathTest(unittest.TestCase):
+    """`colcon build --symlink-install` keeps the module outside the install tree.
+
+    Built that way, nothing under the install prefix holds the package: on the
+    car hanyang_finals.motor sits at build/hanyang_finals/hanyang_finals/motor.py
+    and only the hook colcon writes says so. Walking the prefix found the
+    package in the ament index while the import still failed, which is what this
+    guards against.
+    """
+
+    def layout(self, *, develop=True):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        pkg, install = 'hanyang_finals', None
+        install = root / 'install' / pkg
+        (install / 'share' / pkg / 'hook').mkdir(parents=True)
+        lines = [f'source;share/{pkg}/hook/pythonpath.ps1',
+                 f'source;share/{pkg}/hook/pythonpath.dsv',
+                 f'source;share/{pkg}/hook/pythonpath.sh']
+        (install / 'share' / pkg / 'hook' / 'pythonpath.dsv').write_text(
+            'prepend-non-duplicate;PYTHONPATH;lib/python3.10/site-packages\n',
+            encoding='utf-8')
+        if develop:
+            hook = root / 'build' / pkg / 'share' / pkg / 'hook'
+            hook.mkdir(parents=True)
+            (hook / 'pythonpath_develop.dsv').write_text(
+                'prepend-non-duplicate;PYTHONPATH;\n', encoding='utf-8')
+            lines.append(
+                f'source;../../build/{pkg}/share/{pkg}/hook/pythonpath_develop.dsv')
+        (install / 'share' / pkg / 'package.dsv').write_text(
+            '\n'.join(lines) + '\n', encoding='utf-8')
+        return root, install
+
+    def test_the_build_tree_comes_first_as_setup_bash_orders_it(self):
+        root, install = self.layout()
+        found = [p.relative_to(root).as_posix() for p in ros_env.develop_paths(install)]
+        self.assertEqual(found, ['build/hanyang_finals',
+                                 'install/hanyang_finals/lib/python3.10/site-packages'])
+
+    def test_a_plain_install_has_no_hook_outside_its_prefix(self):
+        root, install = self.layout(develop=False)
+        found = [p.relative_to(root).as_posix() for p in ros_env.develop_paths(install)]
+        self.assertEqual(found,
+                         ['install/hanyang_finals/lib/python3.10/site-packages'])
+
+    def test_a_prefix_without_any_dsv_is_not_an_error(self):
+        self.assertEqual(ros_env.develop_paths(Path(tempfile.mkdtemp())), [])
+
+    def test_a_dsv_that_points_at_itself_does_not_loop(self):
+        root, install = self.layout(develop=False)
+        (install / 'share' / 'hanyang_finals' / 'package.dsv').write_text(
+            'source;share/hanyang_finals/package.dsv\n'
+            'prepend-non-duplicate;PYTHONPATH;lib\n', encoding='utf-8')
+        self.assertEqual(ros_env.develop_paths(install), [install / 'lib'])
 
