@@ -267,18 +267,46 @@ class TrackTest(unittest.TestCase):
         """One move out, stay in the bay past both, then come home.
 
         changes counts 2 because the homeward move passes through `changing` for
-        three frames on its way to `leaving`; the car does not weave between the
-        two obstacles, which is what the state times show (out at 0.1 s, hold
-        until 4.4 s, home at the end). It counted 1 while the URDF carried the
-        CAD camera tilt and the car reached `leaving` straight out of `hold`.
-        Every safety figure improved when the camera took its measured angle and
-        BirdsEye.near came down to match: the far car is cleared by 174 mm rather
-        than 56, the rejoin lands 0.159 m off the lane centre inside the 0.165
-        half lane rather than 0.725 m outside it, and worst command-to-car lag is
-        0.670 m rather than 10.897. The assertions above are the ones that say
-        the car was safe; this number is state machine bookkeeping.
+        13 frames on its way to `leaving`; the car does not weave between the
+        two obstacles, which is what the state counts show (hold 102, leaving 33,
+        changing 13, waiting 2). It counted 1 while the URDF carried the CAD
+        camera tilt and the car reached `leaving` straight out of `hold`. Every
+        safety figure improved when the camera took its measured angle and
+        BirdsEye.near came down to match: the far car is cleared by 174 mm
+        rather than 56, and worst command-to-car lag is 0.670 m rather than
+        10.897. The assertions above are the ones that say the car was safe;
+        this number is state machine bookkeeping.
+
+        The rejoin lands 0.182 m off the lane centre at the harness's byte 110,
+        just outside the 0.165 half lane. That figure is where the ramp happens
+        to finish rather than a trend: over bytes 105 to 117 it wanders between
+        0.146 and 0.196 with no slope, and touching the lane carries no penalty.
+        What does have a cliff is the distance the manoeuvre needs; sim/avoid.py
+        documents it.
         """
         self.check('same lane', changes=2)
+
+    def test_full_speed_no_longer_fits_inside_the_painted_bay(self):
+        """The manoeuvre is limited by distance, and 119 is past the limit.
+
+        Not a regression: the lane change behaves the same at a given ground
+        speed as it always did. Measuring the car on 2026-12-30 moved byte 119
+        from an untested 0.929 m/s to 2.153 m/s, and the bay, painted only to
+        x 2.605, has no room at that speed. Byte 117 is the last one that
+        rejoins; 118 ends 15 mm outside. Recorded here so raising the harness
+        or the vehicle speed cannot quietly reintroduce it.
+        """
+        import contextlib
+        import io
+        import tempfile
+        obstacles = avoid.LAYOUTS['same lane']
+        with tempfile.TemporaryDirectory() as folder:
+            with contextlib.redirect_stdout(io.StringIO()):
+                path, _, _, _, _ = avoid.drive(
+                    seconds=20.0, speed=119, quiet=True, obstacles=obstacles,
+                    vehicles=avoid.layout_file(obstacles, folder))
+        self.assertGreater(avoid.off_track(path), 1.0)
+        self.assertGreater(avoid.home_at(path), 3.0)
 
     def test_an_empty_straight_is_driven_straight_down_the_middle(self):
         import contextlib

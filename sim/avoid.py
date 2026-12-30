@@ -10,6 +10,31 @@ lane driving unchanged, with src.control.lane_change moving the point the
 follower aims at. The run exists to exercise the manoeuvre alone, so it starts
 on the straight rather than driving a lap to get there.
 
+How fast the manoeuvre fits
+---------------------------
+The bay is painted to x 2.605 and the car has to be back in the loop lane by
+then, so the manoeuvre is limited by distance, not by time. Driving the `same
+lane` layout at every byte:
+
+    byte 117   1.973 m/s   rejoins 0.170 m off the lane centre
+    byte 118   2.063 m/s   15 mm outside the loop at the paint's end
+    byte 119   2.153 m/s   3.525 m off the lane centre, 1.518 m outside
+
+So the manoeuvre fits up to about 2.0 m/s and falls off a cliff just past it.
+This used to be invisible: PurePursuit's own default of byte 119 was 0.929 m/s
+under an untested speed constant, comfortably inside the limit, and measuring
+the car on 2026-12-30 moved that same byte to 2.153 m/s. `speed` below is
+therefore explicit rather than left to that default, and sits at 110 to keep
+room: 1.340 m/s still clears the straight in 5 s.
+
+Below about 0.5 m/s the manoeuvre does not finish at all: the car creeps up
+behind the first parked car, both lanes read busy, lane_change brakes to avoid
+a deadlock and then nothing ever clears. That is NOT a consequence of the speed
+measurement; byte 100 hangs the same way under the old constant, at 0.320 m/s.
+It matters because src/vehicle/lap2_drive.py defaults to byte 100, though the
+full lap 2 in sim/lap2.py does complete at that byte with the obstacles where
+the drawing puts them.
+
 The verdict is the simulator's own poses, which the car never sees: how close
 the two body boxes came, measured between centrelines across the lane, and
 whether the car was back in the loop lane when the bay ran out. Both cars are
@@ -78,13 +103,14 @@ def clearances(path, obstacles=OBSTACLES):
     return out
 
 
-def drive(*, seconds=20.0, start=-3.20, image=None, quiet=False,
+def drive(*, seconds=20.0, speed=110, start=-3.20, image=None, quiet=False,
           obstacles=None, vehicles=True, **tuning):
     """Returns (path, states, clearances)."""
     # yaw 0 is +x, the way traffic runs along the bottom straight.
     car = PracticeCar(vehicles=vehicles, x=start, y=LOOP_LANE, yaw=0.0)
     finder = LaneFinder(BirdsEye(car.camera_model()))
-    driver = PurePursuit(WHEELBASE)
+    # Explicit, not PurePursuit's default: see 'How fast the manoeuvre fits'.
+    driver = PurePursuit(WHEELBASE, base_speed=speed, corner_speed=speed)
     change = LaneChange(**tuning)
     path, states, shifts, seen, errors = [], [], [], [], []
     for _ in range(int(seconds * HZ)):
@@ -200,6 +226,8 @@ def verdict_of(path, gaps):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seconds', type=float, default=20.0)
+    parser.add_argument('--speed', type=int, default=110,
+                        help='속도 바이트. 118 위로는 칠 안에 못 돌아온다')
     parser.add_argument('--start', type=float, default=-3.20,
                         help='where on the bottom straight to start, in x')
     parser.add_argument('--layout', choices=sorted(LAYOUTS), default='drawn',
@@ -211,5 +239,5 @@ if __name__ == '__main__':
         where = True if args.layout == 'drawn' else layout_file(obstacles, folder)
         print(f'layout            : {args.layout}  '
               + ', '.join(f'{n} y {y:+.3f} at x {x:+.2f}' for n, x, y, _ in obstacles))
-        drive(seconds=args.seconds, start=args.start, image=args.image,
-              obstacles=obstacles, vehicles=where)
+        drive(seconds=args.seconds, speed=args.speed, start=args.start,
+              image=args.image, obstacles=obstacles, vehicles=where)

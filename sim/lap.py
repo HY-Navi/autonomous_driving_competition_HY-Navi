@@ -17,7 +17,7 @@ import numpy as np
 from src.control.finish import FinishLine
 from src.control.pursuit import PurePursuit
 from src.perception.lane import BirdsEye, LaneFinder
-from src.control.pursuit import SPEED_STOP
+from src.control.command import speed_fraction
 from .manual import PracticeCar, WHEELBASE, wheel_rate
 
 HZ = 30
@@ -58,13 +58,13 @@ def drive(*, seconds=120.0, image=None, quiet=False, base_speed=None):
     """One lap and a stop. Returns the finish state and the wheel positions."""
     car = PracticeCar()
     finder = LaneFinder(BirdsEye(car.camera_model()))
-    # The byte is an offset scale, so the corner and lost shares are taken of
-    # the rate above stop, not of the byte itself.
-    rate = 0.0 if base_speed is None else base_speed - SPEED_STOP
+    # The corner and lost shares are fractions of the way from a standstill up
+    # to the chosen byte, and a standstill is SPEED_DEADBAND rather than
+    # SPEED_STOP: see command.speed_fraction.
     driver = (PurePursuit(WHEELBASE) if base_speed is None else
               PurePursuit(WHEELBASE, base_speed=base_speed,
-                          corner_speed=SPEED_STOP + rate * 0.5625,
-                          lost_speed=SPEED_STOP + rate * 0.25))
+                          corner_speed=speed_fraction(base_speed, 0.5625),
+                          lost_speed=speed_fraction(base_speed, 0.25)))
     finish = FinishLine()
     path, states, braking = [], [], []
     for _ in range(int(seconds * HZ)):

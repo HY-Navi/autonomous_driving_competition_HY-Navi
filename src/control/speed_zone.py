@@ -11,24 +11,31 @@ What a constant speed costs
 ---------------------------
 The section is 5.233 m along the lane centre (sim/track/build.py: up the right
 straight from y +0.17, round the top right corner, along the top straight to
-x -0.341). Speed is linear in the command byte, 0.0320 m/s per unit above 90,
-measured on the car:
+x -0.341). Speed comes from src/control/command.py, measured on the car over
+the yellow dashes: 0.0903 m/s per byte above a deadband at byte 95.16.
 
-    byte 119   0.929 m/s    5.63 s   full speed
-    byte 100   0.320 m/s   16.33 s   FAILS, under 20
-    byte  99   0.288 m/s   18.15 s   FAILS
-    byte  98   0.256 m/s   20.42 s   passes, 0.42 s wasted
-    byte  97   0.224 m/s   23.34 s   passes, 3.34 s wasted
+    byte 119   2.153 m/s    2.43 s   full speed, extrapolated
+    byte 100   0.437 m/s   11.98 s   FAILS, under 20
+    byte  99   0.347 m/s   15.10 s   FAILS
+    byte  98   0.256 m/s   20.42 s   passes, 0.42 s wasted   <- measured
+    byte  97   0.166 m/s   31.53 s   passes, 11.53 s wasted
 
-20.0 s exactly wants 0.2616 m/s, which is byte 98.17. There is no such byte, so
-no constant command lands exactly on the floor, but byte 98 now lands 0.42 s
-over it. That is a much smaller prize than this module was written for: at the
-old untested 0.0396 m/s per unit the best constant byte was 96 and wasted 2.0 s.
-Mixing 98 and 99 frame by frame still closes the gap, and that is what `update`
-below ends up doing on its own: it asks for the speed the remaining distance and
-the remaining time call for, and rounding that to a byte at 30 Hz dithers
-between the two. The 0.42 s it now saves is worth keeping but no longer decides
-the record on its own.
+20.0 s exactly wants 0.2616 m/s, which is byte 98.06. There is no such byte, so
+no constant command lands on the floor, but byte 98 lands 0.42 s over it and is
+the best constant there is. Byte 98 being both the answer and the one byte that
+was actually timed is luck, not circular reasoning: the floor fell where it did
+because SECTION and LIMIT come from the track and the rules.
+
+What the measurement changed is the SHAPE of the choice, not the winner. One
+byte is now worth 0.0903 m/s rather than the 0.0320 this module was written
+against, so the rungs of the ladder are nearly three times further apart: 97 and
+99 are 11.5 s long and 4.9 s short of the floor, where before they were 3.3 s
+and 1.9 s away. `update` still closes the gap the same way, by asking for the
+speed the remaining distance and the remaining time call for and letting 30 Hz
+rounding dither between neighbouring bytes, but each step of that dither now
+swings the speed much further, so the metering leans on 98 and only touches its
+neighbours briefly. The 0.42 s it saves is worth keeping and does not decide the
+record on its own.
 
 Which white bar is which
 ------------------------
@@ -93,7 +100,7 @@ base_link may be used for both. What does not cancel is a beam that does not
 sit exactly on the paint, and the car's own perception lag, which is what
 `margin` is for.
 """
-from .command import speed_mps
+from .command import speed_byte
 from .pursuit import SPEED_MAX, SPEED_STOP
 
 # Lane centre from the 40 bar on the right straight to the 80 bar on the top
@@ -102,24 +109,13 @@ from .pursuit import SPEED_MAX, SPEED_STOP
 # the hall; re-measure it on the real track before trusting the open loop part.
 SECTION = 5.233
 
-# Metres per second per unit of speed byte above 90, taken from
-# src/control/command.py rather than kept here. It used to be the untested
-# 1.148 / 29 = 0.0396, which disagreed with the car by 19 percent once
-# RAD_PER_SPEED_UNIT was measured over the yellow dashes on 2026-12-30: two
-# copies meant the braking distance and this section's timing were computed for
-# different cars. Linear above byte 98 is still an assumption nobody has tested.
-MPS_PER_UNIT = speed_mps(SPEED_STOP + 1)
+# This module used to keep its own 1.148 / 29 = 0.0396 m/s per byte, and its own
+# speed_byte built on it. Both are gone: src/control/command.py holds the one
+# byte -> m/s model and its inverse, so the braking distance and this section's
+# timing can no longer be computed for two different cars. They were, briefly,
+# on 2026-12-30, and the copy here was the stale one.
 
 LIMIT = 20.0        # seconds, OT page 58
-
-
-def clip(value, low, high):
-    return max(low, min(high, value))
-
-
-def speed_byte(mps):
-    """Nearest command byte for a speed in m/s, inside the legal range."""
-    return int(round(clip(SPEED_STOP + mps / MPS_PER_UNIT, SPEED_STOP, SPEED_MAX)))
 
 
 class SpeedZone:

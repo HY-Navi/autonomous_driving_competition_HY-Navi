@@ -360,12 +360,13 @@ def build_controller(args):
                           (args.width, args.height))
     bev = apply_distortion(BirdsEye(camera), args.k1, args.k2)
     finder = LaneFinder(bev, lane_width=args.lane_width)
-    rate = args.speed - SPEED_STOP
     driver = PurePursuit(
         args.wheelbase, max_steer=args.max_steer, base_speed=args.speed,
-        corner_speed=(SPEED_STOP + rate * 0.5625 if args.slow_corners
+        corner_speed=(command.speed_fraction(args.speed, 0.5625)
+                      if args.slow_corners
                       else args.speed),
-        lost_speed=SPEED_STOP + rate * 0.25, corner_hold=args.hold)
+        lost_speed=command.speed_fraction(args.speed, 0.25),
+        corner_hold=args.hold)
     finish = None
     if getattr(args, 'finish', False):
         finish = FinishLine(arm_distance=args.arm_distance,
@@ -377,8 +378,12 @@ def time_guard(speed):
     """Seconds to allow one lap at a speed byte before cutting the drive off.
 
     A fixed guard is a trap: 150 s is generous at byte 98 and truncates a byte
-    94 lap, which takes 180. This leaves 60 % headroom over the simulated pace
+    96 lap, which takes 375. This leaves 60 % headroom over the simulated pace
     plus 15 s of setup, so a car slower than assumed still finishes.
+
+    A byte at or below the deadband gets the 60 s floor rather than an hour.
+    It cannot move the car, so there is no lap to allow time for, and the only
+    thing left to guard is the operator noticing.
     """
     pace = command.speed_mps(speed)
     return 60.0 if pace <= 0 else round(LAP_METRES / pace * 1.6 + 15)

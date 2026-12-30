@@ -71,7 +71,7 @@ import cv2
 from src.control import command
 from src.control.command import (
     CommandLimiter, SPEED_MAX, SPEED_STOP, STEER_STRAIGHT, steer_angle)
-from src.control.cone_run import ConeRun
+from src.control.cone_run import CORRIDOR_ARRIVAL_MPS, ConeRun
 from src.control.finish import FinishLine
 from src.control.lane_change import LaneChange, shifted
 from src.control.pursuit import PurePursuit
@@ -290,15 +290,16 @@ def build_controller(args):
     #
     # So ConeRun's tuning depends on how the car arrives at and leaves the
     # mouth, and the margin is thin enough that the approach speed decides it.
-    # sim/lap2.py does not show this because it drives in radians and never
-    # goes near the byte path. Whoever owns ConeRun should set the speed the
-    # corridor is tuned for deliberately; until then this is the measured one,
-    # and --slow-corners is here to try the first lap's policy again after.
-    rate = args.speed - SPEED_STOP
+    # ConeRun now owns that number: cone_run.CORRIDOR_ARRIVAL_MPS, a speed in
+    # m/s rather than a byte, with the whole sweep that picked it written down
+    # beside it. It used to be SPEED_MAX, which arrived at the mouth at the
+    # right speed only by accident, and stopped doing so the day the car was
+    # timed. --slow-corners is still here to try the first lap's policy.
     driver = PurePursuit(
         args.wheelbase, max_steer=args.max_steer, base_speed=args.speed,
-        corner_speed=(SPEED_STOP + rate * 0.5625 if args.slow_corners
-                      else SPEED_MAX))
+        corner_speed=(command.speed_fraction(args.speed, 0.5625)
+                      if args.slow_corners
+                      else command.speed_byte(CORRIDOR_ARRIVAL_MPS)))
     cones = ConeRun(args.wheelbase, speed=args.cone_speed,
                     lidar_entry=args.lidar_entry)
     change = LaneChange(**BAY_TUNING)

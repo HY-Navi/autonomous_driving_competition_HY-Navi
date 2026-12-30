@@ -5,8 +5,9 @@ and a speed byte. The simulator check is sim/zone.py.
 """
 import unittest
 
+from src.control.command import speed_byte, speed_mps
 from src.control.pursuit import SPEED_MAX, SPEED_STOP
-from src.control.speed_zone import MPS_PER_UNIT, SECTION, SpeedZone, speed_byte
+from src.control.speed_zone import SECTION, SpeedZone
 
 CHECKER_BEHIND = 0.659      # metres from the 80 bar to the checkerboard
 # What the bird's eye view actually reads, from src/perception/lane.py. The
@@ -31,21 +32,20 @@ class ByteTest(unittest.TestCase):
     def test_round_trip(self):
         self.assertEqual(speed_byte(0.0), SPEED_STOP)
         self.assertEqual(speed_byte(99.0), SPEED_MAX)
-        self.assertEqual(speed_byte(MPS_PER_UNIT * 7), 97)
+        for byte in (96, 97, 98, 99, 110, SPEED_MAX):
+            self.assertEqual(speed_byte(speed_mps(byte)), byte)
 
     def test_no_constant_byte_lands_on_twenty_seconds(self):
-        """Why the loop exists: 98 is 0.4 s slow and 99 is nearly 2 s short.
+        """Why the loop exists: 98 is 0.42 s slow and 99 is 4.9 s short.
 
-        The prize shrank when RAD_PER_SPEED_UNIT was measured on the car on
-        2026-12-30. At the old untested value the pair either side of the floor
-        was 96 and 97, and the best constant threw away 2.0 s; now it is 98 and
-        99, and the best constant throws away 0.42 s.
+        Both bytes either side of the floor were measured, not guessed: 98 over
+        the yellow dashes directly, 99 through the deadband the pair of timed
+        runs fitted. The rungs are far apart because one byte is 0.090 m/s.
         """
-        for byte, expected in ((98, 20.42), (99, 18.15)):
-            seconds = SECTION / (MPS_PER_UNIT * (byte - SPEED_STOP))
-            self.assertAlmostEqual(seconds, expected, delta=0.1)
-        self.assertGreaterEqual(SECTION / (MPS_PER_UNIT * 8), 20.0)
-        self.assertLess(SECTION / (MPS_PER_UNIT * 9), 20.0)
+        for byte, expected in ((98, 20.42), (99, 15.10)):
+            self.assertAlmostEqual(SECTION / speed_mps(byte), expected, delta=0.1)
+        self.assertGreaterEqual(SECTION / speed_mps(98), 20.0)
+        self.assertLess(SECTION / speed_mps(99), 20.0)
 
 
 class ClassifyTest(unittest.TestCase):
@@ -150,7 +150,7 @@ class MeteringTest(unittest.TestCase):
             capped, _ = zone.update(frame(*bands), dt, velocity)
             speed = SPEED_MAX if capped is None else min(SPEED_MAX, capped)
             bytes_used.append(speed)
-            velocity = max(0.0, speed - SPEED_STOP) * MPS_PER_UNIT
+            velocity = speed_mps(speed)
             position += velocity * dt
             clock += dt
         return zone, bytes_used

@@ -60,11 +60,34 @@ from ..perception.corridor import CorridorFinder, aim_at
 from ..perception.obstacle import ObstacleFinder
 
 
-# Speed byte through the corridor. 98 is 0.317 m/s, so the 2.4 m of corridor
-# takes about 8 s. The corridor is 0.42 m of clear width for a 0.19 m car and
+# Speed byte through the corridor. 98 is 0.256 m/s, so the 2.4 m of corridor
+# takes about 9 s. The corridor is 0.42 m of clear width for a 0.19 m car and
 # the whole manoeuvre is two turns on the steering stop, so this is not the
 # place to chase the clock; the straights either side are.
 CONE_SPEED = 98
+
+# How fast the car has to be travelling as it ARRIVES at the mouth, in m/s.
+# Written as a speed and not as a byte on purpose: this number is the one that
+# byte 119 used to satisfy by accident. src/vehicle/lap2_drive.py explains why
+# the arrival speed decides the mission at all.
+#
+# Driving the whole of lap 2 at every corner byte, with the corridor entry as
+# the only thing changing:
+#
+#   0.437 ~ 0.798 m/s  (byte 100-104)  jams in the mouth, 1.6 m in 150 s
+#   0.889 ~ 1.611 m/s  (byte 105-113)  finishes, 46.5 s down to 42.1 s
+#   1.702 m/s          (byte 114)      leaves the track entirely
+#   1.792 ~ 1.973 m/s  (byte 115-117)  finishes again
+#   2.063 m/s and up   (byte 118-119)  off the track
+#
+# So there is one contiguous band, 0.889 to 1.611 m/s, and ragged behaviour
+# above it. This sits in the middle of the band, as far from the jam below as
+# from the first failure above. The old setting was SPEED_MAX, which worked
+# only while an untested constant made byte 119 mean 0.929 m/s; measuring the
+# car on 2026-12-30 moved that byte to 2.153 m/s and the mission stopped
+# finishing. Converting a speed to a byte here rather than storing the byte is
+# what stops the next calibration from breaking it again.
+CORRIDOR_ARRIVAL_MPS = 1.25
 
 # The steering joint stops at 0.45 rad (sim/vehicle/orda_car.urdf), which is a
 # 0.56 m turning circle at this wheelbase. The lane follower never asks for

@@ -3,7 +3,7 @@ import math
 import unittest
 
 from sim.manual import PRACTICE_TURN, PracticeKeys
-from src.control.command import RAD_PER_SPEED_UNIT
+from src.control import command
 from sim.wasd import Display, HEIGHT, Practice, VIEWS, WIDTH
 
 # What A and D ask for. Taken from the constant rather than written out, because
@@ -84,11 +84,15 @@ class WasdTest(unittest.TestCase):
     def test_first_corner_with_continuous_left_input(self):
         p = self.practice
         # Both counts are frames, and how many frames a fixed distance takes
-        # falls out of RAD_PER_SPEED_UNIT. It was 1.0, untested, when 400 and
-        # 161 were written; measuring it on the car on 2026-12-30 made it 0.809,
-        # so the same ground needs 1 / 0.809 as many frames. What is under test
-        # is the shape of the arc, not how long the car takes to get round it.
-        frames = lambda count: round(count / RAD_PER_SPEED_UNIT)
+        # falls out of the speed model. 400 and 161 were written against
+        # sim/manual.py's untested 8.0 rad/s at byte 98, so they are rescaled
+        # by the ratio of that pace to the measured one. Scaling off the pace
+        # rather than off RAD_PER_SPEED_UNIT survives the model changing shape:
+        # on 2026-12-30 the constant went 1.0 -> 0.809 -> 2.2812 as a deadband
+        # was fitted, while speed_mps(98) stayed where the stopwatch put it.
+        # What is under test is the shape of the arc, not the time around it.
+        pace = command.speed_mps(98) / (8.0 * command.WHEEL_RADIUS)
+        frames = lambda count: round(count / pace)
         p.keys.press('w')
         for _ in range(frames(400)):
             p.step()

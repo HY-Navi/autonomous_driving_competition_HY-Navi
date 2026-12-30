@@ -171,19 +171,27 @@ class SpeedBytesTest(unittest.TestCase):
         # not hypothetical: speed_zone.py kept its own 1.148 / 29 = 0.0396 and
         # went on disagreeing by 19 percent after RAD_PER_SPEED_UNIT was
         # measured over the yellow dashes on 2026-12-30.
+        from src.control import speed_zone
         from src.control.finish import WHEEL_RADIUS as BRAKING_RADIUS
-        from src.control.speed_zone import MPS_PER_UNIT
         self.assertEqual(command.WHEEL_RADIUS, BRAKING_RADIUS)
-        self.assertEqual(MPS_PER_UNIT, speed_mps(SPEED_STOP + 1))
-        # Byte 98 held the 5.00 m of yellow dashes in 19.51 s. The constant is
-        # stored to three decimals, which is all one stopwatch-free reading over
-        # one distance supports, so the derived speeds match the measurement to
-        # about a tenth of a millimetre per second rather than exactly.
-        self.assertEqual(command.RAD_PER_SPEED_UNIT,
-                         round(5.00 / (19.51 * 8 * command.WHEEL_RADIUS), 3))
-        self.assertAlmostEqual(speed_mps(91), 5.00 / (19.51 * 8), places=4)
-        self.assertAlmostEqual(speed_mps(98), 5.00 / 19.51, places=4)
-        self.assertAlmostEqual(speed_mps(119), 29 * 5.00 / (19.51 * 8), places=3)
+        self.assertFalse(hasattr(speed_zone, 'MPS_PER_UNIT'),
+                         'speed_zone grew its own copy of the speed model again')
+        # The two timed runs over the 5.00 m of yellow dashes, which is every
+        # measurement the model has. Reproducing both to a millimetre per second
+        # is the whole claim; the constants are stored rounded, so it is not
+        # exact.
+        fast, slow = 5.00 / 3.73, 5.00 / 19.51
+        self.assertAlmostEqual(speed_mps(98), slow, delta=0.001)
+        self.assertAlmostEqual(speed_mps(110), fast, delta=0.001)
+        # Those two points are not on a line through SPEED_STOP, and where the
+        # fitted line crosses zero is a deadband the car had already shown:
+        # byte 94 held for 20 s on 2026-12-29 moved it 0 mm.
+        ratio = fast / slow
+        self.assertAlmostEqual(command.SPEED_DEADBAND,
+                               (110 - ratio * 98) / (1 - ratio), delta=0.001)
+        self.assertEqual(speed_mps(94), 0.0)
+        self.assertEqual(speed_mps(95), 0.0)
+        self.assertGreater(speed_mps(96), 0.0)
 
     def test_yaw_rate_follows_the_steering_sign(self):
         rate = command.yaw_rate(0.2, 0.32, 0.27)
@@ -566,12 +574,24 @@ class StubFinish:
 
 class TimeGuardTest(unittest.TestCase):
     def test_a_slower_byte_gets_a_longer_guard(self):
-        self.assertGreater(time_guard(94), time_guard(98))
-        self.assertGreater(time_guard(94), 179.5)    # the simulated byte 94 lap
+        self.assertGreater(time_guard(96), time_guard(98))
+        self.assertGreater(time_guard(96), 374.5)    # the simulated byte 96 lap
         self.assertGreater(time_guard(98), 88.5)
 
     def test_a_stopped_byte_does_not_divide_by_zero(self):
         self.assertEqual(time_guard(SPEED_STOP), 60.0)
+
+    def test_a_byte_under_the_deadband_is_stopped_not_slow(self):
+        """94 used to be the slow end of this test. It is a standstill.
+
+        Two timed runs over the yellow dashes put the deadband at byte 95.16,
+        and the car had already shown it on 2026-12-29: byte 94 held for 20 s
+        moved it 0 mm. A guard measured off a pace of zero is meaningless, so
+        the floor applies.
+        """
+        self.assertEqual(time_guard(94), 60.0)
+        self.assertEqual(time_guard(95), 60.0)
+        self.assertGreater(time_guard(96), 60.0)
 
     def test_the_parser_leaves_it_unset_so_main_can_compute_it(self):
         self.assertIsNone(build_parser().parse_args(['--preview']).seconds)

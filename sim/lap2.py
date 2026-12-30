@@ -32,7 +32,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from src.control.cone_run import ConeRun
+from src.control.command import speed_byte
+from src.control.cone_run import CORRIDOR_ARRIVAL_MPS, ConeRun
 from src.control.lane_change import LaneChange, shifted
 from src.control.pursuit import PurePursuit, SPEED_STOP
 from src.perception.lane import BirdsEye, LaneFinder
@@ -164,7 +165,11 @@ def drive(*, seconds=70.0, section='all', start=None, image=None, quiet=False,
     car = PracticeCar(signal='green', cones=True, vehicles=vehicles,
                       x=pose[0], y=pose[1], yaw=pose[2])
     finder = LaneFinder(BirdsEye(car.camera_model()))
-    driver = PurePursuit(WHEELBASE)
+    # The corridor decides this, not the lane follower: see
+    # src/control/cone_run.py CORRIDOR_ARRIVAL_MPS. PurePursuit's own default
+    # of SPEED_MAX arrives at the mouth 2.153 m/s and leaves the track.
+    driver = PurePursuit(WHEELBASE,
+                         corner_speed=speed_byte(CORRIDOR_ARRIVAL_MPS))
     cones = ConeRun(WHEELBASE, **tuning)
     change = LaneChange(**BAY_TUNING)
     poses, states, hits, seen_bottom = [], [], set(), False
