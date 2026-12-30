@@ -13,14 +13,15 @@ from src.vehicle import wasd_receiver as receiver
 from .keyboard import KeyBindings
 
 
-def vehicle_command(host):
+def vehicle_command(host, speed=receiver.DRIVE_BYTE):
     # Use the vehicle's installed Humble runtime. No git, pip or saved payload on the Jetson.
     setup = ('source /opt/ros/humble/setup.bash && source ~/ros2_ws/install/setup.bash'
              ' && source ~/hanyang_finals/install/setup.bash')
     code = Path(receiver.__file__).read_text(encoding='utf-8')
     remote = (f'{{ {setup}; }} >&2 && '
               'export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=83 RCUTILS_LOGGING_USE_STDOUT=0 && '
-              + shlex.join(['exec', '/usr/bin/python3', '-u', '-c', code, '--wasd-ssh']))
+              + shlex.join(['exec', '/usr/bin/python3', '-u', '-c', code,
+                            '--wasd-ssh', str(int(speed))]))
     command = ssh_command(host)
     command[1:1] = ['-T', '-oClearAllForwardings=yes']
     return command + [shlex.join(['bash', '-c', remote])]
@@ -57,9 +58,11 @@ class Keys:
 
 
 class Panel:
-    def __init__(self, root, host):
+    def __init__(self, root, host, speed=receiver.DRIVE_BYTE):
         self.root = root
         self.keys = Keys()
+        self.commands = receiver.commands(speed)
+        self.drive_byte = speed
         self.bindings = KeyBindings(root, self.keys)
         self.failure = None
         self.last = None
@@ -78,7 +81,15 @@ class Panel:
         self.status = label('연결 중', 18, 'white')
         self.status.configure(width=31)
         self.values = label('조향 목표 90     속도 명령 90', 14, '#b5cbe3')
-        label('W  전진      A  왼쪽      D  오른쪽      Esc  종료', 11, 'white')
+        # The same counter the Jetson writes to stderr, shown here so the 5.00 m
+        # of yellow dashes can be timed without looking away from the car. This
+        # clock includes the SSH round trip, so it reads a little longer than
+        # the wheels were driven; the Jetson's line is the one to write down.
+        self.hold = label('전진 기록 없음', 12, '#b5cbe3')
+        self.hold.configure(width=34)
+        self.log = receiver.DriveLog(
+            lambda line: self.hold.configure(text='마지막 ' + line))
+        label(f'W  전진 {speed}      A  왼쪽      D  오른쪽      Esc  종료', 11, 'white')
         label('S  또는  Space    정지 및 잠금', 12, '#ff948d')
         root.report_callback_exception = self.callback_error
 
@@ -119,8 +130,13 @@ class Panel:
             self.last = now
             self.expected = self.keys.token()
             self.output.write(self.expected)
-            steer, speed = receiver.COMMANDS[echo]
+            steer, speed = self.commands[echo]
             self.values.configure(text=f'조향 목표 {steer}     속도 명령 {speed}')
+            self.log.update(speed, now)
+            if self.log.byte is not None:
+                self.hold.configure(text=f'전진 {self.log.byte} · '
+                                         f'{now - self.log.started:.2f}초 · '
+                                         f'{self.log.frames}프레임')
             if self.keys.armed:
                 self.status.configure(text='조작 가능' if speed == 90 else '전진 명령', fg='#61ebbc')
             else:
@@ -134,11 +150,18 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description='리눅스 PC 키보드로 실차 조향 및 구동', allow_abbrev=False)
     parser.add_argument('--drive', action='store_true', required=True, help='실차 모터 사용')
     parser.add_argument('--host', type=ipaddress.IPv4Address, default=WIRED, help='Jetson IPv4 주소')
+    parser.add_argument('--speed', type=int, default=receiver.DRIVE_BYTE,
+                        help=f'W가 보낼 구동 바이트 {receiver.SPEED_STOP} 정지 ~ '
+                             f'{receiver.SPEED_MAX} 최대 (기본 {receiver.DRIVE_BYTE}). '
+                             '주황 점선 5.00 m를 W로 지나는 시간이 그 바이트의 속도다')
     args = parser.parse_args(argv)
+    if not receiver.SPEED_STOP <= args.speed <= receiver.SPEED_MAX:
+        parser.error(f'--speed는 {receiver.SPEED_STOP}에서 {receiver.SPEED_MAX} '
+                     '사이여야 합니다.')
     if not sys.stdin.isatty():
         parser.error('PC의 대화형 터미널에서 직접 실행하세요.')
     print(f'실차 {args.host} · 다른 주행 및 바퀴 점검 프로그램을 종료하세요.\n'
-          '첫 시험은 차체를 고정하고 구동륜을 띄우세요. 속도 명령 98의 허용 여부,\n'
+          f'첫 시험은 차체를 고정하고 구동륜을 띄우세요. 속도 명령 {args.speed}의 허용 여부,\n'
           '통신 두절 시 독립 정지와 현장 구동 차단 수단을 확인하세요.\n'
           'Arduino 선이 빠지면 마지막 명령이 유지될 수 있습니다.')
     if input('모두 확인했으면 START 입력, 그 외 취소 > ') != 'START':
@@ -146,9 +169,9 @@ def main(argv=None):
     root = tk.Tk()
     root.withdraw()
     try:
-        panel = Panel(root, args.host)
+        panel = Panel(root, args.host, args.speed)
         print('SSH 연결 중 · 비밀번호는 이 터미널에 입력하세요. 모터가 준비되면 조작 창이 열립니다.')
-        with subprocess.Popen(vehicle_command(args.host), stdin=subprocess.PIPE,
+        with subprocess.Popen(vehicle_command(args.host, args.speed), stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE, bufsize=0) as process:
             try:
                 panel.run(process)

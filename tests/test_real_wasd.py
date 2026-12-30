@@ -109,9 +109,14 @@ class RealKeysTest(unittest.TestCase):
         bash, option, line = shlex.split(cmd[-1])
         self.assertEqual((bash, option), ('bash', '-c'))
         self.assertNotIn('drive.launch', line)
-        code, marker = shlex.split(line)[-2:]
+        code, marker, speed = shlex.split(line)[-3:]
         self.assertEqual(marker, '--wasd-ssh')
+        self.assertEqual(speed, str(receiver.DRIVE_BYTE))
         compile(code, '<receiver>', 'exec')
+
+    def test_remote_command_carries_the_drive_byte(self):
+        line = shlex.split(wasd.vehicle_command('192.0.2.3', 96)[-1])[-1]
+        self.assertEqual(shlex.split(line)[-2:], ['--wasd-ssh', '96'])
 
 
 class MotorTest(unittest.TestCase):
@@ -126,6 +131,7 @@ class MotorTest(unittest.TestCase):
 
         motor = SimpleNamespace(MotorSerial=MotorSerial, NEUTRAL=(90, 90), MOTOR_PERIOD_S=0,
                                 write_motor_command=lambda port, cmd: packets.append(cmd))
+        self.motor = motor
         self.bridge = receiver.limited_motor(motor)()
         self.bridge.serial = Mock()
 
@@ -140,6 +146,16 @@ class MotorTest(unittest.TestCase):
         self.assertEqual(self.packets, [(s, 98) for s in (75, 69, 84, 99, 111, 96, 90)])
         self.drive(b'ddaaa..')
         self.assertEqual(self.packets[7:], [(s, 90) for s in (105, 111, 96, 81, 69, 84, 90)])
+
+    def test_a_custom_byte_replaces_what_the_bridge_will_send(self):
+        """limited_motor's table is the allowlist, so 98 stops being drivable."""
+        self.bridge = receiver.limited_motor(self.motor, receiver.commands(96))()
+        self.bridge.serial = Mock()
+        for command in [(90, 96), (90, 98)]:
+            self.bridge.command = command
+            self.bridge.command_at = time.monotonic()
+            self.bridge.send_command()
+        self.assertEqual(self.packets[-2:], [(90, 96), (90, 90)])
 
     def test_other_ros_targets_cannot_raise_speed_or_turn_limit(self):
         self.drive(b'll')
@@ -218,3 +234,57 @@ class StreamTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class DriveByteTest(unittest.TestCase):
+    """The drive byte is a setting, and the table it builds is the allowlist."""
+
+    def test_only_the_drive_tokens_carry_the_byte(self):
+        table = receiver.commands(96)
+        self.assertEqual(table[b'w'], (90, 96))
+        self.assertEqual(table[b'l'], (90 - receiver.TURN, 96))
+        self.assertEqual(table[b'r'], (90 + receiver.TURN, 96))
+        for token in (b'.', b'a', b'd'):
+            self.assertEqual(table[token][1], receiver.SPEED_STOP)
+        self.assertEqual(receiver.commands(), receiver.COMMANDS)
+
+    def test_a_byte_outside_the_range_never_builds_a_table(self):
+        for bad in (receiver.SPEED_STOP - 1, receiver.SPEED_MAX + 1):
+            with self.assertRaises(ValueError):
+                receiver.commands(bad)
+
+
+class DriveLogTest(unittest.TestCase):
+    """How long W actually commanded a drive byte, which is the speed measurement."""
+
+    def setUp(self):
+        self.lines = []
+        self.log = receiver.DriveLog(self.lines.append)
+
+    def test_one_hold_is_one_line_with_its_seconds_and_frames(self):
+        self.log.update(98, 0.0)
+        for frame in range(1, 475):
+            self.log.update(98, frame / 30)
+        self.assertEqual(self.lines, [])      # nothing until the key goes up
+        self.log.update(90, 15.83)
+        self.assertEqual(self.lines, ['구동 98 · 15.83초 · 475프레임'])
+
+    def test_neutral_alone_records_nothing(self):
+        self.log.update(90, 0.0)
+        self.log.update(90, 1.0)
+        self.assertEqual(self.lines, [])
+
+    def test_a_changed_byte_closes_the_hold_and_opens_another(self):
+        self.log.update(98, 0.0)
+        self.log.update(96, 1.0)
+        self.log.update(90, 2.0)
+        self.assertEqual(self.lines, ['구동 98 · 1.00초 · 1프레임',
+                                      '구동 96 · 1.00초 · 1프레임'])
+
+    def test_a_hold_still_open_at_the_end_is_written_out(self):
+        self.log.update(98, 0.0)
+        self.log.finish(2.5)
+        self.assertEqual(self.lines, ['구동 98 · 2.50초 · 1프레임'])
+        self.log.finish(3.0)
+        self.assertEqual(len(self.lines), 1)  # and only once
+
