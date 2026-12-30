@@ -338,6 +338,12 @@ class LapRun:
             t=round(elapsed, 3), steer=pair[0], speed=pair[1],
             angle=round(angle, 4), valid=int(lane['valid']),
             error=round(lane['error'], 4), forward=round(lane['forward'], 3),
+            # across and heading say where the car is and which way it points,
+            # where error is a steering command a lookahead ahead of it. On a
+            # straight the first two make error redundant; in a corner they are
+            # a long way apart, and that gap is what the lane change got wrong
+            # until 2026-12-31. Logged so the fix can be checked on real frames.
+            across=round(lane['across'], 4), heading=round(lane['heading'], 4),
             curvature=round(lane['curvature'], 3),
             lines=''.join(sorted(lane['fits'])) or '-',
             travelled=round(self.travelled, 3), state=self.state))

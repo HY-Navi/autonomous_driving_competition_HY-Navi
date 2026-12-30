@@ -300,7 +300,8 @@ class CornerHoldExitTest(unittest.TestCase):
     """
 
     def lane(self, valid, curvature):
-        return dict(valid=valid, error=0.0, forward=0.78, curvature=curvature)
+        return dict(valid=valid, error=0.0, forward=0.78, curvature=curvature,
+                    across=0.0, heading=0.0)
 
     def driver(self):
         car = PurePursuit(0.270, corner_hold=True)
@@ -536,6 +537,7 @@ if __name__ == '__main__':
 class StubFinder:
     def __init__(self, **lane):
         self.lane = dict(valid=True, error=0.0, forward=0.78, curvature=0.0,
+                         across=0.0, heading=0.0,
                          grid=None, fits={}, spans={}, **lane)
         self.velocities = []
 

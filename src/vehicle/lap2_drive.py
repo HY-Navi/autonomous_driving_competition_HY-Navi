@@ -290,7 +290,8 @@ class Lap2Run:
             # row down to this one's fields.
             self.rows.append(dict(
                 t=round(elapsed, 3), steer=pair[0], speed=pair[1],
-                angle=0.0, valid=0, error=0.0, curvature=0.0,
+                angle=0.0, valid=0, error=0.0, across=0.0, heading=0.0,
+                shift=round(self.change.shift, 4), curvature=0.0,
                 lines='-', state=self.state, gates=0))
             return pair
         velocity = command.speed_mps(self.sent_speed)
@@ -336,7 +337,14 @@ class Lap2Run:
         self.rows.append(dict(
             t=round(elapsed, 3), steer=pair[0], speed=pair[1],
             angle=round(angle, 4), valid=int(lane['valid']),
-            error=round(lane['error'], 4), curvature=round(lane['curvature'], 3),
+            error=round(lane['error'], 4),
+            # The axis the parked cars are placed on. error is not it: see the
+            # same note in lap_drive.py. shift is where the controller is
+            # holding the car relative to that axis, so across minus shift is
+            # how well it is holding it.
+            across=round(lane['across'], 4), heading=round(lane['heading'], 4),
+            shift=round(self.change.shift, 4),
+            curvature=round(lane['curvature'], 3),
             lines=''.join(sorted(lane['fits'])) or '-',
             state=state, gates=len(self.cones.way)))
         return pair

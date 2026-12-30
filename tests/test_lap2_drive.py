@@ -14,8 +14,15 @@ from src.control.cone_run import Drive
 from src.vehicle.lap2_drive import BAY_SPEED, BAY_TUNING, Lap2Run, build_parser
 
 
-def lane(valid=True, error=0.0, curvature=0.0, grid='grid'):
+def lane(valid=True, error=0.0, curvature=0.0, grid='grid',
+         across=None, heading=0.0):
+    """`across` is where the car sits, `error` the command a lookahead ahead.
+
+    Square to the lane the two agree, and these frames are square unless
+    `heading` says otherwise, so `across` follows `error` by default.
+    """
     return dict(valid=valid, error=error, forward=0.78, curvature=curvature,
+                across=error if across is None else across, heading=heading,
                 fits={'left', 'right'}, grid=grid)
 
 
@@ -62,6 +69,8 @@ class StubCones:
 class StubChange:
     def __init__(self, shift=0.0, cap=None, state='off', changes=0, seen=()):
         self.shift_out, self.cap, self.state = shift, cap, state
+        # The log reads `shift` straight off the controller every frame.
+        self.shift = shift
         self.changes, self.aim = changes, None
         # What the lane changer has placed beside the car this frame. Empty on
         # an open straight, which is where the finish board is.
