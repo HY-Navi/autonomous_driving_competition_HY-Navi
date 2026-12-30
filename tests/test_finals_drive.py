@@ -1,0 +1,98 @@
+"""Both laps from one command, and the launch file's argv for it."""
+import unittest
+
+from src.vehicle.finals_drive import (
+    build_parser, lap_arguments, runner_command)
+
+LAUNCH = dict(camera_topic='/camera/image_raw', lidar_topic='/scan',
+              mode='preview', confirmed='false', no_signal='false',
+              lap1_speed='', lap2_speed='', cone_speed='', log='')
+
+
+class RunnerCommandTest(unittest.TestCase):
+    """What finals.launch.py hands to ExecuteProcess."""
+
+    def test_nothing_empty_gets_through(self):
+        """An unset LaunchConfiguration substitutes to an empty string, and
+        an empty string is still an argv element. argparse would stop on it
+        after the sensors had already come up."""
+        for values in (LAUNCH, dict(LAUNCH, mode='drive', confirmed='true')):
+            self.assertTrue(all(runner_command(values, python='py')))
+
+    def test_the_command_it_builds_is_one_this_module_accepts(self):
+        """The whole point: the launch file cannot be run here, so the two
+        halves are checked against each other instead."""
+        for values in (LAUNCH,
+                       dict(LAUNCH, mode='drive', confirmed='true'),
+                       dict(LAUNCH, lap1_speed='105', lap2_speed='106',
+                            cone_speed='99', log='results/finals'),
+                       dict(LAUNCH, no_signal='true')):
+            command = runner_command(values, python='py')
+            self.assertEqual(command[1:3], ['-m', 'src.vehicle.finals_drive'])
+            build_parser().parse_args(command[3:])
+
+    def test_preview_unless_drive_is_asked_for(self):
+        """Opening the motor should be something somebody typed."""
+        self.assertIn('--preview', runner_command(LAUNCH, python='py'))
+        self.assertIn('--drive',
+                      runner_command(dict(LAUNCH, mode='drive'), python='py'))
+
+    def test_values_that_are_set_are_passed_on(self):
+        command = runner_command(dict(LAUNCH, lap1_speed='105',
+                                      log='results/finals'), python='py')
+        self.assertIn('--lap1-speed', command)
+        self.assertEqual(command[command.index('--lap1-speed') + 1], '105')
+        self.assertNotIn('--lap2-speed', command)
+
+
+class LapArgumentsTest(unittest.TestCase):
+    """One namespace per lap, each from that lap's own parser."""
+
+    def split(self, argv):
+        return lap_arguments(build_parser().parse_args(argv))
+
+    def test_each_lap_keeps_its_own_default_speed(self):
+        one, two = self.split(['--preview'])
+        self.assertNotEqual(one.speed, two.speed)
+
+    def test_the_speeds_go_to_the_lap_they_name(self):
+        one, two = self.split(['--preview', '--lap1-speed', '105',
+                               '--lap2-speed', '106'])
+        self.assertEqual((one.speed, two.speed), (105, 106))
+
+    def test_lap_one_gets_a_time_guard_from_its_speed(self):
+        """Lap 1's parser leaves --seconds None and the guard is a distance
+        the car cannot have exceeded, so a faster byte is a shorter guard."""
+        slow, _ = self.split(['--preview', '--lap1-speed', '100'])
+        fast, _ = self.split(['--preview', '--lap1-speed', '115'])
+        self.assertGreater(slow.seconds, fast.seconds)
+
+    def test_one_log_name_becomes_two(self):
+        one, two = self.split(['--preview', '--log', 'results/finals'])
+        self.assertEqual(one.log, 'results/finals-lap1.csv')
+        self.assertEqual(two.log, 'results/finals-lap2.csv')
+
+    def test_the_mode_reaches_both_laps(self):
+        one, two = self.split(['--drive', '--confirmed'])
+        self.assertTrue(one.drive and two.drive)
+        self.assertTrue(one.confirmed and two.confirmed)
+
+    def test_the_light_is_waited_for_unless_waived(self):
+        _, two = self.split(['--preview'])
+        self.assertFalse(two.no_signal)
+        _, waived = self.split(['--preview', '--no-signal'])
+        self.assertTrue(waived.no_signal)
+
+
+class ParserTest(unittest.TestCase):
+    def test_driving_needs_a_mode(self):
+        with self.assertRaises(SystemExit):
+            build_parser().parse_args([])
+
+    def test_drive_and_preview_are_exclusive(self):
+        with self.assertRaises(SystemExit):
+            build_parser().parse_args(['--drive', '--preview'])
+
+
+if __name__ == '__main__':
+    unittest.main()

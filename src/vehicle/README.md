@@ -42,3 +42,55 @@ W를 뗄 때마다 Jetson이 stderr로 한 줄을 남긴다. SSH를 타고 PC �
 끝까지 못 가고 서 있으면 그 바이트는 모터를 못 돌린다. 94는 바닥에서 20초 동안 0 mm였고 98은 굴렀으니, `--speed`를 95·96·97로 바꿔가며 세 번 하면 경계가 좁혀진다. **96이 제일 중요하다** — `src/control/cone_run.py`가 콘 구간에서 쓰는 값이다.
 
 바퀴는 바닥에 둔다. 띄우면 부하가 없어 더 낮은 바이트에서도 돌기 때문에 경계가 달라진다. 첫 구동만 띄우고 확인하는 용도로는 `python -m src.checks.check_vehicle wheel forward --confirmed --speed <바이트>`가 따로 있다.
+
+## 본선 당일: 한 줄로 두 랩
+
+```
+ros2 launch src/vehicle/finals.launch.py                       # 모터 안 염
+ros2 launch src/vehicle/finals.launch.py mode:=drive confirmed:=true
+```
+
+센서(카메라·라이다)를 `hanyang_finals.sensor_launch`로 띄우고 이어서
+`src/vehicle/finals_drive.py`를 돌린다. 런치 없이 센서가 이미 떠 있다면
+`python -m src.vehicle.finals_drive --drive --confirmed`도 같다.
+
+**순서.** 차를 출발선에 세우고 **Enter 한 번** → 1랩이 돌아 정지선에
+선다 → 2랩이 스스로 이어지되 **신호등 초록**까지 멈춰 있다 →
+체커보드를 지나고 끝난다. 운전자는 출발 때 한 번만 누른다.
+
+**1랩이 도착지에서 스스로 멈췄을 때만 2랩으로 넘어간다.** 제한 시간,
+카메라 끊김, 차선 미검출, 운전자 Enter로 끝났으면 거기서 전체가 끝난다.
+그런 경우는 차가 어디 있는지 아무도 모르는 상태이고, 2랩이 할 일은
+출발이기 때문이다.
+
+왜 두 명령이 아니라 한 프로세스인가:
+
+- 모터 잠금과 브리지를 한 번만 잡는다. 명령을 따로 두면 그 사이에
+  잠금이 풀리고 아두이노에 쓰는 사람이 없는 구간이 생기는데, 그때
+  차는 주행 도중 정지선 위에 서 있다.
+- 카메라·라이다를 한 번만 구독한다. `lap_drive --drive`는 시작할 때
+  첫 프레임을 최대 10초 기다리는데, 그 10초가 1랩이 멈춘 뒤에 들어간다.
+- Enter를 한 번만 누른다. 2랩의 출발 신호는 키가 아니라 불빛이다.
+
+### 런치 인자
+
+| 인자 | 기본값 | 뜻 |
+|---|---|---|
+| `mode` | `preview` | `drive`여야 모터를 연다 |
+| `confirmed` | `false` | `mode:=drive`에 필요 |
+| `python` | 런치를 돌린 인터프리터 | `src`와 `rclpy`가 둘 다 보여야 한다 |
+| `lap1_speed` / `lap2_speed` / `cone_speed` | 각 랩의 기본값 | 구동 바이트 |
+| `no_signal` | `false` | 2랩이 신호등을 안 기다린다 |
+| `log` | 없음 | `<이름>-lap1.csv`, `<이름>-lap2.csv` |
+
+### 런치에서 조심할 두 가지
+
+**Enter.** `ros2 launch`는 자식에게 stdin으로 파이프를 준다. `sys.stdin`을
+보는 코드는 런치 아래에서 키를 영영 못 받는다. 그래서 `lap_drive.operator_tty`
+가 제어 터미널(`/dev/tty`)을 이름으로 연다. 런치의 `emulate_tty`는 출력
+쪽이라 이것과 다른 문제다.
+
+**어느 파이썬인가.** ROS와 `mujoco` 환경은 같은 인터프리터가 아니다.
+잘못된 쪽에서 돌리면 `src`나 `rclpy` 중 하나가 ModuleNotFoundError로
+터진다. 기본값은 런치를 돌린 인터프리터이고, 아니면
+`python:=/경로/python`으로 준다.

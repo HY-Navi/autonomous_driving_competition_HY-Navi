@@ -389,14 +389,40 @@ def time_guard(speed):
     return 60.0 if pace <= 0 else round(LAP_METRES / pace * 1.6 + 15)
 
 
+_OPERATOR_TTY = None
+
+
+def operator_tty():
+    """The terminal the operator is sitting at, even when stdin is not it.
+
+    `ros2 launch` hands its children a pipe for stdin, so sys.stdin.isatty()
+    is False under a launch file and Enter would never arrive, which is how
+    one command for the whole finals run would otherwise be impossible. The
+    controlling terminal is still there and still the operator's, so ask it
+    by name. None where there is no terminal at all, such as under a service
+    or a cron job, and the callers refuse to drive in that case.
+    """
+    global _OPERATOR_TTY
+    if _OPERATOR_TTY is None:
+        if sys.stdin.isatty():
+            _OPERATOR_TTY = sys.stdin
+        else:
+            try:
+                _OPERATOR_TTY = open('/dev/tty')
+            except OSError:
+                _OPERATOR_TTY = False
+    return _OPERATOR_TTY or None
+
+
 def pressed_enter():
     """True if the operator has hit Enter since the last check."""
-    if not sys.stdin.isatty():
+    tty = operator_tty()
+    if tty is None:
         return False
-    ready, _, _ = select.select([sys.stdin], [], [], 0)
+    ready, _, _ = select.select([tty], [], [], 0)
     if not ready:
         return False
-    return sys.stdin.readline() != ''
+    return tty.readline() != ''
 
 
 def drive(args):
@@ -666,7 +692,7 @@ def main(argv=None):
     if not args.confirmed:
         parser.error('주행로를 비우고 즉시 구동을 차단할 수단을 확인한 뒤 '
                      '--confirmed를 붙여 실행하세요.')
-    if not sys.stdin.isatty():
+    if operator_tty() is None:
         parser.error('출발과 정지에 Enter를 쓰므로 대화형 터미널에서 실행하세요.')
     if args.seconds is None:
         args.seconds = time_guard(args.speed)
