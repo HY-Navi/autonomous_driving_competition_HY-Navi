@@ -272,8 +272,33 @@ def build_controller(args):
                           (args.width, args.height))
     bev = BirdsEye(camera)
     finder = LaneFinder(bev, lane_width=args.lane_width)
-    driver = PurePursuit(args.wheelbase, base_speed=args.speed,
-                         max_steer=args.max_steer)
+    # Read this before changing the speeds. PurePursuit computes
+    # speed = base - ramp * (base - corner), and its defaults are base 119 AND
+    # corner 119, so passing base_speed alone does not slow the car in corners,
+    # it speeds it UP, to 119 in the tightest. That is written out here rather
+    # than left to the default, because it is the only setting that has been
+    # seen to finish the second lap through the byte path, and it is not what
+    # the first lap does.
+    #
+    # Driven in MuJoCo through Lap2Run, speed 98 and cone 96:
+    #
+    #     corner 119 (here)              lap finished, 51.8 s, nothing touched
+    #     corner 94 (lap 1's ramp)       corridor cleared, then out at
+    #                                    x -3.676, off the mat, lane never found
+    #     corner 98 (flat)               same, out at x -3.646
+    #     base and corner both 119       stuck in the mouth, 1.66 m in 220 s
+    #
+    # So ConeRun's tuning depends on how the car arrives at and leaves the
+    # mouth, and the margin is thin enough that the approach speed decides it.
+    # sim/lap2.py does not show this because it drives in radians and never
+    # goes near the byte path. Whoever owns ConeRun should set the speed the
+    # corridor is tuned for deliberately; until then this is the measured one,
+    # and --slow-corners is here to try the first lap's policy again after.
+    rate = args.speed - SPEED_STOP
+    driver = PurePursuit(
+        args.wheelbase, max_steer=args.max_steer, base_speed=args.speed,
+        corner_speed=(SPEED_STOP + rate * 0.5625 if args.slow_corners
+                      else SPEED_MAX))
     cones = ConeRun(args.wheelbase, speed=args.cone_speed,
                     lidar_entry=args.lidar_entry)
     change = LaneChange(**BAY_TUNING)
@@ -493,6 +518,9 @@ def build_parser():
                         action='store_false',
                         help='입구 선회를 게이트가 아니라 고정 조향으로 돈다')
     parser.set_defaults(lidar_entry=True)
+    parser.add_argument('--slow-corners', action='store_true',
+                        help='1랩과 같은 코너 감속을 켠다. 기본은 끔 — ConeRun이 '
+                             '감속 없는 접근을 전제로 맞춰져 있다. 모듈 설명 참고')
     parser.add_argument('--run-on', type=float, default=RUN_ON,
                         help=f'체커보드를 지난 뒤 더 달릴 시간 초 (기본 {RUN_ON}). '
                              '2랩은 결승 센서를 통과해야 끝나므로 선 위에 서지 않고 '
