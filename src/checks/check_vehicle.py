@@ -70,6 +70,10 @@ def main(argv=None):
     wheel.add_argument('direction', choices=('left', 'right', 'forward'))
     wheel.add_argument('--confirmed', action='store_true', required=True,
                        help='차체 고정, 구동륜 분리, 즉시 구동 차단 수단 확인')
+    wheel.add_argument('--steer', type=int,
+                       help='조향 바이트를 직접 지정한다 45~135, 90 직선')
+    wheel.add_argument('--seconds', type=float,
+                       help='그 각도를 유지하는 시간 초 (기본 2.0)')
     args = parser.parse_args(argv)
     if args.mode == 'devices':
         return check_devices()
@@ -85,8 +89,13 @@ def main(argv=None):
             return os.execvpe('ros2', ['ros2', 'run', 'hanyang_finals', 'motor_check',
                                       '--port', '/dev/arduino'], env)
     if args.mode == 'wheel':
-        return os.execve(sys.executable, [sys.executable, '-m', 'src.checks.check_wheel',
-                                         args.direction, '--confirmed'], env)
+        forward = [args.direction, '--confirmed']
+        if args.steer is not None:
+            forward += ['--steer', str(args.steer)]
+        if args.seconds is not None:
+            forward += ['--seconds', str(args.seconds)]
+        return os.execve(sys.executable,
+                         [sys.executable, '-m', 'src.checks.check_wheel', *forward], env)
 
     env['ROS_DOMAIN_ID'] = '83'
     if env['ROS_DISTRO'] == 'jazzy':

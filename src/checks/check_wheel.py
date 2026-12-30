@@ -5,6 +5,7 @@ import signal
 import sys
 import time
 
+from ..control.command import SPEED_STOP, STEER_LEFT, STEER_RIGHT, STEER_STRAIGHT
 from .runtime import motor_lock
 
 
@@ -14,15 +15,24 @@ def main(argv=None):
     parser.add_argument('direction', choices=('left', 'right', 'forward'))
     parser.add_argument('--confirmed', action='store_true',
                         help='차체 고정, 구동륜 분리, 즉시 구동 차단 수단 확인')
+    parser.add_argument('--steer', type=int,
+                        help=f'조향 바이트를 직접 지정한다 {STEER_LEFT}~{STEER_RIGHT}, '
+                             f'{STEER_STRAIGHT} 직선. direction의 기본 ±10을 대신한다')
+    parser.add_argument('--seconds', type=float, default=2.0,
+                        help='그 각도를 유지하는 시간 초 (기본 2.0)')
     options = parser.parse_args(argv)
     if not options.confirmed or not sys.stdin.isatty():
         parser.error('차체 고정 및 구동 차단 수단을 확인한 뒤 대화형 SSH에서 --confirmed를 붙여 실행하세요.')
+    if options.steer is not None and not STEER_LEFT <= options.steer <= STEER_RIGHT:
+        parser.error(f'--steer는 {STEER_LEFT}에서 {STEER_RIGHT} 사이여야 합니다.')
+    if not 0.1 <= options.seconds <= 10.0:
+        parser.error('--seconds는 0.1에서 10 사이여야 합니다.')
 
     with motor_lock():
-        return check_wheel(options.direction)
+        return check_wheel(options.direction, steer=options.steer, duration=options.seconds)
 
 
-def check_wheel(direction):
+def check_wheel(direction, *, steer=None, duration=2.0):
     from hanyang_finals.motor import (
         ARDUINO_PORT, MOTOR_PERIOD_S, NEUTRAL, open_arduino, wait_for_arduino,
         write_motor_command,
@@ -45,14 +55,24 @@ def check_wheel(direction):
             time.sleep(max(0.0, min(MOTOR_PERIOD_S, deadline - time.monotonic())))
 
     command = {'left': (80, 90), 'right': (100, 90), 'forward': (90, 98)}[direction]
-    duration = 2.0
+    if steer is not None:
+        # An explicit angle is for reading the wheels, so never roll at the same
+        # time: hold the rear wheels at neutral whatever the direction asked for.
+        command = (steer, SPEED_STOP)
     try:
         with open_arduino(ARDUINO_PORT) as arduino:
             try:
                 wait_for_arduino(arduino)
                 send_for(arduino, NEUTRAL, 1.0)
                 if not stopping:
-                    print(f'바퀴 확인 · 조향 {command[0]}, 속도 {command[1]}, {duration:.2f}초', flush=True)
+                    # Byte 45 is full left and 135 full right, so a byte below
+                    # STEER_STRAIGHT turns left by that many units. One unit is
+                    # one degree if src/control/command.py is right, which is
+                    # exactly what this check is here to find out.
+                    turn = STEER_STRAIGHT - command[0]
+                    aim = '직진' if not turn else f'{"좌" if turn > 0 else "우"} {abs(turn)}도 목표'
+                    print(f'바퀴 확인 · 조향 {command[0]} ({aim}), '
+                          f'속도 {command[1]}, {duration:.2f}초', flush=True)
                     send_for(arduino, command, duration)
             finally:
                 send_for(arduino, NEUTRAL, 0.5, finish=True)
