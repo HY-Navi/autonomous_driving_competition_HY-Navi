@@ -10,6 +10,7 @@ src.control.finish. Nothing here talks to the vehicle: this is the simulator.
 """
 import argparse
 from pathlib import Path
+import time
 
 import cv2
 import numpy as np
@@ -20,6 +21,7 @@ from src.perception.lane import BirdsEye, LaneFinder
 from src.control import command
 from src.control.command import SPEED_STOP, speed_fraction
 from .manual import PracticeCar, WHEELBASE, wheel_rate
+from .scene import watching
 
 HZ = 30
 # The clear lane between the two markings, from sim/track/build.py. Every wheel
@@ -56,7 +58,7 @@ def body_extent(car):
 
 
 def drive(*, seconds=120.0, image=None, quiet=False, base_speed=None,
-          slow_corners=False):
+          slow_corners=False, watch=False):
     """One lap and a stop. Returns the finish state and the wheel positions.
 
     One speed the whole way round by default, corners included, which is what
@@ -88,6 +90,12 @@ def drive(*, seconds=120.0, image=None, quiet=False, base_speed=None,
     # anything, which is written up in sim/lap2.py and sim/avoid.py. One
     # model of the car, not two.
     sent, sent_steer = SPEED_STOP, 0.0
+    # A window, when one was asked for, and the clock that keeps the picture
+    # at the speed the car is actually going. Without the pacing the lap
+    # flashes past at whatever rate the renderer manages and there is
+    # nothing to see.
+    window = watching(car.model, car.data, watch)
+    next_frame = time.monotonic()
     for _ in range(int(seconds * HZ)):
         velocity = command.speed_mps(sent)
         yaw_rate = command.yaw_rate(sent_steer, velocity, WHEELBASE)
@@ -103,6 +111,12 @@ def drive(*, seconds=120.0, image=None, quiet=False, base_speed=None,
         path.append(car.pose()[:2])
         states.append(state)
         braking.append(finish.braking)
+        window.sync()
+        if not window.is_running():
+            break
+        if watch:
+            next_frame += 1 / HZ
+            time.sleep(max(0.0, next_frame - time.monotonic()))
         if state == 'stopped':
             break
     else:
@@ -159,8 +173,10 @@ if __name__ == '__main__':
                         help='give up after this long; a guard, not a target')
     parser.add_argument('--image', help='write the path over a picture of the track')
     parser.add_argument('--speed', type=float, help='speed byte on the straights, 90 stop to 119 full')
+    parser.add_argument('--watch', action='store_true',
+                        help='MuJoCo 창을 열고 실시간 속도로 주행을 보여준다')
     parser.add_argument('--slow-corners', action='store_true',
                         help='코너에서 감속하던 옛 방식 (실차 기본값은 유지다)')
     args = parser.parse_args()
     drive(seconds=args.seconds, image=args.image, base_speed=args.speed,
-          slow_corners=args.slow_corners)
+          slow_corners=args.slow_corners, watch=args.watch)

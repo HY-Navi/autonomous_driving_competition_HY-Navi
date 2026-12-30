@@ -27,6 +27,7 @@ corridor rather than round the outside of it.
 import argparse
 import math
 import tempfile
+import time
 from pathlib import Path
 
 import cv2
@@ -42,7 +43,7 @@ from src.perception.signal import SignalWatch
 from .avoid import LAYOUTS, WIDTH, clearances, layout_file
 from .fixtures.build import LEFT_WALL, OBSTACLES, PLATE, RIGHT_WALL, cones as cone_list
 from .lap import HZ, draw
-from .scene import set_signal
+from .scene import set_signal, watching
 from .manual import PracticeCar, WHEELBASE, wheel_rate
 
 
@@ -163,7 +164,7 @@ def off_mat(poses):
 
 def drive(*, seconds=70.0, section='all', start=None, image=None, quiet=False,
           obstacles=None, vehicles=True, layout='drawn', trace=0,
-          signal_green_at=None, **tuning):
+          signal_green_at=None, watch=False, **tuning):
     """Returns (poses, states, hits, gaps).
 
     `signal_green_at` drives the real start: the light is red, the car waits
@@ -196,6 +197,10 @@ def drive(*, seconds=70.0, section='all', start=None, image=None, quiet=False,
     # used the commanded byte for this reason, and the same deadlock is
     # written up in sim/avoid.py. One model of the car, not two.
     sent, sent_steer = SPEED_STOP, 0.0
+    # See sim/lap.py: the window is optional and the pacing is what makes it
+    # worth looking at.
+    window = watching(car.model, car.data, watch)
+    next_frame = time.monotonic()
     for frame in range(int(seconds * HZ)):
         if watch is not None and not watch.go:
             if frame / HZ >= signal_green_at:
@@ -207,6 +212,10 @@ def drive(*, seconds=70.0, section='all', start=None, image=None, quiet=False,
                 car.drive(0.0, 0.0)
                 poses.append(car.pose())
                 states.append('signal')
+                window.sync()
+                if watch:
+                    next_frame += 1 / HZ
+                    time.sleep(max(0.0, next_frame - time.monotonic()))
                 continue
         velocity = command.speed_mps(sent)
         yaw_rate = command.yaw_rate(sent_steer, velocity, WHEELBASE)
@@ -250,6 +259,12 @@ def drive(*, seconds=70.0, section='all', start=None, image=None, quiet=False,
         poses.append(pose)
         states.append(state)
         hits |= touching(car)
+        window.sync()
+        if not window.is_running():
+            break
+        if watch:
+            next_frame += 1 / HZ
+            time.sleep(max(0.0, next_frame - time.monotonic()))
         seen_bottom = seen_bottom or pose[1] < BOTTOM_Y
         if section == 'cones' and cones.done and pose[1] < 0.0:
             break
@@ -324,6 +339,8 @@ if __name__ == '__main__':
                         help='the whole lap, or start at one mission')
     parser.add_argument('--layout', choices=sorted(LAYOUTS), default='drawn',
                         help='which draw to park the obstacle cars in')
+    parser.add_argument('--watch', action='store_true',
+                        help='MuJoCo 창을 열고 실시간 속도로 주행을 보여준다')
     parser.add_argument('--signal-green-at', type=float, default=None,
                         metavar='SECONDS',
                         help='빨간불로 시작해 이 시각에 초록으로 바꾼다')
@@ -336,4 +353,5 @@ if __name__ == '__main__':
         where = True if args.layout == 'drawn' else layout_file(obstacles, folder)
         drive(seconds=args.seconds, section=args.section, image=args.image,
               obstacles=obstacles, vehicles=where, layout=args.layout,
-              trace=args.trace, signal_green_at=args.signal_green_at)
+              trace=args.trace, signal_green_at=args.signal_green_at,
+              watch=args.watch)

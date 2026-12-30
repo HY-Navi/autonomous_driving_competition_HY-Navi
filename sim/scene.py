@@ -132,6 +132,50 @@ def wheel_contacts(model, data):
     return contacts
 
 
+class _NoWindow:
+    """What `watching` hands back when no window was asked for."""
+
+    def sync(self):
+        pass
+
+    def is_running(self):
+        return True
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def watching(model, data, enabled=True, *, distance=8.2, azimuth=90,
+             elevation=-80):
+    """A live window over a sim that is being stepped by somebody else.
+
+    `view` below opens a window and then spins on its own, which is for
+    looking at a standing scene. This one hands the window back so a driving
+    loop can step the physics and call `sync` each frame, and is a context
+    manager either way so the loop does not have to know whether a window
+    was wanted.
+
+    Over plain ssh there is no display and mujoco.viewer raises. That is not
+    a reason to lose the run, so the window is dropped with a line saying so
+    and the lap goes on headless.
+    """
+    if not enabled:
+        return _NoWindow()
+    try:
+        import mujoco.viewer
+        viewer = mujoco.viewer.launch_passive(model, data)
+    except Exception as problem:            # no display, no GLFW, no window
+        print(f'창을 열지 못해 그대로 진행합니다: {problem}', flush=True)
+        return _NoWindow()
+    viewer.cam.distance = distance
+    viewer.cam.azimuth = azimuth
+    viewer.cam.elevation = elevation
+    return viewer
+
+
 def view(model, data):
     import mujoco.viewer
     with mujoco.viewer.launch_passive(model, data) as viewer:
