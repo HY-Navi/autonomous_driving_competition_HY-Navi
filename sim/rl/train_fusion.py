@@ -6,13 +6,13 @@ from pathlib import Path
 
 import numpy as np
 
-from .fusion_policy import DEFAULT, KIND, read_policy
+from .fusion_policy import BASE_POLICY, KIND, read_policy
 from .local_mission import CRUISE, FIT, FPS, PROFILE, RESULTS, episode, init_worker, load_policy
 from .train_local import LOW, HIGH, NOISE, metrics, reward, save
 
 
 def run(pool, weights, cases, mode='fusion'):
-    jobs = [(weights, seed, side, scale, None, False, mode) for seed, side, scale in cases]
+    jobs = [(weights, seed, side, scale, None, False, mode, None) for seed, side, scale in cases]
     return list(pool.map(episode, jobs))
 
 
@@ -36,7 +36,7 @@ def train(pool, out, seed, epochs, pairs):
                 case = 1000000+epoch*pairs+j, (epoch+j)%2==0, float(rng.uniform(.4,1.))
                 for sign in (1,-1):
                     trial = np.clip(weights+sign*noise*direction, low, high)
-                    jobs.append((trial, *case, None, False, 'fusion'))
+                    jobs.append((trial, *case, None, False, 'fusion', None))
                 samples.append(dict(seed=case[0], inner=case[1], scale=case[2]))
             trials = list(pool.map(episode, jobs))
             steps += sum(round(r['total_s']*FPS) for r in trials)
@@ -85,7 +85,7 @@ def refine(pool, out):
         delta = rng.normal(size=len(initial))*np.r_[NOISE,.032]*.48
         for w in (centre+delta,centre-delta):
             proposals.append(np.clip(w,LOW+[.06],HIGH+[.30]))
-    jobs = [(w,*case,None,False,'fusion') for w in proposals for case in cases]
+    jobs = [(w,*case,None,False,'fusion',None) for w in proposals for case in cases]
     trials = list(pool.map(episode,jobs))
     total_steps = history[-1]['training_steps']+sum(round(r['total_s']*FPS) for r in trials)
     n = len(cases)
@@ -129,7 +129,7 @@ def evaluate(pool, weights, out, fresh=False):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--out', type=Path, default=DEFAULT.parent)
+    parser.add_argument('--out', type=Path, default=BASE_POLICY.parent)
     parser.add_argument('--workers', type=int, default=16)
     parser.add_argument('--pairs', type=int, default=8)
     parser.add_argument('--epochs', type=int, default=8)

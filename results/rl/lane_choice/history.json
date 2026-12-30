@@ -1,0 +1,2606 @@
+[
+  {
+    "epoch": 1,
+    "steps": 1160,
+    "weights": [
+      0.015919449749814043,
+      -0.025096844993752008,
+      -0.057256673244321384,
+      -0.005036466973614079,
+      0.007569142212844925,
+      -0.027363932482857244
+    ],
+    "validation": {
+      "completed": 50,
+      "statuses": {
+        "complete": 50,
+        "lane_exit": 5,
+        "lane_lost": 3,
+        "off_target": 2
+      },
+      "reward": 3.207990646591503,
+      "mean_error_m": 0.07536816384043449
+    },
+    "trials": [
+      {
+        "seed": 2000000,
+        "scenario": "recover",
+        "scale": 0.3734134861276577,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.703223380116001
+      },
+      {
+        "seed": 2000000,
+        "scenario": "recover",
+        "scale": 0.3734134861276577,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.887212455805021
+      },
+      {
+        "seed": 2000001,
+        "scenario": "entry",
+        "scale": 0.6116189810546788,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.732165338314865
+      },
+      {
+        "seed": 2000001,
+        "scenario": "entry",
+        "scale": 0.6116189810546788,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.522904106373122
+      },
+      {
+        "seed": 2000002,
+        "scenario": "exit",
+        "scale": 0.9874164099679238,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.986909725562038
+      },
+      {
+        "seed": 2000002,
+        "scenario": "exit",
+        "scale": 0.9874164099679238,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.021450699150415
+      },
+      {
+        "seed": 2000003,
+        "scenario": "recover",
+        "scale": 0.3557600561604379,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.748063546799206
+      },
+      {
+        "seed": 2000003,
+        "scenario": "recover",
+        "scale": 0.3557600561604379,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.629928272705718
+      },
+      {
+        "seed": 2000004,
+        "scenario": "entry",
+        "scale": 0.26437926142048285,
+        "steps": 18,
+        "status": "lane_exit",
+        "reward": -18.944546305131198
+      },
+      {
+        "seed": 2000004,
+        "scenario": "entry",
+        "scale": 0.26437926142048285,
+        "steps": 18,
+        "status": "lane_exit",
+        "reward": -18.944546305131198
+      },
+      {
+        "seed": 2000005,
+        "scenario": "exit",
+        "scale": 0.7170026445242798,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.339975332146162
+      },
+      {
+        "seed": 2000005,
+        "scenario": "exit",
+        "scale": 0.7170026445242798,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.357075126166144
+      },
+      {
+        "seed": 2000006,
+        "scenario": "recover",
+        "scale": 0.6495114222546919,
+        "steps": 54,
+        "status": "off_target",
+        "reward": -8.454574334920393
+      },
+      {
+        "seed": 2000006,
+        "scenario": "recover",
+        "scale": 0.6495114222546919,
+        "steps": 54,
+        "status": "off_target",
+        "reward": -8.896477900541251
+      },
+      {
+        "seed": 2000007,
+        "scenario": "entry",
+        "scale": 0.9385695138075698,
+        "steps": 22,
+        "status": "lane_exit",
+        "reward": -18.699641847438663
+      },
+      {
+        "seed": 2000007,
+        "scenario": "entry",
+        "scale": 0.9385695138075698,
+        "steps": 22,
+        "status": "lane_exit",
+        "reward": -18.699641847438663
+      },
+      {
+        "seed": 2000008,
+        "scenario": "exit",
+        "scale": 0.5490165303791503,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.225571108342259
+      },
+      {
+        "seed": 2000008,
+        "scenario": "exit",
+        "scale": 0.5490165303791503,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.854611482968722
+      },
+      {
+        "seed": 2000009,
+        "scenario": "recover",
+        "scale": 0.8940153787694516,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.075082403793308
+      },
+      {
+        "seed": 2000009,
+        "scenario": "recover",
+        "scale": 0.8940153787694516,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.491059862634448
+      },
+      {
+        "seed": 2000010,
+        "scenario": "entry",
+        "scale": 0.7412714674689743,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.172191550032588
+      },
+      {
+        "seed": 2000010,
+        "scenario": "entry",
+        "scale": 0.7412714674689743,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.914154952540167
+      },
+      {
+        "seed": 2000011,
+        "scenario": "exit",
+        "scale": 0.37581879168739085,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.686059921476528
+      },
+      {
+        "seed": 2000011,
+        "scenario": "exit",
+        "scale": 0.37581879168739085,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.929852234767394
+      }
+    ]
+  },
+  {
+    "epoch": 2,
+    "steps": 2222,
+    "weights": [
+      0.22763433436923092,
+      -0.00599278704652426,
+      0.018492213298146723,
+      0.017426656378016794,
+      0.010912944044883155,
+      0.010878438930213733
+    ],
+    "validation": {
+      "completed": 50,
+      "statuses": {
+        "complete": 50,
+        "off_target": 2,
+        "lane_exit": 5,
+        "lane_lost": 3
+      },
+      "reward": 3.397773994512578,
+      "mean_error_m": 0.07167002339330494
+    },
+    "trials": [
+      {
+        "seed": 2000012,
+        "scenario": "entry",
+        "scale": 0.40262502891037677,
+        "steps": 7,
+        "status": "lane_lost",
+        "reward": -12.82517407230503
+      },
+      {
+        "seed": 2000012,
+        "scenario": "entry",
+        "scale": 0.40262502891037677,
+        "steps": 7,
+        "status": "lane_lost",
+        "reward": -12.82517407230503
+      },
+      {
+        "seed": 2000013,
+        "scenario": "exit",
+        "scale": 0.9672618567226046,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.220190965994841
+      },
+      {
+        "seed": 2000013,
+        "scenario": "exit",
+        "scale": 0.9672618567226046,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.2223524979826355
+      },
+      {
+        "seed": 2000014,
+        "scenario": "recover",
+        "scale": 0.5583264902199321,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.005206115191052
+      },
+      {
+        "seed": 2000014,
+        "scenario": "recover",
+        "scale": 0.5583264902199321,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.087302834658153
+      },
+      {
+        "seed": 2000015,
+        "scenario": "entry",
+        "scale": 0.7433934518277894,
+        "steps": 19,
+        "status": "lane_exit",
+        "reward": -18.34884524312391
+      },
+      {
+        "seed": 2000015,
+        "scenario": "entry",
+        "scale": 0.7433934518277894,
+        "steps": 19,
+        "status": "lane_exit",
+        "reward": -18.34884524312391
+      },
+      {
+        "seed": 2000016,
+        "scenario": "exit",
+        "scale": 0.6768450200070809,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.6404482951348704
+      },
+      {
+        "seed": 2000016,
+        "scenario": "exit",
+        "scale": 0.6768450200070809,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.594631427598423
+      },
+      {
+        "seed": 2000017,
+        "scenario": "recover",
+        "scale": 0.5056034811588332,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.800958555099593
+      },
+      {
+        "seed": 2000017,
+        "scenario": "recover",
+        "scale": 0.5056034811588332,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.9197249463543855
+      },
+      {
+        "seed": 2000018,
+        "scenario": "entry",
+        "scale": 0.3532583246796504,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.583853759023896
+      },
+      {
+        "seed": 2000018,
+        "scenario": "entry",
+        "scale": 0.3532583246796504,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.763660924746628
+      },
+      {
+        "seed": 2000019,
+        "scenario": "exit",
+        "scale": 0.6109187382541266,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.689813656783465
+      },
+      {
+        "seed": 2000019,
+        "scenario": "exit",
+        "scale": 0.6109187382541266,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.552761355052406
+      },
+      {
+        "seed": 2000020,
+        "scenario": "recover",
+        "scale": 0.7644558061814504,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.350568750944825
+      },
+      {
+        "seed": 2000020,
+        "scenario": "recover",
+        "scale": 0.7644558061814504,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.502311377532874
+      },
+      {
+        "seed": 2000021,
+        "scenario": "entry",
+        "scale": 0.6357435521648753,
+        "steps": 19,
+        "status": "lane_exit",
+        "reward": -18.954225466514394
+      },
+      {
+        "seed": 2000021,
+        "scenario": "entry",
+        "scale": 0.6357435521648753,
+        "steps": 19,
+        "status": "lane_exit",
+        "reward": -18.954225466514394
+      },
+      {
+        "seed": 2000022,
+        "scenario": "exit",
+        "scale": 0.5535034235046961,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.901449412829069
+      },
+      {
+        "seed": 2000022,
+        "scenario": "exit",
+        "scale": 0.5535034235046961,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.578593909054215
+      },
+      {
+        "seed": 2000023,
+        "scenario": "recover",
+        "scale": 0.5162110892697247,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.286523090550651
+      },
+      {
+        "seed": 2000023,
+        "scenario": "recover",
+        "scale": 0.5162110892697247,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.3785992743519015
+      }
+    ]
+  },
+  {
+    "epoch": 3,
+    "steps": 3446,
+    "weights": [
+      0.2370111792372013,
+      -0.007209929576428652,
+      0.01672497229154647,
+      0.018235895776006195,
+      -0.0013284963142142715,
+      -0.017402553487013417
+    ],
+    "validation": {
+      "completed": 51,
+      "statuses": {
+        "complete": 51,
+        "lane_exit": 5,
+        "lane_lost": 3,
+        "off_target": 1
+      },
+      "reward": 3.413409107390104,
+      "mean_error_m": 0.07132018954449641
+    },
+    "trials": [
+      {
+        "seed": 2000024,
+        "scenario": "exit",
+        "scale": 0.6318797136658383,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.430923494825246
+      },
+      {
+        "seed": 2000024,
+        "scenario": "exit",
+        "scale": 0.6318797136658383,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.540493199945117
+      },
+      {
+        "seed": 2000025,
+        "scenario": "recover",
+        "scale": 0.4059881566981359,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.6796850612002245
+      },
+      {
+        "seed": 2000025,
+        "scenario": "recover",
+        "scale": 0.4059881566981359,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.634203958635046
+      },
+      {
+        "seed": 2000026,
+        "scenario": "entry",
+        "scale": 0.42372708689702404,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.522504945335951
+      },
+      {
+        "seed": 2000026,
+        "scenario": "entry",
+        "scale": 0.42372708689702404,
+        "steps": 54,
+        "status": "complete",
+        "reward": 9.12978014488144
+      },
+      {
+        "seed": 2000027,
+        "scenario": "exit",
+        "scale": 0.3642895142796805,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.396629295634698
+      },
+      {
+        "seed": 2000027,
+        "scenario": "exit",
+        "scale": 0.3642895142796805,
+        "steps": 54,
+        "status": "complete",
+        "reward": 4.31143479002758
+      },
+      {
+        "seed": 2000028,
+        "scenario": "recover",
+        "scale": 0.34617683198310195,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.886344695774257
+      },
+      {
+        "seed": 2000028,
+        "scenario": "recover",
+        "scale": 0.34617683198310195,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.0343211026164525
+      },
+      {
+        "seed": 2000029,
+        "scenario": "entry",
+        "scale": 0.4042080251830774,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.611699996560475
+      },
+      {
+        "seed": 2000029,
+        "scenario": "entry",
+        "scale": 0.4042080251830774,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.874863671724243
+      },
+      {
+        "seed": 2000030,
+        "scenario": "exit",
+        "scale": 0.297357470871996,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.953530424897763
+      },
+      {
+        "seed": 2000030,
+        "scenario": "exit",
+        "scale": 0.297357470871996,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.959808850335557
+      },
+      {
+        "seed": 2000031,
+        "scenario": "recover",
+        "scale": 0.5650536800401612,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.955066225986341
+      },
+      {
+        "seed": 2000031,
+        "scenario": "recover",
+        "scale": 0.5650536800401612,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.060511961086723
+      },
+      {
+        "seed": 2000032,
+        "scenario": "entry",
+        "scale": 0.6306954670739979,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.9175900774764845
+      },
+      {
+        "seed": 2000032,
+        "scenario": "entry",
+        "scale": 0.6306954670739979,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.775438516218279
+      },
+      {
+        "seed": 2000033,
+        "scenario": "exit",
+        "scale": 0.6312841978567831,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.8026714286475
+      },
+      {
+        "seed": 2000033,
+        "scenario": "exit",
+        "scale": 0.6312841978567831,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.282278217251263
+      },
+      {
+        "seed": 2000034,
+        "scenario": "recover",
+        "scale": 0.7347897628346369,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.578726131846265
+      },
+      {
+        "seed": 2000034,
+        "scenario": "recover",
+        "scale": 0.7347897628346369,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.053210141027759
+      },
+      {
+        "seed": 2000035,
+        "scenario": "entry",
+        "scale": 0.8479130073744164,
+        "steps": 18,
+        "status": "lane_exit",
+        "reward": -19.14586434873042
+      },
+      {
+        "seed": 2000035,
+        "scenario": "entry",
+        "scale": 0.8479130073744164,
+        "steps": 18,
+        "status": "lane_exit",
+        "reward": -19.14586434873042
+      }
+    ]
+  },
+  {
+    "epoch": 4,
+    "steps": 4742,
+    "weights": [
+      0.3395289945261317,
+      -0.026684887673567696,
+      0.03281256413159726,
+      0.030843187341851735,
+      -0.00423677493942193,
+      0.0449689346569957
+    ],
+    "validation": {
+      "completed": 49,
+      "statuses": {
+        "complete": 49,
+        "off_target": 3,
+        "lane_exit": 5,
+        "lane_lost": 3
+      },
+      "reward": 3.4497221017486437,
+      "mean_error_m": 0.06919566171428511
+    },
+    "trials": [
+      {
+        "seed": 2000036,
+        "scenario": "recover",
+        "scale": 0.29827095525933023,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.945346881918924
+      },
+      {
+        "seed": 2000036,
+        "scenario": "recover",
+        "scale": 0.29827095525933023,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.83923496708721
+      },
+      {
+        "seed": 2000037,
+        "scenario": "entry",
+        "scale": 0.8452942104230916,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.587177868287927
+      },
+      {
+        "seed": 2000037,
+        "scenario": "entry",
+        "scale": 0.8452942104230916,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.372591865319874
+      },
+      {
+        "seed": 2000038,
+        "scenario": "exit",
+        "scale": 0.8167584681937424,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.270421451235007
+      },
+      {
+        "seed": 2000038,
+        "scenario": "exit",
+        "scale": 0.8167584681937424,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.3426143716980645
+      },
+      {
+        "seed": 2000039,
+        "scenario": "recover",
+        "scale": 0.6758895877708981,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.27101206259736
+      },
+      {
+        "seed": 2000039,
+        "scenario": "recover",
+        "scale": 0.6758895877708981,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.423530614690599
+      },
+      {
+        "seed": 2000040,
+        "scenario": "entry",
+        "scale": 0.49664762890395875,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.067318732879452
+      },
+      {
+        "seed": 2000040,
+        "scenario": "entry",
+        "scale": 0.49664762890395875,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.372682988090704
+      },
+      {
+        "seed": 2000041,
+        "scenario": "exit",
+        "scale": 0.5488818415429129,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.021806987118952
+      },
+      {
+        "seed": 2000041,
+        "scenario": "exit",
+        "scale": 0.5488818415429129,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.993587142821772
+      },
+      {
+        "seed": 2000042,
+        "scenario": "recover",
+        "scale": 0.3678007009988564,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.998955517187003
+      },
+      {
+        "seed": 2000042,
+        "scenario": "recover",
+        "scale": 0.3678007009988564,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.611741573732161
+      },
+      {
+        "seed": 2000043,
+        "scenario": "entry",
+        "scale": 0.8700008212594614,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.074397900367584
+      },
+      {
+        "seed": 2000043,
+        "scenario": "entry",
+        "scale": 0.8700008212594614,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.3204497681293
+      },
+      {
+        "seed": 2000044,
+        "scenario": "exit",
+        "scale": 0.7541143955173815,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.623062797454654
+      },
+      {
+        "seed": 2000044,
+        "scenario": "exit",
+        "scale": 0.7541143955173815,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.729365532759013
+      },
+      {
+        "seed": 2000045,
+        "scenario": "recover",
+        "scale": 0.2514798072249077,
+        "steps": 54,
+        "status": "off_target",
+        "reward": -8.44222990323133
+      },
+      {
+        "seed": 2000045,
+        "scenario": "recover",
+        "scale": 0.2514798072249077,
+        "steps": 54,
+        "status": "off_target",
+        "reward": -8.44222990323133
+      },
+      {
+        "seed": 2000046,
+        "scenario": "entry",
+        "scale": 0.538869082298753,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.340844206713697
+      },
+      {
+        "seed": 2000046,
+        "scenario": "entry",
+        "scale": 0.538869082298753,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.537273539490416
+      },
+      {
+        "seed": 2000047,
+        "scenario": "exit",
+        "scale": 0.4526791282080534,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.771931546183222
+      },
+      {
+        "seed": 2000047,
+        "scenario": "exit",
+        "scale": 0.4526791282080534,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.676308221258399
+      }
+    ]
+  },
+  {
+    "epoch": 5,
+    "steps": 5874,
+    "weights": [
+      0.33104170506265196,
+      -0.02901560888861171,
+      0.002987820576978212,
+      0.02191137767524805,
+      -0.0011390582922712333,
+      0.022066681949834126
+    ],
+    "validation": {
+      "completed": 49,
+      "statuses": {
+        "complete": 49,
+        "off_target": 3,
+        "lane_exit": 5,
+        "lane_lost": 3
+      },
+      "reward": 3.4768384914808994,
+      "mean_error_m": 0.06906417314280322
+    },
+    "trials": [
+      {
+        "seed": 2000048,
+        "scenario": "entry",
+        "scale": 0.4177763639188059,
+        "steps": 18,
+        "status": "lane_lost",
+        "reward": -16.095867268355143
+      },
+      {
+        "seed": 2000048,
+        "scenario": "entry",
+        "scale": 0.4177763639188059,
+        "steps": 18,
+        "status": "lane_lost",
+        "reward": -16.095867268355143
+      },
+      {
+        "seed": 2000049,
+        "scenario": "exit",
+        "scale": 0.7033415675334571,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.881794873173301
+      },
+      {
+        "seed": 2000049,
+        "scenario": "exit",
+        "scale": 0.7033415675334571,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.013563947740264
+      },
+      {
+        "seed": 2000050,
+        "scenario": "recover",
+        "scale": 0.7592335823639125,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.1770265558229225
+      },
+      {
+        "seed": 2000050,
+        "scenario": "recover",
+        "scale": 0.7592335823639125,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.09521384041569
+      },
+      {
+        "seed": 2000051,
+        "scenario": "entry",
+        "scale": 0.495976715744338,
+        "steps": 8,
+        "status": "lane_lost",
+        "reward": -12.790806992211525
+      },
+      {
+        "seed": 2000051,
+        "scenario": "entry",
+        "scale": 0.495976715744338,
+        "steps": 8,
+        "status": "lane_lost",
+        "reward": -12.790806992211525
+      },
+      {
+        "seed": 2000052,
+        "scenario": "exit",
+        "scale": 0.8298398802065515,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.5778330100818465
+      },
+      {
+        "seed": 2000052,
+        "scenario": "exit",
+        "scale": 0.8298398802065515,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.475503934983529
+      },
+      {
+        "seed": 2000053,
+        "scenario": "recover",
+        "scale": 0.7614660270313892,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.271274842267307
+      },
+      {
+        "seed": 2000053,
+        "scenario": "recover",
+        "scale": 0.7614660270313892,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.3339939865368375
+      },
+      {
+        "seed": 2000054,
+        "scenario": "entry",
+        "scale": 0.47424715915236215,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.38506647631166
+      },
+      {
+        "seed": 2000054,
+        "scenario": "entry",
+        "scale": 0.47424715915236215,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.167502988121958
+      },
+      {
+        "seed": 2000055,
+        "scenario": "exit",
+        "scale": 0.3528661132555978,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.319177496392623
+      },
+      {
+        "seed": 2000055,
+        "scenario": "exit",
+        "scale": 0.3528661132555978,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.199442771179751
+      },
+      {
+        "seed": 2000056,
+        "scenario": "recover",
+        "scale": 0.8524677089357924,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.245403516692547
+      },
+      {
+        "seed": 2000056,
+        "scenario": "recover",
+        "scale": 0.8524677089357924,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.430183734664845
+      },
+      {
+        "seed": 2000057,
+        "scenario": "entry",
+        "scale": 0.646538281185638,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.118138941639502
+      },
+      {
+        "seed": 2000057,
+        "scenario": "entry",
+        "scale": 0.646538281185638,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.02914195490278
+      },
+      {
+        "seed": 2000058,
+        "scenario": "exit",
+        "scale": 0.6459534223592718,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.264602626541176
+      },
+      {
+        "seed": 2000058,
+        "scenario": "exit",
+        "scale": 0.6459534223592718,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.311855973220745
+      },
+      {
+        "seed": 2000059,
+        "scenario": "recover",
+        "scale": 0.3268807109919747,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.982617474431084
+      },
+      {
+        "seed": 2000059,
+        "scenario": "recover",
+        "scale": 0.3268807109919747,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.927908372780719
+      }
+    ]
+  },
+  {
+    "epoch": 6,
+    "steps": 6958,
+    "weights": [
+      0.36856186244178807,
+      0.0004758613765123284,
+      0.01977160822412242,
+      -0.015654518008876284,
+      0.0025402292000880006,
+      0.0046898485464426445
+    ],
+    "validation": {
+      "completed": 49,
+      "statuses": {
+        "complete": 49,
+        "off_target": 3,
+        "lane_exit": 5,
+        "lane_lost": 3
+      },
+      "reward": 3.4585004153102217,
+      "mean_error_m": 0.07004992176996727
+    },
+    "trials": [
+      {
+        "seed": 2000060,
+        "scenario": "exit",
+        "scale": 0.25924550389476453,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.6432592892609055
+      },
+      {
+        "seed": 2000060,
+        "scenario": "exit",
+        "scale": 0.25924550389476453,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.81105082287934
+      },
+      {
+        "seed": 2000061,
+        "scenario": "recover",
+        "scale": 0.6227221399858645,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.971081267281415
+      },
+      {
+        "seed": 2000061,
+        "scenario": "recover",
+        "scale": 0.6227221399858645,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.884877726085367
+      },
+      {
+        "seed": 2000062,
+        "scenario": "entry",
+        "scale": 0.5133156707359312,
+        "steps": 18,
+        "status": "lane_lost",
+        "reward": -16.729803108206326
+      },
+      {
+        "seed": 2000062,
+        "scenario": "entry",
+        "scale": 0.5133156707359312,
+        "steps": 18,
+        "status": "lane_lost",
+        "reward": -16.729803108206326
+      },
+      {
+        "seed": 2000063,
+        "scenario": "exit",
+        "scale": 0.35426345267740333,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.497296070401644
+      },
+      {
+        "seed": 2000063,
+        "scenario": "exit",
+        "scale": 0.35426345267740333,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.371577561690522
+      },
+      {
+        "seed": 2000064,
+        "scenario": "recover",
+        "scale": 0.7992201732021579,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.807963695695174
+      },
+      {
+        "seed": 2000064,
+        "scenario": "recover",
+        "scale": 0.7992201732021579,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.286521173790275
+      },
+      {
+        "seed": 2000065,
+        "scenario": "entry",
+        "scale": 0.3548992249195472,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.111118656957206
+      },
+      {
+        "seed": 2000065,
+        "scenario": "entry",
+        "scale": 0.3548992249195472,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.941747302837903
+      },
+      {
+        "seed": 2000066,
+        "scenario": "exit",
+        "scale": 0.9255796234493556,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.565516488438229
+      },
+      {
+        "seed": 2000066,
+        "scenario": "exit",
+        "scale": 0.9255796234493556,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.742525549637612
+      },
+      {
+        "seed": 2000067,
+        "scenario": "recover",
+        "scale": 0.6479856829946814,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.733492110484434
+      },
+      {
+        "seed": 2000067,
+        "scenario": "recover",
+        "scale": 0.6479856829946814,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.243766895139899
+      },
+      {
+        "seed": 2000068,
+        "scenario": "entry",
+        "scale": 0.2601202557164162,
+        "steps": 20,
+        "status": "lane_lost",
+        "reward": -16.55402732721562
+      },
+      {
+        "seed": 2000068,
+        "scenario": "entry",
+        "scale": 0.2601202557164162,
+        "steps": 20,
+        "status": "lane_lost",
+        "reward": -16.55402732721562
+      },
+      {
+        "seed": 2000069,
+        "scenario": "exit",
+        "scale": 0.6384697699816178,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.678967841347584
+      },
+      {
+        "seed": 2000069,
+        "scenario": "exit",
+        "scale": 0.6384697699816178,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.782710220625278
+      },
+      {
+        "seed": 2000070,
+        "scenario": "recover",
+        "scale": 0.8760437676044358,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.273911281454076
+      },
+      {
+        "seed": 2000070,
+        "scenario": "recover",
+        "scale": 0.8760437676044358,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.059182628836294
+      },
+      {
+        "seed": 2000071,
+        "scenario": "entry",
+        "scale": 0.6151470637417014,
+        "steps": 18,
+        "status": "lane_exit",
+        "reward": -18.603602643862693
+      },
+      {
+        "seed": 2000071,
+        "scenario": "entry",
+        "scale": 0.6151470637417014,
+        "steps": 18,
+        "status": "lane_exit",
+        "reward": -18.603602643862693
+      }
+    ]
+  },
+  {
+    "epoch": 7,
+    "steps": 8162,
+    "weights": [
+      0.263594012192426,
+      -0.025685835815902194,
+      -0.016101030804728817,
+      0.015043313687775242,
+      -0.001387062292209309,
+      -0.025930309666981798
+    ],
+    "validation": {
+      "completed": 50,
+      "statuses": {
+        "complete": 50,
+        "off_target": 2,
+        "lane_exit": 5,
+        "lane_lost": 3
+      },
+      "reward": 3.437582594369894,
+      "mean_error_m": 0.07036337778012448
+    },
+    "trials": [
+      {
+        "seed": 2000072,
+        "scenario": "recover",
+        "scale": 0.6468025496685703,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.258962949306008
+      },
+      {
+        "seed": 2000072,
+        "scenario": "recover",
+        "scale": 0.6468025496685703,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.956642581696246
+      },
+      {
+        "seed": 2000073,
+        "scenario": "entry",
+        "scale": 0.7440947357889047,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.684971630610368
+      },
+      {
+        "seed": 2000073,
+        "scenario": "entry",
+        "scale": 0.7440947357889047,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.629252957829224
+      },
+      {
+        "seed": 2000074,
+        "scenario": "exit",
+        "scale": 0.9195924176441639,
+        "steps": 54,
+        "status": "complete",
+        "reward": 4.834326405931685
+      },
+      {
+        "seed": 2000074,
+        "scenario": "exit",
+        "scale": 0.9195924176441639,
+        "steps": 54,
+        "status": "complete",
+        "reward": 4.938093648565304
+      },
+      {
+        "seed": 2000075,
+        "scenario": "recover",
+        "scale": 0.6611202065674795,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.445674028583044
+      },
+      {
+        "seed": 2000075,
+        "scenario": "recover",
+        "scale": 0.6611202065674795,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.608989202893647
+      },
+      {
+        "seed": 2000076,
+        "scenario": "entry",
+        "scale": 0.6418436668265379,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.168769598522886
+      },
+      {
+        "seed": 2000076,
+        "scenario": "entry",
+        "scale": 0.6418436668265379,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.932989478938384
+      },
+      {
+        "seed": 2000077,
+        "scenario": "exit",
+        "scale": 0.3492527892340159,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.61950391551525
+      },
+      {
+        "seed": 2000077,
+        "scenario": "exit",
+        "scale": 0.3492527892340159,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.445415572940826
+      },
+      {
+        "seed": 2000078,
+        "scenario": "recover",
+        "scale": 0.6123781628678683,
+        "steps": 54,
+        "status": "off_target",
+        "reward": -8.988887734541084
+      },
+      {
+        "seed": 2000078,
+        "scenario": "recover",
+        "scale": 0.6123781628678683,
+        "steps": 54,
+        "status": "off_target",
+        "reward": -8.95089138639393
+      },
+      {
+        "seed": 2000079,
+        "scenario": "entry",
+        "scale": 0.6222080223911276,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.271150440770029
+      },
+      {
+        "seed": 2000079,
+        "scenario": "entry",
+        "scale": 0.6222080223911276,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.882600025020148
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.665253277793031
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "off_target",
+        "reward": 4.351415654709428
+      },
+      {
+        "seed": 2000081,
+        "scenario": "recover",
+        "scale": 0.7871198016154035,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.008560191838517
+      },
+      {
+        "seed": 2000081,
+        "scenario": "recover",
+        "scale": 0.7871198016154035,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.984739996496701
+      },
+      {
+        "seed": 2000082,
+        "scenario": "entry",
+        "scale": 0.9030227821538063,
+        "steps": 8,
+        "status": "lane_lost",
+        "reward": -13.000438120433286
+      },
+      {
+        "seed": 2000082,
+        "scenario": "entry",
+        "scale": 0.9030227821538063,
+        "steps": 8,
+        "status": "lane_lost",
+        "reward": -13.000438120433286
+      },
+      {
+        "seed": 2000083,
+        "scenario": "exit",
+        "scale": 0.8547770555817582,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.49543426793278
+      },
+      {
+        "seed": 2000083,
+        "scenario": "exit",
+        "scale": 0.8547770555817582,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.517523270123389
+      }
+    ]
+  },
+  {
+    "epoch": 8,
+    "steps": 9380,
+    "weights": [
+      0.11050524050777219,
+      -0.016142591017320615,
+      0.031073761117501493,
+      0.017873406754849837,
+      -0.005104491293888727,
+      0.022485504241083733
+    ],
+    "validation": {
+      "completed": 51,
+      "statuses": {
+        "complete": 51,
+        "lane_exit": 5,
+        "lane_lost": 3,
+        "off_target": 1
+      },
+      "reward": 3.2371780218579507,
+      "mean_error_m": 0.07464867187852267
+    },
+    "trials": [
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 44,
+        "status": "lane_exit",
+        "reward": -14.429382864304845
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.986484128001932
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.748237943429152
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "off_target",
+        "reward": 4.417345245505421
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.653558088653039
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "off_target",
+        "reward": 4.392144195977107
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.611840424998527
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "off_target",
+        "reward": 4.575816571463031
+      },
+      {
+        "seed": 2000088,
+        "scenario": "exit",
+        "scale": 0.7750528187044295,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.867253959184692
+      },
+      {
+        "seed": 2000088,
+        "scenario": "exit",
+        "scale": 0.7750528187044295,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.9250597852865186
+      },
+      {
+        "seed": 2000089,
+        "scenario": "recover",
+        "scale": 0.30923675811786744,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.200013778474269
+      },
+      {
+        "seed": 2000089,
+        "scenario": "recover",
+        "scale": 0.30923675811786744,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.2911560429711315
+      },
+      {
+        "seed": 2000090,
+        "scenario": "entry",
+        "scale": 0.856110522360939,
+        "steps": 20,
+        "status": "lane_exit",
+        "reward": -19.019162232923485
+      },
+      {
+        "seed": 2000090,
+        "scenario": "entry",
+        "scale": 0.856110522360939,
+        "steps": 20,
+        "status": "lane_exit",
+        "reward": -19.019162232923485
+      },
+      {
+        "seed": 2000091,
+        "scenario": "exit",
+        "scale": 0.4859651102349358,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.424922784504391
+      },
+      {
+        "seed": 2000091,
+        "scenario": "exit",
+        "scale": 0.4859651102349358,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.456896556634228
+      },
+      {
+        "seed": 2000092,
+        "scenario": "recover",
+        "scale": 0.7042059805982399,
+        "steps": 54,
+        "status": "complete",
+        "reward": 4.37533893366955
+      },
+      {
+        "seed": 2000092,
+        "scenario": "recover",
+        "scale": 0.7042059805982399,
+        "steps": 54,
+        "status": "complete",
+        "reward": 3.660649966058065
+      },
+      {
+        "seed": 2000093,
+        "scenario": "entry",
+        "scale": 0.6755543245515893,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.688158243808961
+      },
+      {
+        "seed": 2000093,
+        "scenario": "entry",
+        "scale": 0.6755543245515893,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.097796053052123
+      },
+      {
+        "seed": 2000094,
+        "scenario": "exit",
+        "scale": 0.28779035312189194,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.155695668206719
+      },
+      {
+        "seed": 2000094,
+        "scenario": "exit",
+        "scale": 0.28779035312189194,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.379926154693281
+      },
+      {
+        "seed": 2000095,
+        "scenario": "recover",
+        "scale": 0.3295198974570381,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.424290635359329
+      },
+      {
+        "seed": 2000095,
+        "scenario": "recover",
+        "scale": 0.3295198974570381,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.52775230817314
+      }
+    ]
+  },
+  {
+    "epoch": 9,
+    "steps": 10531,
+    "weights": [
+      0.1719671137725841,
+      -0.00773141978546674,
+      0.010387295988475027,
+      0.015530237681356734,
+      -0.012236232581668349,
+      0.019195722284430332
+    ],
+    "validation": {
+      "completed": 50,
+      "statuses": {
+        "complete": 50,
+        "lane_exit": 5,
+        "lane_lost": 3,
+        "off_target": 2
+      },
+      "reward": 3.245324664477369,
+      "mean_error_m": 0.07450884265618314
+    },
+    "trials": [
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "off_target",
+        "reward": 4.111263996894733
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.615525331712884
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "off_target",
+        "reward": 4.708845484610719
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.617148562720349
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.1531577472532515
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 47,
+        "status": "lane_exit",
+        "reward": -14.23348193648352
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.0264061193779614
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.05702384706063
+      },
+      {
+        "seed": 2000100,
+        "scenario": "recover",
+        "scale": 0.6276194735391754,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.266609602762192
+      },
+      {
+        "seed": 2000100,
+        "scenario": "recover",
+        "scale": 0.6276194735391754,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.248672083481284
+      },
+      {
+        "seed": 2000101,
+        "scenario": "entry",
+        "scale": 0.3369976246890254,
+        "steps": 20,
+        "status": "lane_lost",
+        "reward": -16.483919645579313
+      },
+      {
+        "seed": 2000101,
+        "scenario": "entry",
+        "scale": 0.3369976246890254,
+        "steps": 20,
+        "status": "lane_lost",
+        "reward": -16.483919645579313
+      },
+      {
+        "seed": 2000102,
+        "scenario": "exit",
+        "scale": 0.7169609570364247,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.013699629508887
+      },
+      {
+        "seed": 2000102,
+        "scenario": "exit",
+        "scale": 0.7169609570364247,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.060097308714379
+      },
+      {
+        "seed": 2000103,
+        "scenario": "recover",
+        "scale": 0.8098610650685788,
+        "steps": 54,
+        "status": "off_target",
+        "reward": -6.7740146829751735
+      },
+      {
+        "seed": 2000103,
+        "scenario": "recover",
+        "scale": 0.8098610650685788,
+        "steps": 54,
+        "status": "off_target",
+        "reward": -6.763213718230418
+      },
+      {
+        "seed": 2000104,
+        "scenario": "entry",
+        "scale": 0.7783778339731054,
+        "steps": 19,
+        "status": "lane_exit",
+        "reward": -19.10681539829139
+      },
+      {
+        "seed": 2000104,
+        "scenario": "entry",
+        "scale": 0.7783778339731054,
+        "steps": 19,
+        "status": "lane_exit",
+        "reward": -19.10681539829139
+      },
+      {
+        "seed": 2000105,
+        "scenario": "exit",
+        "scale": 0.82594502289561,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.589413571890469
+      },
+      {
+        "seed": 2000105,
+        "scenario": "exit",
+        "scale": 0.82594502289561,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.494130070221745
+      },
+      {
+        "seed": 2000106,
+        "scenario": "recover",
+        "scale": 0.773390560896063,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.855097127539363
+      },
+      {
+        "seed": 2000106,
+        "scenario": "recover",
+        "scale": 0.773390560896063,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.042778433254225
+      },
+      {
+        "seed": 2000107,
+        "scenario": "entry",
+        "scale": 0.37410683792816846,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.64331615113285
+      },
+      {
+        "seed": 2000107,
+        "scenario": "entry",
+        "scale": 0.37410683792816846,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.62503514390828
+      }
+    ]
+  },
+  {
+    "epoch": 10,
+    "steps": 11613,
+    "weights": [
+      0.11213590709778681,
+      -0.012609333856545321,
+      0.0064383151783673626,
+      0.0026510214290767792,
+      -0.0027864145565056194,
+      -0.0324178355886078
+    ],
+    "validation": {
+      "completed": 51,
+      "statuses": {
+        "complete": 51,
+        "lane_exit": 5,
+        "lane_lost": 3,
+        "off_target": 1
+      },
+      "reward": 3.1930227036241536,
+      "mean_error_m": 0.07565541870920334
+    },
+    "trials": [
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "off_target",
+        "reward": 3.446516676555229
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.850939939392385
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.134418347034024
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 41,
+        "status": "lane_exit",
+        "reward": -14.862167658126772
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.021662708996805
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 50,
+        "status": "lane_exit",
+        "reward": -14.105138570776578
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 47,
+        "status": "lane_exit",
+        "reward": -14.158287046255332
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.945728096586555
+      },
+      {
+        "seed": 2000112,
+        "scenario": "entry",
+        "scale": 0.9915042466875007,
+        "steps": 6,
+        "status": "lane_lost",
+        "reward": -12.774110419919834
+      },
+      {
+        "seed": 2000112,
+        "scenario": "entry",
+        "scale": 0.9915042466875007,
+        "steps": 6,
+        "status": "lane_lost",
+        "reward": -12.774110419919834
+      },
+      {
+        "seed": 2000113,
+        "scenario": "exit",
+        "scale": 0.30922667816607285,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.2692200878281295
+      },
+      {
+        "seed": 2000113,
+        "scenario": "exit",
+        "scale": 0.30922667816607285,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.306474349826206
+      },
+      {
+        "seed": 2000114,
+        "scenario": "recover",
+        "scale": 0.8315948126101965,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.473336472065277
+      },
+      {
+        "seed": 2000114,
+        "scenario": "recover",
+        "scale": 0.8315948126101965,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.877553705448063
+      },
+      {
+        "seed": 2000115,
+        "scenario": "entry",
+        "scale": 0.8621051046721694,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.7409067344907925
+      },
+      {
+        "seed": 2000115,
+        "scenario": "entry",
+        "scale": 0.8621051046721694,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.892317588325201
+      },
+      {
+        "seed": 2000116,
+        "scenario": "exit",
+        "scale": 0.6600651412810771,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.886371562570219
+      },
+      {
+        "seed": 2000116,
+        "scenario": "exit",
+        "scale": 0.6600651412810771,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.863438452142064
+      },
+      {
+        "seed": 2000117,
+        "scenario": "recover",
+        "scale": 0.8934086054709397,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.031026932530601
+      },
+      {
+        "seed": 2000117,
+        "scenario": "recover",
+        "scale": 0.8934086054709397,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.578419312023855
+      },
+      {
+        "seed": 2000118,
+        "scenario": "entry",
+        "scale": 0.6465064166978803,
+        "steps": 7,
+        "status": "lane_lost",
+        "reward": -12.756080838757375
+      },
+      {
+        "seed": 2000118,
+        "scenario": "entry",
+        "scale": 0.6465064166978803,
+        "steps": 7,
+        "status": "lane_lost",
+        "reward": -12.756080838757375
+      },
+      {
+        "seed": 2000119,
+        "scenario": "exit",
+        "scale": 0.5539992945779246,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.874648915417034
+      },
+      {
+        "seed": 2000119,
+        "scenario": "exit",
+        "scale": 0.5539992945779246,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.84948569593417
+      }
+    ]
+  },
+  {
+    "epoch": 11,
+    "steps": 12897,
+    "weights": [
+      0.2108693413461346,
+      -0.003170868175917078,
+      0.014459242426738649,
+      0.04567772931016084,
+      -0.006263305536722786,
+      -0.044802854082049884
+    ],
+    "validation": {
+      "completed": 51,
+      "statuses": {
+        "complete": 51,
+        "lane_exit": 5,
+        "lane_lost": 3,
+        "off_target": 1
+      },
+      "reward": 3.300075736575109,
+      "mean_error_m": 0.07350456497856986
+    },
+    "trials": [
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "off_target",
+        "reward": 4.293480007213749
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.661677657876792
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "off_target",
+        "reward": 4.6913461112814225
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.429422805454904
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.663254572346909
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "off_target",
+        "reward": 4.406437322500041
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.5384294574643285
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 4.897257888998353
+      },
+      {
+        "seed": 2000124,
+        "scenario": "exit",
+        "scale": 0.9428969566582548,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.022520677961342
+      },
+      {
+        "seed": 2000124,
+        "scenario": "exit",
+        "scale": 0.9428969566582548,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.85447848077794
+      },
+      {
+        "seed": 2000125,
+        "scenario": "recover",
+        "scale": 0.2959790317737991,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.347704747786293
+      },
+      {
+        "seed": 2000125,
+        "scenario": "recover",
+        "scale": 0.2959790317737991,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.283601547011234
+      },
+      {
+        "seed": 2000126,
+        "scenario": "entry",
+        "scale": 0.7862825903794142,
+        "steps": 54,
+        "status": "complete",
+        "reward": 9.06546188124127
+      },
+      {
+        "seed": 2000126,
+        "scenario": "entry",
+        "scale": 0.7862825903794142,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.980491916342782
+      },
+      {
+        "seed": 2000127,
+        "scenario": "exit",
+        "scale": 0.4691949002167001,
+        "steps": 42,
+        "status": "lane_exit",
+        "reward": -14.402322278129153
+      },
+      {
+        "seed": 2000127,
+        "scenario": "exit",
+        "scale": 0.4691949002167001,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.420673636398792
+      },
+      {
+        "seed": 2000128,
+        "scenario": "recover",
+        "scale": 0.5260285360253658,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.333032654080622
+      },
+      {
+        "seed": 2000128,
+        "scenario": "recover",
+        "scale": 0.5260285360253658,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.336940597592256
+      },
+      {
+        "seed": 2000129,
+        "scenario": "entry",
+        "scale": 0.7841127665539165,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.142987281992646
+      },
+      {
+        "seed": 2000129,
+        "scenario": "entry",
+        "scale": 0.7841127665539165,
+        "steps": 54,
+        "status": "complete",
+        "reward": 8.289504339828673
+      },
+      {
+        "seed": 2000130,
+        "scenario": "exit",
+        "scale": 0.848508108906129,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.105885640919487
+      },
+      {
+        "seed": 2000130,
+        "scenario": "exit",
+        "scale": 0.848508108906129,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.849970851500991
+      },
+      {
+        "seed": 2000131,
+        "scenario": "recover",
+        "scale": 0.5600866343384231,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.584237304218179
+      },
+      {
+        "seed": 2000131,
+        "scenario": "recover",
+        "scale": 0.5600866343384231,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.843781093708237
+      }
+    ]
+  },
+  {
+    "epoch": 12,
+    "steps": 14025,
+    "weights": [
+      0.14183038380479573,
+      -0.0013626239355394292,
+      0.022400480446168245,
+      0.007562787790855115,
+      -0.0064717811069268626,
+      -0.014581027212963588
+    ],
+    "validation": {
+      "completed": 51,
+      "statuses": {
+        "complete": 51,
+        "lane_exit": 5,
+        "lane_lost": 3,
+        "off_target": 1
+      },
+      "reward": 3.3700869080329436,
+      "mean_error_m": 0.07252745524034675
+    },
+    "trials": [
+      {
+        "seed": 2000127,
+        "scenario": "exit",
+        "scale": 0.4691949002167001,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.643699044991742
+      },
+      {
+        "seed": 2000127,
+        "scenario": "exit",
+        "scale": 0.4691949002167001,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.380767224355793
+      },
+      {
+        "seed": 2000127,
+        "scenario": "exit",
+        "scale": 0.4691949002167001,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.390568251365119
+      },
+      {
+        "seed": 2000127,
+        "scenario": "exit",
+        "scale": 0.4691949002167001,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.863604338267856
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "off_target",
+        "reward": 3.4987132038316706
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.822610517974949
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "off_target",
+        "reward": 4.446647086050026
+      },
+      {
+        "seed": 2000080,
+        "scenario": "exit",
+        "scale": 0.3768688173078347,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.378646076637644
+      },
+      {
+        "seed": 2000136,
+        "scenario": "recover",
+        "scale": 0.8176082206543546,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.318799667945131
+      },
+      {
+        "seed": 2000136,
+        "scenario": "recover",
+        "scale": 0.8176082206543546,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.147991350052081
+      },
+      {
+        "seed": 2000137,
+        "scenario": "entry",
+        "scale": 0.740253567998165,
+        "steps": 19,
+        "status": "lane_exit",
+        "reward": -18.515322823652404
+      },
+      {
+        "seed": 2000137,
+        "scenario": "entry",
+        "scale": 0.740253567998165,
+        "steps": 19,
+        "status": "lane_exit",
+        "reward": -18.515322823652404
+      },
+      {
+        "seed": 2000138,
+        "scenario": "exit",
+        "scale": 0.35736491332818365,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.44152871936759
+      },
+      {
+        "seed": 2000138,
+        "scenario": "exit",
+        "scale": 0.35736491332818365,
+        "steps": 54,
+        "status": "complete",
+        "reward": 6.526252531605401
+      },
+      {
+        "seed": 2000139,
+        "scenario": "recover",
+        "scale": 0.7052052715440622,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.647577850589073
+      },
+      {
+        "seed": 2000139,
+        "scenario": "recover",
+        "scale": 0.7052052715440622,
+        "steps": 54,
+        "status": "complete",
+        "reward": 5.5476096262178825
+      },
+      {
+        "seed": 2000140,
+        "scenario": "entry",
+        "scale": 0.8992879089243361,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.753006165394198
+      },
+      {
+        "seed": 2000140,
+        "scenario": "entry",
+        "scale": 0.8992879089243361,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.712036274544349
+      },
+      {
+        "seed": 2000141,
+        "scenario": "exit",
+        "scale": 0.6916797955211338,
+        "steps": 40,
+        "status": "lane_exit",
+        "reward": -16.603509784908947
+      },
+      {
+        "seed": 2000141,
+        "scenario": "exit",
+        "scale": 0.6916797955211338,
+        "steps": 40,
+        "status": "lane_exit",
+        "reward": -16.534545862616643
+      },
+      {
+        "seed": 2000142,
+        "scenario": "recover",
+        "scale": 0.6606670307216519,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.563313418946921
+      },
+      {
+        "seed": 2000142,
+        "scenario": "recover",
+        "scale": 0.6606670307216519,
+        "steps": 54,
+        "status": "complete",
+        "reward": 7.604354240988925
+      },
+      {
+        "seed": 2000143,
+        "scenario": "entry",
+        "scale": 0.9263797706674582,
+        "steps": 19,
+        "status": "lane_exit",
+        "reward": -18.79744567846076
+      },
+      {
+        "seed": 2000143,
+        "scenario": "entry",
+        "scale": 0.9263797706674582,
+        "steps": 19,
+        "status": "lane_exit",
+        "reward": -18.8006248538238
+      }
+    ]
+  }
+]

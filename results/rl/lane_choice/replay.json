@@ -1,0 +1,154 @@
+{
+  "scope": "Open-loop lap_1 steering on unlabelled images. Baseline uses the original Arc, improved uses first-lap perception, and optional choice adds the supplied learned lane policy. Recorded motion is fixed. No lane or lap success estimate.",
+  "policy": "choice.json",
+  "stride": 4,
+  "runs": [
+    {
+      "run": "drive-20261229-180238-785437",
+      "listed": 250,
+      "local": 250,
+      "missing": 0,
+      "sampled": 63,
+      "gaps": 0,
+      "lost": {
+        "baseline": 0,
+        "improved": 0,
+        "choice": 0
+      },
+      "code_changes": {
+        "baseline_vs_improved": 0,
+        "baseline_vs_choice": 0,
+        "improved_vs_choice": 0
+      },
+      "examples": []
+    },
+    {
+      "run": "drive-20261229-180753-446427",
+      "listed": 703,
+      "local": 522,
+      "missing": 181,
+      "sampled": 131,
+      "gaps": 0,
+      "lost": {
+        "baseline": 0,
+        "improved": 0,
+        "choice": 0
+      },
+      "code_changes": {
+        "baseline_vs_improved": 6,
+        "baseline_vs_choice": 6,
+        "improved_vs_choice": 1
+      },
+      "examples": [
+        {
+          "seq": 500,
+          "baseline": {
+            "rad": 0.12802,
+            "lost": false,
+            "code": 76
+          },
+          "improved": {
+            "rad": 0.34,
+            "lost": false,
+            "code": 51
+          },
+          "choice": {
+            "rad": 0.34,
+            "lost": false,
+            "code": 51
+          }
+        },
+        {
+          "seq": 504,
+          "baseline": {
+            "rad": 0.11692,
+            "lost": false,
+            "code": 77
+          },
+          "improved": {
+            "rad": 0.34,
+            "lost": false,
+            "code": 51
+          },
+          "choice": {
+            "rad": 0.34,
+            "lost": false,
+            "code": 51
+          }
+        },
+        {
+          "seq": 508,
+          "baseline": {
+            "rad": 0.10484,
+            "lost": false,
+            "code": 79
+          },
+          "improved": {
+            "rad": 0.34,
+            "lost": false,
+            "code": 51
+          },
+          "choice": {
+            "rad": 0.34,
+            "lost": false,
+            "code": 51
+          }
+        },
+        {
+          "seq": 512,
+          "baseline": {
+            "rad": 0.10477,
+            "lost": false,
+            "code": 79
+          },
+          "improved": {
+            "rad": 0.34,
+            "lost": false,
+            "code": 51
+          },
+          "choice": {
+            "rad": 0.34,
+            "lost": false,
+            "code": 51
+          }
+        },
+        {
+          "seq": 516,
+          "baseline": {
+            "rad": 0.08696,
+            "lost": false,
+            "code": 81
+          },
+          "improved": {
+            "rad": 0.34,
+            "lost": false,
+            "code": 51
+          },
+          "choice": {
+            "rad": 0.34,
+            "lost": false,
+            "code": 51
+          }
+        },
+        {
+          "seq": 520,
+          "baseline": {
+            "rad": 0.07172,
+            "lost": false,
+            "code": 83
+          },
+          "improved": {
+            "rad": 0.33552,
+            "lost": false,
+            "code": 52
+          },
+          "choice": {
+            "rad": 0.34,
+            "lost": false,
+            "code": 51
+          }
+        }
+      ]
+    }
+  ]
+}

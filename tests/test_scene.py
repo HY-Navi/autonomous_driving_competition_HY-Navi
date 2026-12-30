@@ -15,6 +15,26 @@ import mujoco as mj
 
 
 class SceneTest(unittest.TestCase):
+    def test_signal_brightness_changes_only_the_lit_lens(self):
+        model, _ = scene.load(signal='red')
+        self.assertEqual(scene.lamp_colours(28), scene.lamp_colours(28))
+        self.assertNotEqual(scene.lamp_colours(28), scene.lamp_colours(29))
+        for seed in (None, 28, 29):
+            palette = scene.lamp_colours(seed)
+            for state in ('red', 'green', 'off'):
+                scene.set_signal(model, state, colours=palette)
+                for lamp, (dark, bright) in scene.LAMPS.items():
+                    result = model.geom('signal_' + lamp).rgba
+                    if lamp != state:
+                        np.testing.assert_allclose(result, dark)
+                        continue
+                    factor = result[:3]/bright[:3]
+                    np.testing.assert_allclose(factor, factor[0], rtol=1e-6)
+                    self.assertTrue(.75 <= factor[0] <= .93)
+                    if seed is None:
+                        self.assertAlmostEqual(factor[0], .83)
+                    self.assertEqual(result[3], bright[3])
+
     def test_contact_and_camera(self):
         model, data = scene.load()
         self.assertEqual(scene.wheel_contacts(model, data), {

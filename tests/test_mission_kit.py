@@ -84,6 +84,7 @@ class MissionKitTest(unittest.TestCase):
         self.assertIn('-oClearAllForwardings=yes', command)
         remote = command[-1]
         self.assertIn('git clone --branch RL --single-branch --depth 1 --filter=blob:none --sparse', remote)
+        self.assertIn(str(Path(kit.POLICY).parent), remote.split('git sparse-checkout set ')[1].split(' && ')[0])
         self.assertIn(f'cd "$HOME/{kit.CLONE_PREFIX}{head}"', remote)
         self.assertIn(f'--check --policy-id {kit.policy_id()} --runtime-id {kit.runtime_id()}', remote)
         self.assertNotRegex(remote, 'git pull|git reset|jetson.zip|--live|--confirmed|src.vehicle.reactive')

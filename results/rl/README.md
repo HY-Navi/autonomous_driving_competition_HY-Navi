@@ -4,7 +4,9 @@
 
 | 학습 단계 | 가중치 | 이력과 결과 |
 |---|---|---|
-| RGB·라이다 미션 1·2랩 | [실차용과 공통인 정책](fusion/mission.json) | [보호 조건 적용](fusion/guarded.json) · [학습 이력](fusion/history.json) · [후보 선택](fusion/refinement.json) · [독립 평가](fusion/report.json) · [실측 재생](fusion/field.json) · [재현과 Jetson 준비](../../docs/16-fusion-mission.md) |
+| 융합 미션과 직선 가속 | [현재 공통 가중치](straight/mission.json) | [학습 이력](straight/history.json) · [구간 평가](straight/report.json) · [98](straight/guarded98.json) · [직선 110](straight/guarded110.json) · [추가 배치](straight/expanded.json) · [독립 평가](straight/holdout.json) · [속도 비교](straight/speeds.json) · [신호](straight/signal.json) · [회피](straight/avoidance.json) · [재현과 Jetson 준비](../../docs/16-fusion-mission.md) |
+| RGB·라이다 미션 1·2랩과 1랩 차로 복귀 | [차로 복귀 정책](lane_choice/choice.json) | [학습 이력](lane_choice/history.json) · [구간 평가](lane_choice/holdout.json) · [진입 비교](lane_choice/approach.json) · [회피 시험](lane_choice/avoidance.json) · [기본 평가](lane_choice/guarded.json) · [추가 배치](lane_choice/expanded.json) · [미사용 배치](lane_choice/holdout_mission.json) · [재현과 Jetson 준비](../../docs/16-fusion-mission.md) |
+| RGB·라이다 미션 초기 모델 | [기존 정책](fusion/mission.json) | [보호 조건 적용](fusion/guarded.json) · [학습 이력](fusion/history.json) · [후보 선택](fusion/refinement.json) · [독립 평가](fusion/report.json) · [실측 재생](fusion/field.json) |
 | 실차 코드 98 기반 RGB 미션 1·2랩 | [최종 정책](mission_local/mission.json) | [동역학 검산](mission_local/plant_check.json) · [영상 검출](mission_local/vision_check.json) · [ARS 이력](mission_local/history.json) · [복귀 시점](mission_local/handover.json) · [독립 평가](mission_local/independent.json) · [재현 절차](../../docs/14-local-mission.md) |
 | 저마찰 커브 감속·복귀 | [시뮬레이션 후보](corners/selected.json) | [학습](corners/history.json) · [선정](corners/selection.json) · [동일 환경 비교](corners/independent/comparison.json) · [실차 영상 재생](corners/field.json) · [재현 절차](../../docs/12-corner-training.md) |
 | 실측 코너·카메라 단독 조향과 속도 | [2랩 검증으로 선정](racing/selected.json) | [학습 이력](racing/history.json) · [후보 비교](racing/selection.json) · [독립 평가](racing/comparison.json) · [재현 절차](../../docs/11-camera-racing.md) |

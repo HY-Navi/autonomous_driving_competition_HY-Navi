@@ -1,0 +1,16 @@
+{
+  "scope": "Stationary recording with straight steering. No camera or motor. Replay ends at the first failure.",
+  "scans": 32,
+  "stale_startup": 1,
+  "accepted": 31,
+  "coverage": {
+    "partial_returns": 31
+  },
+  "legacy_radial": {
+    "dense": 19,
+    "blind_gap": 9,
+    "blind_centre": 3
+  },
+  "nearest_front_m": 0.9919999837875366,
+  "first_failure": null
+}

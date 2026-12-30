@@ -4,12 +4,12 @@
 
 [다른 PC 및 Jetson 준비](docs/09-sim2real.md) · [학습 기록과 주행 영상](results/rl/README.md) · [기존 계측 ZIP](results/rl/hy-measure.zip)
 
-**카메라·라이다 융합 미션**은 [학습 결과와 Jetson 직접 복제 절차](docs/16-fusion-mission.md)에 정리했다. [예상 경로 보호 검사](docs/15-lidar-guard.md)를 켠 실내 시뮬레이션에서 기본 8회 중 6회 완주했다. 최대 변동 24회는 모두 정지했다.
+**카메라·라이다 융합 미션**은 [직선 가속 학습과 Jetson 준비](docs/16-fusion-mission.md)에 정리했다. [현재 정책](results/rl/straight/mission.json)으로 [예상 경로 검사](docs/15-lidar-guard.md)를 적용해 MuJoCo 1·2랩을 연속 주행했다. 같은 기본 배치에서 98 고정과 직선 110 허용 모두 8/8회 완주했고 평균 시간은 171.75초에서 160.65초로 줄었다. 코드 110의 속도는 시뮬레이션 가정이다. 실차 기본 상한은 98이며 실측 속도 상한이 있어야 직선 가속을 켤 수 있다.
 
 ```console
 conda activate mujoco
-python -m sim.rl.local_mission --guarded --seed 1100000 --video --out data/rl/path/inner
-python -m sim.rl.local_mission --guarded --seed 1100000 --outer-first --video --out data/rl/path/outer
+python -m sim.rl.local_mission --guarded --straight-code 110 --seed 1100000 --video --out data/rl/straight/release/inner
+python -m sim.rl.local_mission --guarded --straight-code 110 --seed 1100000 --outer-first --video --out data/rl/straight/release/outer
 ```
 
 **전역 위치 없이 본선 미션 1·2랩**을 실행하려면 [실차 기록 기반 동역학](docs/13-field-dynamics.md)과 [RGB 미션 학습 및 평가](docs/14-local-mission.md)를 참고한다. 전진 코드 98 조건을 모사한 로컬 MuJoCo 실험이다. 차량에는 명령을 보내지 않는다.

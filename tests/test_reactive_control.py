@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from src.control import reactive
+from src.vehicle import reactive as vehicle
 
 
 class SupervisionTest(unittest.TestCase):
@@ -35,9 +36,42 @@ class SupervisionTest(unittest.TestCase):
     def test_no_implicit_live(self):
         for args in (['--live'], ['--confirmed'], ['--liv', '--confirmed'], ['--host', 'bad-host'],
                      ['--onboard', '--live'], ['--onboard', '--confirmed'], ['--mission'],
-                     ['--mission','--onboard','--racing'], ['--mission','--onboard','--record']):
+                     ['--mission','--onboard','--racing'], ['--mission','--onboard','--record'],
+                     ['--mission','--onboard','--manual-start']):
             with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
                 reactive.main(args)
+        self.popen.assert_not_called()
+
+    def test_both_entrypoints_validate_speed_before_ssh_or_ros(self):
+        for extra in (['--straight-code', '98'], ['--verified-speed-bound', '.6']):
+            for main in (reactive.main, vehicle.main):
+                with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                    main(['--onboard', *extra])
+        for code, bound in (('97', '.6'), ('111', '.6'), ('99', None), ('110', None),
+                            ('110', '.28'), ('105', '.851'), ('99', 'nan'), ('98', 'inf')):
+            args = ['--mission', '--onboard', '--straight-code', code]
+            if bound is not None:
+                args += ['--verified-speed-bound', bound]
+            for main in (reactive.main, vehicle.main):
+                with self.subTest(main=main, args=args), self.assertRaises(SystemExit), \
+                        contextlib.redirect_stderr(io.StringIO()):
+                    main(args)
+        self.popen.assert_not_called()
+
+    def test_bound_and_limit_arrive_together_and_appear_in_window(self):
+        for code, bound in ((98, .5), (101, .644), (110, .85)):
+            panel = reactive.Panel(self.root, '192.0.2.10', False, onboard=True, mission=True,
+                                   straight_code=code, verified_speed_bound=bound)
+            self.assertTrue(panel.command[-1].endswith(
+                f'--straight-code {code} --verified-speed-bound {bound}'))
+            self.assertNotIn('--live', panel.command[-1])
+            label = reactive.tk.Label.call_args_list[-3].kwargs['text']
+            self.assertIn(str(code), label)
+            self.assertIn(f'{bound} m/s', label)
+        for code, bound in ((99, None), (100., .6), (110, '.62'), ('110', .62)):
+            with self.assertRaises(ValueError):
+                reactive.vehicle_command('192.0.2.10', onboard=True, mission=True,
+                                         straight_code=code, verified_speed_bound=bound)
         self.popen.assert_not_called()
 
     def test_onboard_uses_deployed_repo_and_requires_explicit_live(self):
@@ -84,8 +118,11 @@ class SupervisionTest(unittest.TestCase):
     @patch('scripts.mission_kit.runtime_id', return_value='fedcba987654')
     @patch('scripts.mission_kit.policy_id', return_value='012345abcdef')
     def test_mission_pins_checkpoint_and_waits_for_operator(self, _policy_id, _runtime_id):
+        reactive.tk.Button.reset_mock()
         panel = reactive.Panel(self.root, '192.0.2.10', True, onboard=True, mission=True)
         self.assertIsNotNone(panel.launch_button)
+        labels = [call.kwargs['text'] for call in reactive.tk.Button.call_args_list]
+        self.assertEqual(labels, ['현장 확인 완료 · 녹색 신호 대기', '정지  STOP'])
         self.popen.assert_not_called()
         dry = reactive.vehicle_command('192.0.2.10', onboard=True, mission=True)[-1]
         self.assertIn('cd ~/hy-navi-mission-012345abcdef ', dry)

@@ -11,16 +11,60 @@ import time
 
 from src.measure.common import json_file, make_run
 from src.measure.motor import OVERLAYS
-from src.vehicle.lidar_guard import MAX_AGE_NS, LidarStop, assess, check_fresh, check_scan, clearance
+from src.vehicle.guarded_motor import GuardedMotor, validate_speed
+from src.vehicle.lidar_guard import (MAX_AGE_NS, LidarStop, assess, check_mission_wait,
+                                     check_scan, clearance)
 
 
 class StopRequested(Exception):
     """An explicit operator stop ends this session without rearming."""
 
 
+def parse_speed_options(parser, argv):
+    """Shared CLI contract for the PC supervisor and the Jetson."""
+    parser.add_argument('--straight-code', type=int,
+                        help='미션 직선 구간 전진 코드 상한 98~110 (기본 98)')
+    parser.add_argument('--verified-speed-bound', type=float,
+                        help='전진 코드 110의 실측 속도 상한(m/s), 98 초과 설정 시 필수')
+    args = parser.parse_args(argv)
+    if not args.mission and (args.straight_code is not None or args.verified_speed_bound is not None):
+        parser.error('--straight-code와 --verified-speed-bound는 미션 전용입니다.')
+    if args.straight_code is None:
+        args.straight_code = 98
+    try:
+        validate_speed(args.straight_code, args.verified_speed_bound)
+    except ValueError as exc:
+        parser.error(str(exc))
+    return args
+
+
+def speed_label(code, bound):
+    label = '고정 전진 98' if code == 98 else f'기본 전진 98 · 직선 최대 {code}'
+    return label if bound is None else f'{label} · 110 실측 상한 {bound} m/s'
+
+
+def log_lidar_stop(root, error, mission):
+    """Keep only the failing sweep and steering history, after motor.stop()."""
+    info = dict(reason=str(error))
+    if mission is not None:
+        info.update(phase=mission.driver.phase, commands=list(mission.guard.commands),
+                    scan_ns=mission.guard.stamp, checked_ns=mission.guard.checked_ns,
+                    speed_bound_mps=mission.guard.speed_bound,
+                    stopped_ns=time.monotonic_ns())
+        sweep = getattr(mission, 'latest_sweep', None)
+        if sweep is not None:
+            from src.measure.scans import ScanLog
+            try:
+                log = ScanLog(root)
+                log.receive(*sweep)
+                log.close()
+            except (OSError, ValueError, RuntimeError) as exc:
+                info['scan_error'] = str(exc)
+    json_file(root/'lidar_stop.json', info)
+
+
 def operator_input(last, now, *, onboard):
-    # Onboard runs read only stop requests. The older supervised mode also
-    # requires a stream of dots. Neither mode can restart after a stop.
+    # Onboard runs use a stop-only channel. Supervised runs require heartbeats.
     if not onboard and now-last > .25:
         raise RuntimeError('PC 응답 시간 초과')
     if select.select([0], [], [], 0)[0]:
@@ -77,9 +121,13 @@ def operate(node, motor, launch, root, live, stopping, frames=None, scans=None, 
 
     def lidar(msg):
         nonlocal front, last_scan
+        if mission is not None:
+            mission.latest_sweep = msg, time.monotonic_ns(), node.get_clock().now().nanoseconds
         captured = timestamp(msg, 'scan')
         if captured is None:
             return
+        if mission is not None and last_scan is not None:
+            check_mission_wait(time.monotonic()-last_scan)
         last_scan = captured * 1e-9
         if scans is not None:
             scans.receive(msg, time.monotonic_ns(), node.get_clock().now().nanoseconds)
@@ -113,8 +161,9 @@ def operate(node, motor, launch, root, live, stopping, frames=None, scans=None, 
         if mission is not None:
             if last_scan is None:
                 return
-            check_fresh(time.monotonic()-last_scan)
+            check_mission_wait(time.monotonic()-last_scan)
             code, moving = mission.update(rgb, captured)
+            speed = mission.speed_code if moving else 90
             if mission.finished:
                 motor.stop()
                 print('미션 종료 · 구동 중립 요청', flush=True)
@@ -126,10 +175,16 @@ def operate(node, motor, launch, root, live, stopping, frames=None, scans=None, 
                     active = True
                     print('미션 정렬 확인 · 녹색 신호 대기', flush=True)
                 check_operator()
-                check_fresh(time.monotonic()-last_scan)
-                motor.update(code, captured, moving=moving)
+                check_mission_wait(time.monotonic()-last_scan)
+                motor.update(code, captured, moving=moving, speed_code=speed)
+            cues = mission.driver.cues
+            avoidance = ('path_avoid' if cues.get('path_avoid') else
+                         'edge_avoid' if cues.get('edge_avoid') else
+                         'edge_pass' if cues.get('edge_pass') else
+                         'lane_change' if mission.driver.shift is not None else '')
             writer.writerow((captured, mission.driver.steer, code, front, active,
-                             stamps['image'], mission.driver.phase, moving))
+                             stamps['image'], mission.driver.phase, moving,
+                             stamps['scan'], mission.guard.coverage_reason, avoidance, speed))
             return
         angle = policy.update(rgb) if policy is not None else steer_frame(rgb)
         if angle is None or not isfinite(angle):
@@ -163,7 +218,8 @@ def operate(node, motor, launch, root, live, stopping, frames=None, scans=None, 
     with (root/'camera.csv').open('w', newline='', buffering=1) as stream:
         writer = csv.writer(stream)
         writer.writerow(('frame_ns','angle_rad','steer','front_m','active','header_ns')+
-                        (('phase','moving') if mission is not None else ()))
+                        (('phase','moving','scan_header_ns','lidar_coverage','avoidance','speed_code')
+                         if mission is not None else ()))
         while rclpy.ok() and not stopping():
             now = time.monotonic()
             check_operator()
@@ -179,7 +235,7 @@ def operate(node, motor, launch, root, live, stopping, frames=None, scans=None, 
                 raise RuntimeError('센서 종료')
             if active:
                 if mission is not None:
-                    check_fresh(now-last_scan)
+                    check_mission_wait(now-last_scan)
                 else:
                     check_scan(front, now-last_scan)
             elif now-started > 12.:
@@ -189,7 +245,7 @@ def operate(node, motor, launch, root, live, stopping, frames=None, scans=None, 
         raise StopRequested
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     p.add_argument('--live', action='store_true')
     p.add_argument('--confirmed', action='store_true')
@@ -200,7 +256,7 @@ def main():
     p.add_argument('--runtime-id', help='PC에서 선택한 미션 코드 식별자')
     p.add_argument('--onboard', action='store_true',
                    help='Jetson 단독 제어, 표준입력이나 기록 폴더의 STOP 파일로 정지')
-    args = p.parse_args()
+    args = parse_speed_options(p, argv)
     if args.live != args.confirmed:
         p.error('실차는 --live --confirmed 모두 필요합니다.')
     if args.mission and (not args.onboard or args.racing or args.record):
@@ -223,14 +279,15 @@ def main():
     import rclpy
     from rclpy.signals import SignalHandlerOptions
     from src.measure.shadow import start_sensors
-    from .guarded_motor import GuardedMotor
     policy = None
     if args.mission:
         from .mission_adapter import MissionAdapter
-        mission = MissionAdapter.from_file()
+        mission = MissionAdapter.from_file(straight_code=args.straight_code,
+                                           speed_bound=args.verified_speed_bound)
         if policy_id != mission_kit.policy_id() or runtime_id != mission_kit.runtime_id():
             raise RuntimeError('로드 도중 미션 정책 또는 코드가 변경됐습니다.')
-        print(f'RGB + 라이다 · 5 Hz · 전진 98 · 정책 {policy_id} · 코드 {runtime_id}', flush=True)
+        speed = speed_label(args.straight_code, args.verified_speed_bound)
+        print(f'RGB + 라이다 · 5 Hz · {speed} · 정책 {policy_id} · 코드 {runtime_id}', flush=True)
     if args.racing:
         from sim.rl.racing_policy import CameraPolicy
         policy = CameraPolicy()
@@ -244,7 +301,9 @@ def main():
         signal.signal(sig, interrupt)
     root = make_run(None, 'drive' if args.live else 'dry')
     if mission is not None:
-        json_file(root/'mission.json', dict(policy_id=policy_id, runtime_id=runtime_id, live=args.live))
+        json_file(root/'mission.json', dict(policy_id=policy_id, runtime_id=runtime_id, live=args.live,
+                                            straight_code=args.straight_code,
+                                            verified_speed_bound=args.verified_speed_bound))
     if args.onboard:
         print('Jetson 자체 제어 · Enter 또는 Ctrl+C로 정지 · 현장 차단 준비 필요', flush=True)
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
@@ -271,7 +330,8 @@ def main():
                           domain_id=83, live=args.live, onboard=args.onboard,
                           controller='reactive', effective_pitch_deg=27.16))
                 print('카메라 기록 시작' if args.onboard else '영상·라이다 기록 시작', flush=True)
-            with GuardedMotor(root, live=args.live) as motor:
+            with GuardedMotor(root, live=args.live, straight_code=args.straight_code,
+                              verified_speed_bound=args.verified_speed_bound) as motor:
                 try:
                     operate(node, motor, launch, root, args.live, lambda: stop, frames, scans,
                             onboard=args.onboard, policy=policy, mission=mission)
@@ -281,14 +341,10 @@ def main():
                         raise RuntimeError('주행 전 검사 중단') from None
                     if mission is None or not mission.finished:
                         print('사용자 정지 요청 수신', flush=True)
-                except LidarStop as exc:
-                    motor.stop()
-                    json_file(root/'lidar_stop.json', dict(reason=str(exc)))
-                    raise
                 except RuntimeError as exc:
                     motor.stop()
-                    if '라이다' in str(exc):
-                        json_file(root/'lidar_stop.json', dict(reason=str(exc)))
+                    if isinstance(exc, LidarStop) or '라이다' in str(exc):
+                        log_lidar_stop(root, exc, mission)
                     raise
                 finally:
                     motor.stop()

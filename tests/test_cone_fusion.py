@@ -31,7 +31,7 @@ class ConeFusionTest(unittest.TestCase):
                 self.assertGreater(cue['angle']*shift, 0)
                 self.assertAlmostEqual(cue['angle'], np.arctan(.54*shift/(1+shift**2)), delta=.005)
 
-    def test_no_colour_identity_assumption(self):
+    def test_corridor_markers_do_not_become_blockers_by_colour(self):
         xy = spot(1.34, -.04)+spot(.96, .31)
         cues = []
         for colour in [(248, 22, 31), (31, 248, 22), (22, 31, 248), (70, 70, 70)]:
@@ -46,6 +46,15 @@ class ConeFusionTest(unittest.TestCase):
             self.assertAlmostEqual(cue['red_m'], 1.34, delta=.015)
         # A matched camera foot refines the laser estimate.
         self.assertNotEqual(cues[0]['points'], cues[3]['points'])
+
+    def test_green_foot_on_approach_axis_cannot_be_the_red_blocker(self):
+        xy = spot(1.34, 0.)+spot(.96, .31)
+        for colour, blocked in [((68,215,46), False), ((255,95,73), True)]:
+            image = self.rgb.copy()
+            cv2.fillConvexPoly(image, np.array([(160, 0), (147, 74), (173, 74)]), colour)
+            cue = fused(image, PITCH, 0., xy)
+            self.assertEqual(cue['red'], blocked)
+            self.assertEqual(cue['green'], 1 if blocked else 2)
 
     def test_no_visible_cones_on_missing_or_wide_returns(self):
         for points in ([], [(1.32, 0.)], [(1.3, i*.01) for i in range(-5, 6)],

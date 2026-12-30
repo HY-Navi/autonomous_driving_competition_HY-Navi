@@ -5,6 +5,10 @@ from dataclasses import dataclass
 from math import isfinite, tau
 
 MAX_AGE_NS = 320_000_000
+# A 7.5 Hz sweep is already ~133 ms old on delivery. One dropped
+# callback costs another two periods before the next complete turn.
+# Only waiting for a successor uses this limit, never accepting a late scan.
+MISSION_WAIT_NS = 450_000_000
 MIN_FRONT_M = .70
 
 
@@ -52,17 +56,29 @@ def check_fresh(age):
         raise LidarStop(f'라이다 stale · 스캔 나이 {age} s')
 
 
+def check_mission_wait(age):
+    if not 0 <= age < MISSION_WAIT_NS*1e-9:
+        raise LidarStop(f'라이다 stale · 다음 스캔 대기 만료 {age} s')
+
+
 def assess(scan):
     return _assess(scan, radial_stop=True)
 
 
 def require_coverage(scan):
-    """Mission mode checks measured coverage and swept collision separately."""
+    """Check a complete mission sweep. A return in front is optional."""
     report = _assess(scan, radial_stop=False)
-    if report.reason not in ('dense', 'distributed'):
+    if report.reason not in ('dense', 'partial_returns', 'no_front_return'):
         raise LidarStop(f'라이다 {report.reason} · 중앙 {report.centre}/{report.centre_total}, '
-                        f'전방 {report.front}/{report.front_total}, 공백 {report.gap_deg:.2f}°')
+                        f'전방 {report.front}/{report.front_total}, 미반사 {report.missing}, '
+                        f'오류 {report.invalid}, 공백 {report.gap_deg:.2f}°')
     return report
+
+
+def _complete_turn(step, count):
+    # Accept either convention for the duplicated endpoint of a revolution.
+    turn = min(abs(count*step-360), abs((count-1)*step-360))
+    return 0 < step <= .5 and turn <= .25*step
 
 
 def _assess(scan, *, radial_stop):
@@ -82,8 +98,13 @@ def _assess(scan, *, radial_stop):
     n, c = len(hits), int((centre & valid).sum())
     total, mid = int(front.sum()), int(centre.sum())
     near = float(ranges[measured].min()) if n else None
-    missing = int(np.isposinf(ranges[front]).sum())
-    invalid = total-n-missing
+    # In the field we also receive finite echoes beyond range_max. The
+    # projector discards those rays. Do not reject the rest of a mission
+    # sweep or supply a fictitious endpoint at the sensor's range limit.
+    missing_mask = np.isposinf(ranges) if radial_stop else ranges > scan.range_max
+    missing = int(missing_mask[front].sum())
+    invalid_mask = ~(valid | missing_mask)
+    invalid = int(invalid_mask[front].sum() if radial_stop else invalid_mask.sum())
 
     # Some drivers report both endpoints (-pi, pi) along the same forward ray.
     # Count that direction only once for the coverage and blind-spot checks.
@@ -98,6 +119,18 @@ def _assess(scan, *, radial_stop):
         reason = 'near'
     elif invalid:
         reason = 'invalid_range'
+    elif not radial_stop:
+        # The mission processes the whole turn, including points on bends.
+        # Do not fabricate a distance for absent echoes. The radial-only
+        # controller below has no path prediction and uses separate rules.
+        if not _complete_turn(np.degrees(abs(scan.angle_increment)), len(ranges)):
+            reason = 'partial_scan'
+        elif not n:
+            reason = 'no_front_return'
+        elif missing:
+            reason = 'partial_returns'
+        else:
+            reason = 'dense'
     elif not n:
         reason = 'empty_front'
     elif not (np.any(deg[front] <= -16) and np.any(deg[front] >= 16)):

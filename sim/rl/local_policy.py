@@ -20,6 +20,9 @@ def pulse(s, length, step):
 
 
 class Driver:
+    # The RGB-only baseline uses the original sampled threshold.
+    entry_lead_ticks = 0.
+
     def __init__(self, weights, pitch_deg, cruise, *, field=False):
         if len(weights) not in (11, 12) or not all(map(isfinite, weights)):
             raise ValueError('Expected 11 or 12 finite mission coefficients')
@@ -59,9 +62,12 @@ class Driver:
     def green_ready(self, light):
         return light['green']
 
+    def lane_angle(self, rgb):
+        return self.arc.observe(rgb[:, ::-1] if self.outer else rgb,
+                                -self.last if self.outer else self.last)
+
     def lane(self, rgb):
-        angle = self.arc.observe(rgb[:, ::-1] if self.outer else rgb,
-                                 -self.last if self.outer else self.last)
+        angle = self.lane_angle(rgb)
         if angle is None:
             self.lost += 1
             return self.steer
@@ -149,7 +155,8 @@ class Driver:
                 red = cones['red_m']
                 if red and cones['green'] and (self.block is None or abs(red-self.block)<.22):
                     self.block = red
-                if self.block is None or self.block > self.w[3]:
+                # Allow for steering lag. Keep the signed offset for the bend end.
+                if self.block is None or self.block > self.w[3]+self.entry_lead_ticks*step:
                     return self.lane(rgb), self.frames < FPS*6
                 self.change('cone_gates')
                 self.distance = self.w[3]-self.block

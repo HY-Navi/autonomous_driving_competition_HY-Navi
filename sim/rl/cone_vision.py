@@ -109,10 +109,11 @@ def _clusters(points):
 
 
 def fused(rgb, pitch, previous, points):
-    """Fuse compact laser returns with projected cone feet without testing hue.
+    """Fuse compact returns with cone feet. Red paint alone cannot imply a blockage.
 
-    'red' denotes a blockage on the approach axis and 'green' counts corridor
-    markers. These legacy field names have no colour meaning in this mode.
+    The legacy 'green' count includes both colours of corridor markers. A
+    positively matched green foot rules out the red blocker. Uncertain colour
+    retains the geometric estimate, including on partly occluded cones.
     """
     # Contrast against the background across all three channels. Saturation
     # helps isolate feet on grey pavement regardless of the hue of the object.
@@ -122,15 +123,24 @@ def fused(rgb, pitch, previous, points):
     feet = _feet(mask, pitch)
     visible = []
     blocked = []
+    green_feet = None
     for x, y in _clusters(points):
         depth = (x-CAMERA_FROM_REAR)*cos(pitch)+HEIGHT*sin(pitch)
         if x < .595 or abs(y) > .77*depth+.04:
             continue
         match = min(feet, key=lambda p: (p[0]-x)**2+(p[1]-y)**2, default=None)
-        if match and (match[0]-x)**2+(match[1]-y)**2 < .095**2:
+        matched = match is not None and (match[0]-x)**2+(match[1]-y)**2 < .095**2
+        if matched:
             x = .75*x+.25*match[0]
             y = .75*y+.25*match[1]
-        if abs(previous) < .08 and abs(y) < .16 and x > 1.05:
+        on_axis = abs(previous) < .08 and abs(y) < .16 and x > 1.05
+        if on_axis and matched:
+            if green_feet is None:
+                hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+                green_feet = _feet(cv2.inRange(hsv, (38, 85, 65), (87, 255, 255)), pitch)
+            if any((u-match[0])**2+(v-match[1])**2 < .035**2 for u,v in green_feet):
+                on_axis = False
+        if on_axis:
             blocked.append(x)
         else:
             visible.append((x, y))

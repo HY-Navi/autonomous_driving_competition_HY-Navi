@@ -34,6 +34,7 @@ FIT = DATA['fit']
 CRUISE = DATA['scan_registration']['straight_mps_p10_p50_p90'][1]
 PAIRS = corridor()[1]
 GREEN = [p for *_, ends in PAIRS for p in ends]
+SCAN_PHASES = ('lap_1', 'wait_green', 'find_block', 'cone_gates', 'rejoin', 'passing')
 
 
 def load_policy(path):
@@ -88,35 +89,41 @@ def domain(seed, scale):
 
 class Plant:
     """Motor code to rear-wheel command and effective steer. Never used by Driver."""
-    def __init__(self, seed, scale):
+    def __init__(self, seed, scale, top_speed=.56):
         u = np.random.default_rng([seed, 8291]).uniform
         self.speed = CRUISE*(1+scale*u(-.09, .09))
+        # Unmeasured code-110 response. Apply the same run-level motor error
+        # at both endpoints. Interpolation is only a simulation hypothesis.
+        self.top_speed = top_speed * (self.speed/CRUISE)
         self.left = 1+scale*u(-.05, .05)
         self.right = 1+scale*u(-.08, .08)
         self.zero = FIT['intercept_rad']+scale*u(-.006, .006)
         self.delay = FIT['lag_ms']/1000+scale*u(-.065, .065)
         # Subtract the 3 ticks of effective response in the 5 Hz replay fit.
-        self.queue = deque([(90, False)]*(round(self.delay*HZ)-3))
+        self.queue = deque([(90, 90)]*(round(self.delay*HZ)-3))
         self.code = 90
         self.drive = self.angle = 0.
         self.starting = 0
         self.contact = False
 
-    def advance(self, car, steer, moving, *, guard=None):
+    def advance(self, car, steer, moving, *, guard=None, speed_code=98):
         requested = steering_code(steer, FIT) if guard is None else guard.held[0]
         for index in range(HZ//FPS):
             if guard is not None:
                 guard.motor_tick(index)
                 requested,moving = guard.held
+                speed_code = guard.adapter.speed_code
             self.code += clip(requested-self.code, -15, 15)
-            self.queue.append((self.code, moving))
-            code, on = self.queue.popleft()
+            self.queue.append((self.code, speed_code if moving else 90))
+            code, throttle = self.queue.popleft()
+            on = throttle >= 98
             angle = self.zero+(90-code)*FIT['gain_rad_per_code']
             # At 98, MuJoCo's parallel steering loses ~5% of commanded curvature
             # and the rear speed falls by about angle² with fixed wheel targets.
             self.angle = angle*(self.left if angle>0 else self.right)/.95
             self.starting = self.starting+1 if on else 0
-            target = self.speed if self.starting > 3 else 0.
+            speed = self.speed+(self.top_speed-self.speed)*(throttle-98)/12
+            target = speed if self.starting > 3 else 0.
             self.drive += (target-self.drive)*(1-exp(-1/(HZ*(.29 if on else .09))))
             pose = car.advance(self.angle, self.drive*(1+self.angle**2)/.03962)
             self.contact |= is_collision(car.model, car.data)
@@ -145,12 +152,15 @@ def yellow_crossed(pose, road):
 def episode(job):
     weights, seed, inner, scale, out, video, *modes = job
     mode = modes[0] if modes else 'legacy'
+    policy = modes[1] if len(modes) > 1 else DEFAULT
+    straight_code, top_speed = modes[2:] if len(modes) > 2 else (98, .56)
     if mode not in ('legacy', 'rgb', 'fusion', 'guarded', 'guarded_open'):
         raise ValueError(mode)
     d = domain(seed, scale)
     road = Road(d)
     road.apply(car.model, camera.renderer)
-    scene.set_signal(car.model, 'green')
+    lamps = scene.lamp_colours(seed)
+    scene.set_signal(car.model, 'green', colours=lamps)
     camera.reset(d)
     car.start(.6, d.start_m, radians(d.start_deg))
     cars = positions(seed, inner)
@@ -160,14 +170,19 @@ def episode(job):
     guard = None
     if mode in ('guarded','guarded_open'):
         from .guarded_mission import Guarded
-        guard = Guarded(car,camera,weights,seed,scale,room=mode=='guarded')
+        guard = Guarded(car, camera, weights, seed, scale, room=mode=='guarded', policy=policy,
+                        straight_code=straight_code)
         driver = guard.adapter.driver
+    elif mode == 'fusion':
+        # Parent-policy training evaluates its own coefficients without
+        # silently adding the later lane checkpoint.
+        lane = read_policy(policy).get('lane_policy') if policy is not None else None
+        driver = FusionDriver(weights, PROFILE['pitch_deg'], CRUISE, lane_policy=lane)
     else:
-        driver_type = FusionDriver if mode == 'fusion' else Driver
-        driver = driver_type(weights, PROFILE['pitch_deg'], CRUISE)
+        driver = Driver(weights, PROFILE['pitch_deg'], CRUISE)
     layout = ((PAIRS, GREEN, RED, []) if mode == 'legacy' else fusion_scene.apply(car, seed))
     pairs, cones, block, colours = layout
-    plant = Plant(seed, scale)
+    plant = Plant(seed, scale, top_speed=top_speed)
     context = nullcontext()
     if out:
         out.mkdir(parents=True, exist_ok=True)
@@ -183,9 +198,12 @@ def episode(job):
         if colours:
             context.colours = [tuple(round(255*x) for x in fusion_scene.PALETTE[c]) for c in colours]
     with context as record, guard or nullcontext():
-        result, trace = simulate(driver, plant, cars, road, record, pairs, cones, block, scale,guard)
+        result, trace = simulate(driver, plant, cars, road, record, pairs, cones, block, scale,
+                                 guard, lamps=lamps)
+    result['lamp_rgba'] = lamps
     if guard:
         result['protection'] = guard.report()
+        result.update(straight_code=straight_code, assumed_110_mps=top_speed)
         result['laser_frames'] = guard.adapter.guard.scans
     if colours:
         result.update(mode=mode, colours=colours, block=block, cones=cones)
@@ -202,7 +220,7 @@ def episode(job):
 
 
 def simulate(driver, plant, cars, road, record, gates=PAIRS, cones=GREEN, block=RED, scale=0.,
-             guard=None):
+             guard=None, *, lamps=None):
     lap = Lap(2)
     trace, events, changes = [], {}, {}
     pose = car.pose()
@@ -223,7 +241,7 @@ def simulate(driver, plant, cars, road, record, gates=PAIRS, cones=GREEN, block=
         gate = lap.gate
         if gate == 3 and rx > 1.7 and not active:
             activate(car.model, car.data)
-            scene.set_signal(car.model, 'red')
+            scene.set_signal(car.model, 'red', colours=lamps)
             active = True
             events['blockers'] = t
         if active and 'green' not in events:
@@ -236,7 +254,7 @@ def simulate(driver, plant, cars, road, record, gates=PAIRS, cones=GREEN, block=
                     events.setdefault('stop', t)
                     events.setdefault('stop_x', x)
                     if t-events['stop'] >= 1.6:
-                        scene.set_signal(car.model, 'green')
+                        scene.set_signal(car.model, 'green', colours=lamps)
                         events['green'] = t
             elif 'stop' in events:
                 status = 'early_restart'
@@ -299,7 +317,7 @@ def simulate(driver, plant, cars, road, record, gates=PAIRS, cones=GREEN, block=
                 guard.held = guard.adapter.stop()
                 status,steer,moving = 'protection_stop',0.,False
         elif isinstance(driver, FusionDriver):
-            needs_scan = driver.phase in ('wait_green','find_block','cone_gates','rejoin','passing')
+            needs_scan = driver.phase in SCAN_PHASES
             points = fusion_scene.scan(car, rng, scale) if needs_scan else np.empty((0,2))
             steer, moving = driver.update(rgb, points)
             laser_frames += int(needs_scan)
@@ -320,6 +338,7 @@ def simulate(driver, plant, cars, road, record, gates=PAIRS, cones=GREEN, block=
                           margin_m=margin, obstacle_gap_m=gap,
                           zone_s=zone if zone is not None else t-events['zone_in'] if gate>=8 else None,
                           requested=steer, move=moving, s=driver.distance, lost=driver.lost,
+                          speed_code=guard.adapter.speed_code if guard else (98 if moving else 90),
                           line=driver.line, block=driver.block, park=driver.park,
                           shift=driver.shift, outer=driver.outer, cues=driver.cues))
         if record:
@@ -355,6 +374,8 @@ if __name__ == '__main__':
     parser.add_argument('--scale', type=float, default=0.)
     parser.add_argument('--fusion', action='store_true', help='Paired camera and laser mission')
     parser.add_argument('--guarded', action='store_true', help='Run onboard checks in closed loop')
+    parser.add_argument('--straight-code', type=int, choices=range(98,111), default=98)
+    parser.add_argument('--top-speed', type=float, default=.56, help='Simulated m/s at 110')
     parser.add_argument('--open', action='store_true', help='Exclude simulated hall wall reflections')
     parser.add_argument('--policy', type=Path)
     parser.add_argument('--out', type=Path)
@@ -364,8 +385,8 @@ if __name__ == '__main__':
         parser.error('--scale must be in [0, 1]')
     if args.open and not args.guarded:
         parser.error('--open requires --guarded')
-    if args.guarded and args.policy:
-        parser.error('--guarded uses the onboard checkpoint')
+    if (args.straight_code > 98 and not args.guarded) or not .28 < args.top_speed <= .72:
+        parser.error('Use --guarded for acceleration and a top speed in (.28, .72] m/s')
     mode = ('guarded_open' if args.open else 'guarded' if args.guarded else
             'fusion' if args.fusion else 'legacy')
     if args.fusion or args.guarded:
@@ -376,7 +397,8 @@ if __name__ == '__main__':
         out = args.out or Path('data/rl/mission_local')
     init_worker(args.fusion or args.guarded)
     try:
-        result = episode((weights, args.seed, not args.outer_first, args.scale, out, args.video,mode))
+        result = episode((weights, args.seed, not args.outer_first, args.scale, out,
+                          args.video, mode, args.policy or DEFAULT, args.straight_code, args.top_speed))
     finally:
         camera.close()
         car.close()

@@ -47,6 +47,33 @@ class GuardedMotorTest(unittest.TestCase):
         with (self.root / 'motor.csv').open(newline='') as stream:
             return list(csv.DictReader(stream))
 
+    def test_speed_requests_are_bounded_and_neutral_has_priority(self):
+        with self.assertRaises(ValueError):
+            guarded.GuardedMotor(self.root, straight_code=99)
+        motor = guarded.GuardedMotor(self.root, straight_code=110, verified_speed_bound=.80)
+        motor._ready.set()
+        with patch.object(guarded.time, 'monotonic_ns', return_value=1_000_000_000):
+            motor.update(85, 990_000_000, speed_code=110)
+            self.assertEqual(motor._target, (85, 990_000_000, 110))
+            motor.update(75, 991_000_000, moving=False, speed_code=110)
+            self.assertEqual(motor._target, (90, 991_000_000, 90))
+            motor.update(90, 992_000_000)
+            self.assertEqual(motor._target, (90, 992_000_000, 98))
+        self.driver.open_arduino.assert_not_called()
+
+    def test_unverified_and_out_of_range_acceleration_latch_stop(self):
+        for limit, request in ((98, 99), (104, 105), (110, 97), (110, 110.), (110, 90)):
+            with self.subTest(limit=limit, request=request):
+                motor = guarded.GuardedMotor(self.root, straight_code=limit,
+                                            verified_speed_bound=.80 if limit > 98 else None)
+                motor._ready.set()
+                with self.assertRaisesRegex(RuntimeError, '전진 명령'):
+                    motor.update(90, time.monotonic_ns(), speed_code=request)
+                self.assertTrue(motor._stopped.is_set())
+                with self.assertRaises(RuntimeError):
+                    motor.update(90, time.monotonic_ns())
+        self.driver.open_arduino.assert_not_called()
+
     def test_startup_slew_and_latched_stop(self):
         left, right = Event(), Event()
 
@@ -121,10 +148,39 @@ class GuardedMotorTest(unittest.TestCase):
             with guarded.GuardedMotor(self.root, live=True) as motor:
                 motor.scan(time.monotonic_ns()-275_000_000)
                 motor.update(75, time.monotonic_ns())
-                self.assertTrue(motor._stopped.wait(.3))
+                deadline = time.monotonic()+.6
+                while not motor._stopped.wait(.04):
+                    self.assertLess(time.monotonic(), deadline)
+                    motor.update(75, time.monotonic_ns())
                 motor.check()
         self.assertIn((75,98),self.calls)
         self.assertEqual(self.calls[-3:],[(90,90)]*3)
+
+    def test_one_missed_sweep_and_late_replacement(self):
+        motor = guarded.GuardedMotor(self.root)
+        motor._ready.set()
+        stamp = 2_000_000_000
+        with patch.object(guarded.time, 'monotonic_ns') as clock:
+            clock.return_value = stamp+133_000_000
+            motor.scan(stamp)
+            clock.return_value = stamp+400_000_000
+            second = stamp+267_000_000
+            motor.scan(second)
+            clock.return_value = second+449_999_999
+            motor.check()
+            clock.return_value += 1
+            with self.assertRaisesRegex(RuntimeError, '라이다 stale'):
+                motor.scan(second+267_000_000)
+            self.assertEqual(motor._scan_ns, second)
+            self.assertTrue(motor._stopped.is_set())
+
+    def test_mission_wait_never_extends_new_scan_age(self):
+        motor = guarded.GuardedMotor(self.root)
+        motor._ready.set()
+        with patch.object(guarded.time, 'monotonic_ns', return_value=2_000_000_000):
+            with self.assertRaisesRegex(RuntimeError, '라이다 timestamp'):
+                motor.scan(1_680_000_000)
+        self.assertTrue(motor._stopped.is_set())
 
     @patch.multiple(guarded, STARTUP_NS=0, STOP_PACKETS=3, PERIOD=.005)
     def test_bad_inputs_cannot_be_replaced_by_a_fresh_update(self):

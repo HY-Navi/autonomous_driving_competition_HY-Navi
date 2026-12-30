@@ -24,6 +24,13 @@ LAMPS = {
 }
 
 
+def lamp_colours(seed=None):
+    """Dim both lit lenses by the same factor, preserving their RGB ratios."""
+    brightness = .83 if seed is None else np.random.default_rng([seed, 6091]).uniform(.75, .93)
+    return {lamp: (r*brightness, g*brightness, b*brightness, alpha)
+            for lamp, (_, (r, g, b, alpha)) in LAMPS.items()}
+
+
 def build(x=.6, y=START_Y, yaw=pi, signal=None):
     """Return MJCF as an XML tree so training code can add more equipment."""
     root = ET.Element('mujoco', model='HY-Navi')
@@ -44,7 +51,7 @@ def build(x=.6, y=START_Y, yaw=pi, signal=None):
         add_static(root, FIXTURES)
         if signal in LAMPS:
             lamp = root.find(f".//geom[@name='signal_{signal}']")
-            lamp.set('rgba', ' '.join(map(str, LAMPS[signal][1])))
+            lamp.set('rgba', ' '.join(map(str, lamp_colours()[signal])))
     add_vehicle(root, x, y, yaw)
     return root
 
@@ -72,12 +79,14 @@ def load(x=.6, y=START_Y, yaw=pi, signal=None, *, xml_path=None, decorate=None):
     return model, data
 
 
-def set_signal(model, state):
+def set_signal(model, state, *, colours=None):
     """Change the optional traffic light without reloading the scene."""
     if state not in ('red', 'green', 'off'):
         raise ValueError('Expected red, green or off')
-    for lamp, colors in LAMPS.items():
-        model.geom('signal_' + lamp).rgba[:] = colors[int(lamp == state)]
+    if colours is None:
+        colours = lamp_colours()
+    for lamp, (dark, _) in LAMPS.items():
+        model.geom('signal_' + lamp).rgba[:] = colours[lamp] if lamp == state else dark
 
 
 def camera_rgb(model, data, width=640, height=480):

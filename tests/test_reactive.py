@@ -1,18 +1,23 @@
 """Offline geometry and range checks with synthetic RGB images and scans."""
+import csv
 from math import atan, cos, pi, radians, sin
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import cv2
 import numpy as np
 
 from sim.rl.adaptive import HEIGHT, NOMINAL
 from sim.rl.course import HALF_AXLE
+from sim.rl.racing_vision import Arc
 from sim.rl.reactive import steer_frame, steering_code
 from sim.rl.reactive_test import outside
 from sim.track.build import LANE_WIDTH, LINE, PITCH, START_Y
-from src.vehicle.reactive import StopRequested, check_scan, clearance, operator_input
+from src.vehicle.reactive import StopRequested, check_scan, clearance, operate, operator_input
 
 
 WHITE = (240, 240, 240)
@@ -72,6 +77,15 @@ class SteeringTest(unittest.TestCase):
         stripe(self.rgb, PITCH/2)
         stripe(self.rgb, -PITCH/2, .5, YELLOW)
         self.assertAlmostEqual(steer_frame(self.rgb), atan(.27 * .5), delta=.01)
+
+    def test_first_lap_recovery_from_outer_lane_with_saturated_paint(self):
+        stripe(self.rgb, PITCH/2, color=(255, 255, 222))
+        stripe(self.rgb, -PITCH/2)
+        rgb = cv2.resize(self.rgb, (320, 240), interpolation=cv2.INTER_AREA)
+        old = Arc(PITCH_RAD, robust=True).observe(rgb, 0.)
+        new = Arc(PITCH_RAD, robust=True).observe(rgb, 0., first_lap=True)
+        self.assertAlmostEqual(old, 0., delta=.01)
+        self.assertGreater(new, .12)
 
     def test_no_lane_uniform_or_short_fragment(self):
         for value in (0, 255):
@@ -165,6 +179,42 @@ class ScanTest(unittest.TestCase):
 
 
 class OperatorInputTest(unittest.TestCase):
+    def test_mission_speed_and_neutral_are_logged_and_forwarded(self):
+        # Feed callbacks directly into a fake ROS loop. Never launch ROS or a motor thread.
+        node, motor, launch, mission = Mock(), Mock(), Mock(), Mock()
+        launch.poll.return_value = None
+        node.count_publishers.return_value = 1
+        callbacks = {}
+        node.create_subscription.side_effect = lambda _, topic, fn, qos: callbacks.update({topic: fn})
+        clock = node.get_clock.return_value.now.return_value
+        mission.ready, mission.finished = True, False
+        mission.driver.cues = {}
+        mission.update.side_effect = [(91, True), (90, False)]
+        mission.speed_code = 108  # Simulate a stale speed on the second callback.
+
+        def deliver():
+            for index, topic in enumerate(('/scan', '/camera/image_raw', '/camera/image_raw')):
+                stamp = SimpleNamespace(sec=4, nanosec=index*10_000_000)
+                clock.nanoseconds = 4_000_000_000+stamp.nanosec
+                callbacks[topic](SimpleNamespace(header=SimpleNamespace(stamp=stamp),
+                                                 width=640, height=480))
+
+        ros = SimpleNamespace(ok=Mock(side_effect=[True, False]),
+                              spin_once=lambda node, timeout_sec: deliver())
+        modules = {'rclpy': ros, 'rclpy.qos': SimpleNamespace(QoSProfile=Mock(), ReliabilityPolicy=Mock()),
+                   'sensor_msgs.msg': SimpleNamespace(Image=object, LaserScan=object)}
+        image = np.zeros((480, 640, 3), np.uint8)
+        with TemporaryDirectory() as folder, patch.dict(sys.modules, modules), \
+                patch('src.debug.sensors.decode_image', return_value=image):
+            root = Path(folder)
+            with self.assertRaises(StopRequested):
+                operate(node, motor, launch, root, False, lambda: False, mission=mission)
+            with (root/'camera.csv').open(newline='') as stream:
+                rows = list(csv.DictReader(stream))
+        self.assertEqual([row['speed_code'] for row in rows], ['108', '90'])
+        self.assertEqual([call.kwargs for call in motor.update.call_args_list],
+                         [dict(moving=True, speed_code=108), dict(moving=False, speed_code=90)])
+
     def receive(self, packet, onboard, elapsed=.05):
         readable = [0] if packet is not None else []
         with patch('src.vehicle.reactive.select.select', return_value=(readable, [], [])), \
@@ -176,7 +226,7 @@ class OperatorInputTest(unittest.TestCase):
 
     def test_onboard_tolerates_silence_and_stops_on_any_input(self):
         self.assertEqual(self.receive(None, True, 60.), 1.)
-        for data in (b'!', b'\n', b'.', b'other'):
+        for data in (b'!', b'\n', b'.', b'H', b'G', b'other'):
             with self.subTest(data=data), self.assertRaises(StopRequested):
                 self.receive(data, True, 60.)
 

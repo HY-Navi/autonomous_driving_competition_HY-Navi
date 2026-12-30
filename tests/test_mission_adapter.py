@@ -11,6 +11,7 @@ from sim.rl.adaptive import HEIGHT
 from sim.rl.fusion_policy import KIND, steering_code
 from sim.rl.local_policy import INITIAL
 from sim.track.build import LINE, PITCH
+from src.vehicle.lidar_guard import MISSION_WAIT_NS
 from src.vehicle.mission_adapter import MissionAdapter, NEUTRAL
 
 
@@ -93,11 +94,38 @@ class MissionAdapterTest(unittest.TestCase):
         self.assertTrue(self.adapter.finished)
         self.assertEqual(self.frame(), NEUTRAL)
 
-    def test_bad_scan_is_terminal(self):
-        self.msg.ranges = [np.inf]*1080
-        with self.assertRaisesRegex(RuntimeError, '유효점'):
+    def test_malformed_distance_is_terminal(self):
+        self.msg.ranges[0] = np.nan
+        with self.assertRaisesRegex(RuntimeError, 'invalid_range'):
             self.adapter.scan(self.msg, self.laser_ns)
         self.assertTrue(self.adapter.finished)
+
+    def test_no_front_return_keeps_camera_and_scan_deadlines(self):
+        self.msg.ranges = np.full(1080, np.inf)
+        self.preflight()
+        self.adapter.driver.change('lap_1')
+        for _ in range(12):
+            self.assertTrue(self.frame()[1])
+        self.assertEqual(self.adapter.guard.coverage_reason, 'no_front_return')
+        self.assertFalse(self.adapter.finished)
+        self.now.return_value = self.adapter.guard.stamp+MISSION_WAIT_NS
+        with self.assertRaisesRegex(RuntimeError, 'stale'):
+            self.adapter.update(self.rgb, self.now.return_value)
+        self.assertTrue(self.adapter.finished)
+
+    def test_one_skipped_scan_does_not_supply_a_new_observation(self):
+        self.preflight()
+        self.adapter.driver.change('lap_1')
+        stamp = self.adapter.guard.stamp
+        with patch.object(self.adapter.driver, 'update', return_value=(0., True)) as infer:
+            for _ in range(5):
+                self.now.return_value = self.t
+                self.adapter.update(self.rgb, self.t-30_000_000)
+                self.t += 50_000_000
+            self.assertEqual(infer.call_args.args[1].shape, (0, 2))
+            self.assertEqual(self.adapter.guard.stamp, stamp)
+            self.adapter.scan(self.msg, stamp+270_000_000)
+        self.assertFalse(self.adapter.finished)
 
     def test_lidar_clock_and_skew(self):
         with self.assertRaisesRegex(RuntimeError, '만료'):
@@ -141,6 +169,19 @@ class MissionAdapterTest(unittest.TestCase):
                 self.frame()
         self.assertTrue(self.adapter.finished)
         self.assertEqual(self.frame(), NEUTRAL)
+
+    def test_alignment_waits_for_two_unambiguous_green_detections(self):
+        self.preflight()
+        light = dict(line_m=None, red=False, green=False)
+        with patch('sim.rl.local_policy.signal_vision.observe', return_value=light):
+            for red, green in ((False, False), (True, False), (False, True),
+                               (True, True), (False, True)):
+                light.update(red=red, green=green)
+                for _ in range(4):  # Four camera frames per policy step.
+                    self.assertEqual(self.frame(), NEUTRAL)
+                    self.assertEqual(self.adapter.driver.phase, 'start')
+            self.assertTrue(self.frame()[1])
+            self.assertEqual(self.adapter.driver.phase, 'lap_1')
 
     def test_cone_corridor_lost(self):
         self.preflight()

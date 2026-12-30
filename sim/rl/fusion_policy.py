@@ -6,10 +6,15 @@ from pathlib import Path
 import numpy as np
 
 from . import cone_vision, park_vision
+from .lane_choice import LaneChoice, coefficients
+from .obstacle_path import early_pass, in_lane
 from .local_policy import Driver, FPS, clip
 
 KIND = 'relative-rgb-laser-v1'
-DEFAULT = Path(__file__).resolve().parents[2]/'results/rl/fusion/mission.json'
+RESULTS = Path(__file__).resolve().parents[2]/'results/rl'
+BASE_POLICY = RESULTS/'fusion/mission.json'
+LANE_POLICY = RESULTS/'lane_choice/choice.json'
+DEFAULT = RESULTS/'straight/mission.json'
 
 
 def read_policy(path=DEFAULT):
@@ -20,6 +25,8 @@ def read_policy(path=DEFAULT):
             or not .007 < p['fit']['gain_rad_per_code'] < .010
             or not abs(p['fit']['intercept_rad']) < .03):
         raise ValueError('Incompatible camera/lidar mission policy')
+    if 'lane_policy' in p:
+        coefficients(p['lane_policy'])
     return p
 
 
@@ -42,6 +49,24 @@ def project(ranges, angle_min, increment, near=.05, far=12.):
 
 class FusionDriver(Driver):
     green_hits = 0
+    # Start the bend up to 160 ms early at 5 Hz. The steering response
+    # lags the command, and the requested first turn is already saturated.
+    entry_lead_ticks = .8
+
+    def __init__(self, weights, pitch_deg, cruise, *, field=False, lane_policy=None):
+        super().__init__(weights, pitch_deg, cruise, field=field)
+        self.choice = LaneChoice(lane_policy) if lane_policy is not None else None
+
+    def lane_angle(self, rgb):
+        if self.phase != 'lap_1' or self.outer:
+            return super().lane_angle(rgb)
+        base = self.arc.observe(rgb, self.last, first_lap=True)
+        if self.choice is None:
+            return base
+        return self.choice.angle(self.arc.paint, base, self.last)
+
+    def avoid(self, rgb, step):
+        return early_pass(self, super().avoid(rgb, step))
 
     def green_ready(self, light):
         # Require two consecutive, unambiguous observations at policy rate.
@@ -55,7 +80,10 @@ class FusionDriver(Driver):
         if rgb.shape != (240,320,3) or rgb.dtype != np.uint8:
             raise ValueError('Expected RGB 320x240')
         self.points = points
-        return super().update(rgb)
+        previous = self.steer
+        super().update(rgb)
+        self.steer = in_lane(self, previous)
+        return self.steer, self.moving
 
     def cones(self, rgb):
         return cone_vision.fused(rgb, self.arc.pitch, self.steer, self.points)

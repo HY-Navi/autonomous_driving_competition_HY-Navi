@@ -7,9 +7,15 @@ import sys
 import tkinter as tk
 
 from scripts.jetson import WIRED, ssh_command
+from src.vehicle.guarded_motor import validate_speed
+from src.vehicle.reactive import parse_speed_options, speed_label
 
 
-def vehicle_command(host, live=False, *, onboard=False, racing=False, mission=False, clone=False):
+def vehicle_command(host, live=False, *, onboard=False, racing=False, mission=False, clone=False,
+                    straight_code=98, verified_speed_bound=None):
+    validate_speed(straight_code, verified_speed_bound)
+    if not mission and (straight_code != 98 or verified_speed_bound is not None):
+        raise ValueError('직선 전진 코드는 미션 전용입니다.')
     command = ssh_command(host)
     command[1:1] = ['-T', '-oClearAllForwardings=yes', '-oControlPath=~/.ssh/hy-navi-rl-%C']
     directory = 'autonomous_driving_competition_HY-Navi-RL' if onboard else 'hy-navi-rl'
@@ -38,15 +44,20 @@ def vehicle_command(host, live=False, *, onboard=False, racing=False, mission=Fa
         remote += ' --racing'
     if mission:
         remote += ' --mission --policy-id ' + identifier + ' --runtime-id ' + runtime_id()
+        if verified_speed_bound is not None:
+            remote += f' --straight-code {straight_code} --verified-speed-bound {verified_speed_bound}'
     return command + [remote + (' --live --confirmed' if live else '')]
 
 
 class Panel:
-    def __init__(self, root, host, live, *, onboard=False, racing=False, mission=False, clone=False):
+    def __init__(self, root, host, live, *, onboard=False, racing=False, mission=False, clone=False,
+                 straight_code=98, verified_speed_bound=None):
         self.root = root
         self.onboard = onboard
+        self.mission = mission
         self.command = vehicle_command(host,live,onboard=onboard,racing=racing,mission=mission,
-                                       clone=clone)
+                                       clone=clone, straight_code=straight_code,
+                                       verified_speed_bound=verified_speed_bound)
         self.process = None
         self.stopped = False
         self.failed = False
@@ -56,6 +67,8 @@ class Panel:
         mode = '실차 구동 요청' if live else '모터 미사용'
         if onboard:
             mode += ' · Jetson 자체 제어'
+        if mission:
+            mode += '\n' + speed_label(straight_code, verified_speed_bound)
         tk.Label(root, text=f'{mode}   /   {host}', fg='#ffcf73', bg='#14202e',
                  font=('Noto Sans CJK KR', 16, 'bold')).pack()
         self.status = tk.Label(root, text='SSH 연결 준비 중', fg='white', bg='#14202e',
@@ -63,9 +76,10 @@ class Panel:
         self.status.pack(pady=10)
         self.launch_button = None
         if (racing or mission) and live:
-            label = 'RGB + 라이다 미션' if mission else 'ARS 10회차'
-            self.status.configure(text=label+' · 고정 전진 98 · 녹화 꺼짐\n경로가 비었고 현장 구동 차단이 가능할 때만 출발')
-            self.launch_button = tk.Button(root, text='현장 확인 완료 · 출발', command=self.start,
+            label = 'RGB + 라이다 미션' if mission else 'ARS 10회차 · 고정 전진 98'
+            self.status.configure(text=label+' · 녹화 꺼짐\n경로가 비었고 현장 구동 차단이 가능할 때만 출발')
+            launch = '현장 확인 완료 · 녹색 신호 대기' if mission else '현장 확인 완료 · 출발'
+            self.launch_button = tk.Button(root, text=launch, command=self.start,
                                            bg='#12614a', fg='white', takefocus=False,
                                            font=('Noto Sans CJK KR', 19, 'bold'), pady=12)
             self.launch_button.pack(fill='x', pady=8)
@@ -95,7 +109,7 @@ class Panel:
             try:
                 if stream.write(b'!') != 1:
                     self.failed = True
-            except OSError:
+            except (OSError, ValueError):
                 self.failed = True
             finally:
                 stream.close()
@@ -123,7 +137,8 @@ class Panel:
         if self.stopped or self.process is not None:
             return
         if self.launch_button is not None:
-            self.launch_button.configure(state='disabled', text='센서·정렬 확인 후 자동 전진')
+            status = '정렬 후 녹색 신호에 출발' if self.mission else '센서·정렬 확인 후 자동 전진'
+            self.launch_button.configure(state='disabled', text=status)
         self.process = subprocess.Popen(self.command, stdin=subprocess.PIPE, bufsize=0)
         os.set_blocking(self.process.stdin.fileno(), False)
         self.status.configure(text='SSH 연결 및 실행 요청 중 · 터미널 로그 확인')
@@ -140,7 +155,7 @@ def main(argv=None):
     parser.add_argument('--racing', action='store_true', help='ARS 조향, 실차는 현장에서 출발 버튼 사용')
     parser.add_argument('--mission', action='store_true', help='RGB·라이다 미션, 기본 모터 미송신')
     parser.add_argument('--clone', action='store_true', help='동일 RL 커밋의 Jetson 복제본에서 실행')
-    args = parser.parse_args(argv)
+    args = parse_speed_options(parser, argv)
     if args.live != args.confirmed:
         parser.error('실차 구동은 --live --confirmed 두 옵션이 모두 필요합니다.')
     if args.racing and (not args.onboard or args.record):
@@ -151,7 +166,8 @@ def main(argv=None):
         parser.error('미션은 --onboard 단독 모드로만 실행합니다.')
     root = tk.Tk()
     panel = Panel(root, args.host, args.live, onboard=args.onboard, racing=args.racing,
-                  mission=args.mission, clone=args.clone)
+                  mission=args.mission, clone=args.clone, straight_code=args.straight_code,
+                  verified_speed_bound=args.verified_speed_bound)
     if args.record:
         panel.command[-1] += ' --record'
     try:

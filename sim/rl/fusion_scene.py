@@ -9,8 +9,14 @@ from .course import distance
 from .fusion_policy import project
 from .mission_path import GAP, RED, corridor
 
-PALETTE = ((.98,.10,.04),(.54,.92,.12),(.9,.57,.04),(.04,.42,.95),(.7,.07,.78),
-           (.07,.79,.72),(.95,.25,.55),(.95,.95,.95),(.18,.18,.18))
+CAR_PALETTE = ((.98,.10,.04),(.54,.92,.12),(.9,.57,.04),(.04,.42,.95),(.7,.07,.78),
+               (.07,.79,.72),(.95,.25,.55),(.95,.95,.95),(.18,.18,.18))
+RED_SHADES = ((.94,.15,.10),(.79,.09,.12),(.68,.15,.10),(.92,.28,.20))
+GREEN_SHADES = ((.12,.79,.19),(.24,.69,.18),(.14,.56,.23),(.38,.88,.26))
+# The video overlay and MuJoCo both use the indices returned by layout().
+PALETTE = CAR_PALETTE + RED_SHADES + GREEN_SHADES
+RED_IDS = tuple(range(len(CAR_PALETTE), len(CAR_PALETTE)+len(RED_SHADES)))
+GREEN_IDS = tuple(range(len(CAR_PALETTE)+len(RED_SHADES), len(PALETTE)))
 BASE = corridor()[1]
 
 
@@ -34,7 +40,15 @@ def layout(seed):
         else:
             raise ValueError(f'No feasible gate, seed {seed}')
     block = (RED[0]+rng.uniform(-.02,.02), RED[1]+rng.uniform(-.05,.05))
-    colours = rng.integers(len(PALETTE), size=len(cones)+3).tolist()
+    # Retain the original vehicle colour draws for each seed. Give cones a
+    # separate stream so changes to their shades do not affect the course.
+    cars = rng.integers(len(CAR_PALETTE), size=len(cones)+3)[-2:].tolist()
+    paint = np.random.default_rng([seed, 679, 1])
+    # Both families occur in the corridor, with no fixed order or side.
+    gates = [paint.choice(RED_IDS), paint.choice(GREEN_IDS)]
+    gates.extend(paint.choice(RED_IDS+GREEN_IDS, size=len(cones)-2))
+    paint.shuffle(gates)
+    colours = [*map(int, gates), int(paint.choice(RED_IDS)), *cars]
     return pairs, cones, block, colours
 
 

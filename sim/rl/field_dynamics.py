@@ -94,7 +94,7 @@ def front_trend(folder, t0):
     """Same-sensor check on an uninterrupted run of front minima in the straight."""
     rows = read(folder/'camera.csv')
     t = np.array([(int(r['frame_ns'])-t0)/1e9 for r in rows])
-    d = np.array([float(r['front_m']) for r in rows])
+    d = np.array([float(r['front_m'] or 'nan') for r in rows])
     pick = (t >= 2.) & (t < 6.7)
     # Each scan can be reused across multiple camera frames.
     pick &= np.r_[True, np.diff(d) != 0]

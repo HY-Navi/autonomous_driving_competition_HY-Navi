@@ -47,7 +47,8 @@ def frames(car, camera, summary, trace):
     Road(d).apply(car.model, camera.renderer)
     for i in range(4):
         car.model.geom(f'hall_wall{i}').group[0] = 0
-    scene.set_signal(car.model, 'green')
+    lamps = summary.get('lamp_rgba')
+    scene.set_signal(car.model, 'green', colours=lamps)
     camera.reset(d)
     car.start(.6, d.start_m, radians(d.start_deg))
     for i, xy in enumerate(summary['cars']):
@@ -68,15 +69,15 @@ def frames(car, camera, summary, trace):
             raise ValueError(f'Trace timing or dynamics differ at {t}s')
         if t == events.get('blockers'):
             activate(car.model, car.data)
-            scene.set_signal(car.model, 'red')
+            scene.set_signal(car.model, 'red', colours=lamps)
         if t == events.get('green'):
-            scene.set_signal(car.model, 'green')
+            scene.set_signal(car.model, 'green', colours=lamps)
         camera.update_scene(car.data)
         # Exact inverse of the onboard 2x area downsampling for simulated RGB.
         frame = cv2.resize(camera.render(), (640, 480), interpolation=cv2.INTER_NEAREST)
         r = scene.lidar_ranges(car.model, car.data, beams=1080)
         # The simulator only consumes laser noise samples in these phases.
-        if scale and previous in ('wait_green', 'find_block', 'cone_gates', 'rejoin', 'passing'):
+        if scale and previous in local_mission.SCAN_PHASES:
             r[rng.random(len(r)) < .06*scale] = np.inf
             r += rng.normal(0, .003*scale, len(r))
         scan = SimpleNamespace(ranges=r, angle_min=0., angle_increment=tau/len(r),

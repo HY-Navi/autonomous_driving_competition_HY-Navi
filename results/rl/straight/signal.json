@@ -1,0 +1,1124 @@
+{
+  "scope": "Single RGB frames from four poses. Random camera, light, cones and lenses. No transport loss, physical calibration or closed-loop score.",
+  "first": 3500000,
+  "layouts": 100,
+  "frames": 1200,
+  "by_pose": {
+    "start": {
+      "off": {
+        "correct": 100,
+        "red": 0,
+        "green": 0,
+        "visible": 0,
+        "detected_visible": 0
+      },
+      "red": {
+        "correct": 93,
+        "red": 93,
+        "green": 0,
+        "visible": 100,
+        "detected_visible": 93
+      },
+      "green": {
+        "correct": 100,
+        "red": 0,
+        "green": 100,
+        "visible": 100,
+        "detected_visible": 100
+      }
+    },
+    "approach": {
+      "off": {
+        "correct": 100,
+        "red": 0,
+        "green": 0,
+        "visible": 0,
+        "detected_visible": 0
+      },
+      "red": {
+        "correct": 100,
+        "red": 100,
+        "green": 0,
+        "visible": 100,
+        "detected_visible": 100
+      },
+      "green": {
+        "correct": 100,
+        "red": 0,
+        "green": 100,
+        "visible": 100,
+        "detected_visible": 100
+      }
+    },
+    "line": {
+      "off": {
+        "correct": 100,
+        "red": 0,
+        "green": 0,
+        "visible": 0,
+        "detected_visible": 0
+      },
+      "red": {
+        "correct": 61,
+        "red": 61,
+        "green": 0,
+        "visible": 94,
+        "detected_visible": 61
+      },
+      "green": {
+        "correct": 100,
+        "red": 0,
+        "green": 100,
+        "visible": 100,
+        "detected_visible": 100
+      }
+    },
+    "stopped": {
+      "off": {
+        "correct": 100,
+        "red": 0,
+        "green": 0,
+        "visible": 0,
+        "detected_visible": 0
+      },
+      "red": {
+        "correct": 0,
+        "red": 0,
+        "green": 0,
+        "visible": 1,
+        "detected_visible": 0
+      },
+      "green": {
+        "correct": 100,
+        "red": 0,
+        "green": 100,
+        "visible": 100,
+        "detected_visible": 100
+      }
+    }
+  },
+  "errors": [
+    {
+      "seed": 3500000,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500001,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500001,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500002,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500003,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500004,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500005,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500006,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500007,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500008,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500008,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500009,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500010,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500011,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500012,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500013,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500014,
+      "pose": "start",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500014,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500014,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500015,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500015,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500016,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500016,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500017,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500018,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500019,
+      "pose": "start",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500019,
+      "pose": "line",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500019,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500020,
+      "pose": "stopped",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500021,
+      "pose": "start",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500021,
+      "pose": "line",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500021,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500022,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500023,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500024,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500025,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500026,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500027,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500028,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500029,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500030,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500031,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500031,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500032,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500033,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500034,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500034,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500035,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500036,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500036,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500037,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500037,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500038,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500039,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500040,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500040,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500041,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500042,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500043,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500044,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500045,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500046,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500046,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500047,
+      "pose": "start",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500047,
+      "pose": "line",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500047,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500048,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500049,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500049,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500050,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500051,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500051,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500052,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500053,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500053,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500054,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500054,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500055,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500056,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500057,
+      "pose": "start",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500057,
+      "pose": "line",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500057,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500058,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500058,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500059,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500059,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500060,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500061,
+      "pose": "start",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500061,
+      "pose": "line",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500061,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500062,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500062,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500063,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500063,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500064,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500065,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500065,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500066,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500067,
+      "pose": "line",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500067,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500068,
+      "pose": "start",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500068,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500068,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500069,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500070,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500070,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500071,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500071,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500072,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500073,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500074,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500075,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500076,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500076,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500077,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500078,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500078,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500079,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500079,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500080,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500081,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500081,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500082,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500083,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500084,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500084,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500085,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500085,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500086,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500087,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500087,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500088,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500089,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500090,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500091,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500092,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500093,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500094,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500095,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500095,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500096,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500096,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500097,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500098,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    },
+    {
+      "seed": 3500099,
+      "pose": "line",
+      "state": "red",
+      "visible": true,
+      "detected": []
+    },
+    {
+      "seed": 3500099,
+      "pose": "stopped",
+      "state": "red",
+      "visible": false,
+      "detected": []
+    }
+  ]
+}

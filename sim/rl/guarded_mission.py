@@ -8,15 +8,20 @@ import numpy as np
 
 from sim import scene
 from src.vehicle import mission_adapter
+from src.vehicle.lidar_guard import MISSION_WAIT_NS
 from .drive import HZ
+from .fusion_policy import DEFAULT
 
 
 class Guarded:
     """Deliver 7.5 Hz scans and 20 Hz frames to the actual 5 Hz mission adapter."""
-    def __init__(self, car, camera, weights, seed, scale, room=True):
-        self.adapter = mission_adapter.MissionAdapter.from_file()
+    def __init__(self, car, camera, weights, seed, scale, room=True, policy=DEFAULT,
+                 straight_code=98):
+        # Includes the largest simulated motor variation, not a field measurement.
+        self.adapter = mission_adapter.MissionAdapter.from_file(
+            policy, straight_code=straight_code, speed_bound=.80 if straight_code>98 else None)
         if tuple(weights) != self.adapter.driver.w or HZ != 30:
-            raise ValueError('Expected deployed mission weights and 30 Hz actuators')
+            raise ValueError('Expected matching mission weights and 30 Hz actuators')
         self.car, self.camera, self.scale = car, camera, scale
         self.room = room
         for i in range(4):
@@ -31,6 +36,8 @@ class Guarded:
         self.failure = None
         self.last_scan = self.last_motor = self.last_frame = None
         self.pending = None
+        self.throttle_ticks = {}
+        self.fast_phases = set()
 
     def __enter__(self):
         self.time.start()
@@ -62,9 +69,12 @@ class Guarded:
             self.pending = self.rays()
         if tick%4 == 0:
             self.now = self.stamp(tick)
-            self.last_scan = self.stamp(tick-4)
+            if self.last_scan is not None and self.now-self.last_scan >= MISSION_WAIT_NS:
+                raise RuntimeError('Motor watchdog · 라이다 stale')
+            captured = self.stamp(tick-4)
             self.adapter.scan(self.pending if self.pending is not None else self.rays(),
-                              self.last_scan)
+                              captured)
+            self.last_scan = captured
 
     def image(self, tick, rgb):
         self.now = self.stamp(tick)
@@ -102,9 +112,13 @@ class Guarded:
                 self.hold(self.tick)
         now = self.stamp(self.tick)
         if (self.last_motor is not None and now-self.last_motor > 120_000_000
-                or now-self.last_frame > 120_000_000 or now-self.last_scan >= 320_000_000):
+                or now-self.last_frame > 120_000_000 or now-self.last_scan >= MISSION_WAIT_NS):
             raise RuntimeError('Motor watchdog')
         self.last_motor = now
+        speed = self.adapter.speed_code
+        self.throttle_ticks[speed] = self.throttle_ticks.get(speed, 0)+1
+        if speed > 98:
+            self.fast_phases.add(self.adapter.driver.phase)
         self.tick += 1
 
     def hold(self, tick):
@@ -115,6 +129,8 @@ class Guarded:
     def report(self):
         g = self.adapter.guard
         return dict(synthetic_room=self.room, scans=g.scans,close_scans=g.close_scans,
+                    speed_ticks=self.throttle_ticks, fast_phases=sorted(self.fast_phases),
+                    no_front_scans=g.no_front_scans, path_avoidances=self.adapter.avoidances,
                     frames=self.frames, drops=self.drops, motor_ticks=self.tick, checks=g.checks,
                     min_buffer_m=g.minimum if isfinite(g.minimum) else None,
                     failure=self.failure,neutral=self.adapter.finished and self.held==(90,False))

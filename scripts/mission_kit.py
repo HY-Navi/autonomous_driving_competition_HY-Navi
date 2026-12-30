@@ -11,7 +11,7 @@ from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-POLICY = 'results/rl/fusion/mission.json'
+POLICY = 'results/rl/straight/mission.json'
 DEFAULT = ROOT/POLICY
 TARGET = ROOT/'data/rl/fusion/jetson.zip'
 REPOSITORY = 'https://github.com/HY-Navi/autonomous_driving_competition_HY-Navi.git'
@@ -22,7 +22,8 @@ GROUPS = {
     'sim': '__init__',
     'sim/track': 'build',
     'sim/rl': ('__init__ adaptive course policy vision reactive shadow_demo racing_vision '
-               'local_policy cone_vision park_vision rejoin_vision signal_vision fusion_policy'),
+               'local_policy cone_vision park_vision rejoin_vision signal_vision fusion_policy '
+               'lane_choice obstacle_path straight'),
     'src/checks': 'ros_env runtime check_vehicle single_sensor.launch vnc_display',
     'src/debug': 'sensor_metrics sensor_view sensors',
     'src/measure': '__init__ common capture scans motor latency straight shadow',
@@ -50,7 +51,10 @@ def runtime_id():
 
 
 def check():
+    from sim.rl.fusion_policy import DEFAULT as onboard
     from src.vehicle.mission_adapter import MissionAdapter
+    if DEFAULT != onboard:
+        raise ValueError('미션 패키지와 차량의 정책 경로가 다릅니다.')
     MissionAdapter.from_file()
 
 
@@ -144,7 +148,7 @@ def clone_command(host, directory):
         f'--no-tags {REPOSITORY} "$stage"',
         'cd "$stage"', verify,
         'git sparse-checkout init --cone',
-        'git sparse-checkout set src scripts sim/rl sim/track results/rl/fusion',
+        f'git sparse-checkout set src scripts sim/rl sim/track {Path(POLICY).parent.as_posix()}',
         'cd "$HOME"', f'mv -nT "$stage" {folder}', 'test ! -d "$stage"',
     ])
     steps = ['umask 077', 'export GIT_TERMINAL_PROMPT=0', f'test ! -L {folder}',
