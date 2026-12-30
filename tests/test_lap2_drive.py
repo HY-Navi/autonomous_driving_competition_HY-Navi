@@ -386,6 +386,19 @@ class SignalStartTest(unittest.TestCase):
         self.assertNotEqual(run.step(None, [1.0] * 360, 0.1)[1], SPEED_STOP)
         self.assertNotEqual(run.state, 'signal')
 
+    def test_the_wait_is_logged_as_whole_rows(self):
+        """--preview and --drive both print rows[-1] twice a second, and
+        --log takes the CSV's columns from rows[0]. A wait that logged
+        nothing raised IndexError before the light ever changed; a wait that
+        logged a short row cut every later row down to its fields."""
+        run = make(signal=StubSignal(hold=3))
+        for frame in range(8):
+            run.step(None, [1.0] * 360, frame / 30)
+        self.assertEqual([row['state'] for row in run.rows][:3],
+                         ['signal'] * 3)
+        self.assertEqual(len(run.rows), run.frames)
+        self.assertEqual(len({tuple(row) for row in run.rows}), 1)
+
     def test_the_report_names_the_light(self):
         self.assertIn('signal', make(signal=StubSignal()).report())
 

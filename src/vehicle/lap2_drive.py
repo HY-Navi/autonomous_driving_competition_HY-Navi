@@ -250,6 +250,16 @@ class Lap2Run:
             self.state = 'signal'
             pair = self.limiter.step(0.0, SPEED_STOP)
             self.sent_speed = pair[1]
+            self.frames += 1
+            # A whole row, not a short one. Both run loops print rows[-1]
+            # every half second and would raise IndexError on an empty list
+            # before the light ever changed, and --log takes its CSV columns
+            # from rows[0], so a row missing keys here would cut every later
+            # row down to this one's fields.
+            self.rows.append(dict(
+                t=round(elapsed, 3), steer=pair[0], speed=pair[1],
+                angle=0.0, valid=0, error=0.0, curvature=0.0,
+                lines='-', state=self.state, gates=0))
             return pair
         velocity = command.speed_mps(self.sent_speed)
         # The wheels are where the last byte put them, not where the controller
