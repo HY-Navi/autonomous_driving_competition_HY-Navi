@@ -77,7 +77,28 @@ conda activate mujoco
 python -m src.checks.check_vehicle wheel forward --confirmed --speed 98 --seconds 40
 ```
 
-`Ctrl-C`면 언제든 중립으로 돌아간다. 지금 `RAD_PER_SPEED_UNIT = 1.0`이 맞다면:
+**점선 끝에 닿으면 `Ctrl-C`**. 그러면 실제로 구동한 시간이 찍힌다:
+
+```
+바퀴 확인 · 조향 90 (직진), 속도 98, 40.00초 · 점선 끝에서 Ctrl-C
+구동 98 · 15.83초 · 475프레임
+```
+
+`src/vehicle/wasd_receiver.py`가 W를 뗄 때 쓰는 줄과 같은 형식이라 두 방법을 같게 읽으면 된다. 스톱워치는 필요 없다. `Ctrl-C`는 언제든 중립으로 돌아간다.
+
+### 윈도우에서는 이쪽을 쓴다
+
+[PC 조작 창](../control/README.md)은 `tkinter`의 `createfilehandler`로 젯슨 응답을 받는데 그 함수가 윈도우에 없다. 그래서 WASD 창은 리눅스 PC에서만 뜬다. 반면 이 점검은 **젯슨에서 돌고 SSH 터미널만 있으면 되므로 윈도우에서도 그대로 된다.**
+
+```
+ssh huins@<젯슨 IP>
+conda activate mujoco
+python -m src.checks.check_vehicle wheel forward --confirmed --speed 98 --seconds 40
+```
+
+대화형 터미널이어야 한다 (`--confirmed`가 `isatty`를 본다). 측정값은 같다 — 어느 쪽이든 모터에 실제로 간 명령만 센다.
+
+지금 `RAD_PER_SPEED_UNIT = 1.0`이 맞다면:
 
 | 바이트 | 믿고 있는 속도 | 5.00 m 통과 |
 |---|---|---|

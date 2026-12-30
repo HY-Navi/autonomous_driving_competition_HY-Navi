@@ -4,10 +4,12 @@ import fcntl
 import io
 import os
 from pathlib import Path
+import re
 import signal
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
@@ -123,3 +125,60 @@ class ChecksTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class WheelReportTest(unittest.TestCase):
+    """The held time is the measurement, so check_wheel has to print it.
+
+    The 5.00 m of yellow dashes is the only measured distance on the mat. Running
+    forward and stopping at the far end turns that into the speed of a byte, so
+    the number has to come out of the run itself rather than off a stopwatch.
+    """
+
+    def fake_motor(self):
+        writes = self.writes = []
+
+        class Arduino:
+            def read(self, _n):
+                return b''
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_):
+                return False
+
+        return SimpleNamespace(
+            ARDUINO_PORT='/dev/arduino', MOTOR_PERIOD_S=0, NEUTRAL=(90, 90),
+            open_arduino=lambda _port: Arduino(),
+            wait_for_arduino=lambda _a: None,
+            write_motor_command=lambda _a, cmd: writes.append(cmd))
+
+    def run_wheel(self, *args, **kwargs):
+        module = SimpleNamespace(motor=self.fake_motor())
+        with patch.dict(sys.modules, {'hanyang_finals': module,
+                                      'hanyang_finals.motor': module.motor}), \
+                patch('signal.signal'), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            code = check_wheel.check_wheel(*args, **kwargs)
+        return code, out.getvalue()
+
+    def test_a_forward_run_reports_the_byte_its_seconds_and_its_frames(self):
+        code, out = self.run_wheel('forward', duration=0.2, speed=96)
+        self.assertEqual(code, 0)
+        self.assertRegex(out, r'구동 96 · \d+\.\d\d초 · \d+프레임')
+        self.assertIn((90, 96), self.writes)
+
+    def test_a_steering_run_reports_no_drive_because_it_never_rolls(self):
+        code, out = self.run_wheel('left', steer=80, duration=0.2)
+        self.assertEqual(code, 0)
+        self.assertNotIn('구동', out)
+        self.assertNotIn((80, 96), self.writes)
+        self.assertIn((80, 90), self.writes)
+
+    def test_the_held_time_is_measured_not_the_time_that_was_asked_for(self):
+        code, out = self.run_wheel('forward', duration=0.2, speed=98)
+        held = float(re.search(r'구동 98 · ([\d.]+)초', out).group(1))
+        self.assertGreaterEqual(held, 0.2)
+        self.assertLess(held, 1.0)
+

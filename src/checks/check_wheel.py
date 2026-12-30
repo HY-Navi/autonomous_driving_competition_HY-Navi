@@ -30,7 +30,8 @@ def main(argv=None):
                              f'{SPEED_MAX} 최대 (기본 98). 데드밴드를 재려고 있다 — '
                              '94는 20초 동안 0 mm였고 98은 굴렀다. 그 사이를 좁히려면 '
                              '바퀴를 바닥에 두고 재야 한다. 띄우면 부하가 없어 더 낮은 '
-                             '바이트에서도 돈다')
+                             '바이트에서도 돈다. 점선 끝에서 Ctrl-C로 끊으면 '
+                             '걸린 시간이 찍힌다')
     options = parser.parse_args(argv)
     if not options.confirmed or not sys.stdin.isatty():
         parser.error('차체 고정 및 구동 차단 수단을 확인한 뒤 대화형 SSH에서 --confirmed를 붙여 실행하세요.')
@@ -62,11 +63,21 @@ def check_wheel(direction, *, steer=None, duration=2.0, speed=98):
         signal.signal(event, request_stop)
 
     def send_for(arduino, command, seconds, *, finish=False):
-        deadline = time.monotonic() + seconds
+        """Hold one command. Returns how long it actually held and how many writes.
+
+        Ctrl-C ends the loop early, which is what makes this a measurement: stop
+        it as the car reaches the far end of the 5.00 m of yellow dashes and the
+        elapsed time is that speed byte's run over a known distance.
+        """
+        started = time.monotonic()
+        deadline = started + seconds
+        frames = 0
         while (finish or not stopping) and time.monotonic() < deadline:
             write_motor_command(arduino, command)
             arduino.read(1024)
+            frames += 1
             time.sleep(max(0.0, min(MOTOR_PERIOD_S, deadline - time.monotonic())))
+        return time.monotonic() - started, frames
 
     command = {'left': (80, SPEED_STOP), 'right': (100, SPEED_STOP),
                'forward': (STEER_STRAIGHT, speed)}[direction]
@@ -87,8 +98,15 @@ def check_wheel(direction, *, steer=None, duration=2.0, speed=98):
                     turn = STEER_STRAIGHT - command[0]
                     aim = '직진' if not turn else f'{"좌" if turn > 0 else "우"} {abs(turn)}도 목표'
                     print(f'바퀴 확인 · 조향 {command[0]} ({aim}), '
-                          f'속도 {command[1]}, {duration:.2f}초', flush=True)
-                    send_for(arduino, command, duration)
+                          f'속도 {command[1]}, {duration:.2f}초'
+                          + (' · 점선 끝에서 Ctrl-C' if command[1] != SPEED_STOP
+                             else ''), flush=True)
+                    held, frames = send_for(arduino, command, duration)
+                    if command[1] != SPEED_STOP:
+                        # Same line src/vehicle/wasd_receiver.py writes, so the
+                        # two ways of measuring are read the same way.
+                        print(f'구동 {command[1]} · {held:.2f}초 · {frames}프레임',
+                              flush=True)
             finally:
                 send_for(arduino, NEUTRAL, 0.5, finish=True)
     except OSError as exc:
