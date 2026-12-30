@@ -72,6 +72,7 @@ from src.control import command
 from src.control.command import (
     CommandLimiter, SPEED_MAX, SPEED_STOP, STEER_STRAIGHT, steer_angle)
 from src.control.cone_run import ConeRun
+from src.control.finish import FinishLine
 from src.control.lane_change import LaneChange, shifted
 from src.control.pursuit import PurePursuit
 from src.perception.lane import BirdsEye, LaneFinder
@@ -89,6 +90,25 @@ BAY_TUNING = dict(lookahead=0.35, slope=1.4)
 # Byte to hold through the two lane section while there is a change to make.
 BAY_SPEED = 100
 
+# Seconds to keep driving after the checkerboard has gone by. The lap ends by
+# crossing the finish, not by stopping on it, so the car has to carry its whole
+# body over the sensor and then stand still somewhere sensible.
+#
+# What decides this is not the sensor, it is the red cone. The one that blocks
+# the lane for the corridor mission stands 1.54 m past the checkerboard and is
+# still there at the end of the lap, and the pass is detected with the board
+# about 0.27 m ahead, so there are only about 1.47 m to spend. Driven in the
+# simulator at byte 98:
+#
+#     run_on 2.0 s   ran 0.632 m   stopped x -1.358   nothing touched
+#     run_on 5.0 s   ran 1.476 m   stopped x -2.202   HIT the red cone
+#
+# 2.0 uses 43 percent of the room, so the car's real speed can be twice what
+# the byte is believed to give and it still stops short. 5.0 does not fit even
+# at the assumed pace. The whole car is over the line either way: base_link
+# stops 0.358 m past the board at 2.0 and the rear axle is 0.135 m behind that.
+RUN_ON = 2.0
+
 
 class Lap2Run:
     """One frame of the second lap, in the bytes the car takes.
@@ -104,11 +124,20 @@ class Lap2Run:
     """
 
     def __init__(self, finder, driver, cones, change, *, speed=98,
-                 wheelbase=WHEELBASE, hz=HZ, bay_speed=BAY_SPEED):
+                 wheelbase=WHEELBASE, hz=HZ, bay_speed=BAY_SPEED,
+                 checker=None, run_on=RUN_ON, gone_frames=12):
         self.finder, self.driver = finder, driver
         self.cones, self.change = cones, change
         self.speed, self.wheelbase, self.hz = speed, wheelbase, hz
         self.bay_speed = bay_speed
+        # The lap ends by going PAST the checkerboard, not by stopping on it,
+        # so FinishLine is used here only for its detector: `sighting` and the
+        # consecutive run that tells a real pass from the junction's and the
+        # right straight's one and two frame misreads. None of its braking
+        # runs. See src/control/finish.py for where those misreads are.
+        self.checker, self.run_on, self.gone_frames = checker, run_on, gone_frames
+        self.checker_run, self.checker_gone, self.checker_seen = 0, 0, False
+        self.passed_at, self.finished = None, False
         self.limiter = CommandLimiter()
         # Starts stopped, so the first lookahead is the floor and the first yaw
         # rate is zero, which is what the car is actually doing.
@@ -118,25 +147,69 @@ class Lap2Run:
         self.state = 'lane'
 
     @property
-    def done(self):
+    def missions_done(self):
         """Both missions behind the car: the corridor driven, and the car back
         in its own lane after passing the parked cars.
 
-        This is NOT the end of the second lap. The car still has the rest of
-        the loop to drive back to the finish, and nothing in this module
-        watches for it: the two missions are what there is to practise, and
-        stopping as soon as they are done leaves the car on the bottom
-        straight with the driver still beside it. Ending the lap properly
-        means passing the checkerboard again, which is src/control/finish.py's
-        confirmed pass, and that belongs in the sequencer with the traffic
-        light rather than here.
+        This is NOT the end of the lap: the car is on the bottom straight here
+        and the finish is most of a loop away. `finished` is the end.
 
         `changes >= 1` rather than 2 so that a single parked car, or a layout
         that only asks for one change, still counts; with no parked car at all
-        it never becomes true and --seconds ends the run.
+        it never becomes true, which costs nothing because nothing depends on
+        it except the report.
         """
         return (self.cones.state == 'done' and self.change.changes >= 1
                 and self.change.state == 'off')
+
+    def passing_checker(self, lane):
+        """Watch for the checkerboard going by, and say when it has gone.
+
+        The second lap ends by crossing the finish, not by stopping on it, so
+        what matters is the moment the board leaves the camera: measured in
+        the simulator, that is with base_link 0.45 m short of the board's
+        middle, after which the car covers the rest of it blind. The run on
+        then carries the car across and clear.
+
+        Armed only once the corridor is behind the car. The lap starts in the
+        gap at x -0.654 with the board 0.346 m ahead, which is inside
+        BirdsEye.near (0.45 m) and so invisible, but only by 10 cm, and where
+        the driver sets the car down on the real mat is not that repeatable.
+        Waiting for the corridor costs nothing, since it is the first thing
+        on the lap, and it is a mission in the sequence rather than a count of
+        corners or a distance, which docs/02-roadmap.md rules out because the
+        practice hall and the final hall are laid out differently.
+
+        The consecutive run is FinishLine's, for the reason given there: on a
+        whole lap the only other bands that pass the checkerboard test are the
+        bottom left junction and the right straight's white bar, and both come
+        in bursts of one or two frames where a real pass holds six or more.
+
+        `gone_frames` has to clear the gaps INSIDE a real approach, which is a
+        different number. Logged frame by frame, one approach runs 19.41 to
+        20.53 m in bursts of 1 to 17 frames with gaps between them, the widest
+        9 frames. At 3 the pass fired on one of those gaps, with the board
+        still 0.78 m ahead: x -0.220 where the board is at -1.000.
+        """
+        if self.checker is None or self.passed_at is not None:
+            return False
+        if self.cones.state != 'done':
+            return False
+        grid, fits = lane.get('grid'), lane.get('fits')
+        if grid is None:
+            return False
+        seen = self.checker.sighting(self.finder.crossings(grid, fits)) is not None
+        if seen:
+            self.checker_run, self.checker_gone = self.checker_run + 1, 0
+            if self.checker_run >= self.checker.confirm_frames:
+                self.checker_seen = True
+        elif self.checker_seen:
+            self.checker_gone += 1
+            if self.checker_gone >= self.gone_frames:
+                return True
+        else:
+            self.checker_run = 0
+        return False
 
     def step(self, bgr, ranges, elapsed):
         """Return the (steer, speed) bytes for one frame."""
@@ -148,6 +221,8 @@ class Lap2Run:
                                     velocity, self.wheelbase)
         self.finder.follow_speed(velocity)
         lane = self.finder.find(bgr)
+        if self.passing_checker(lane):
+            self.passed_at = elapsed
         want = self.cones.update(ranges, lane, 1 / self.hz, velocity,
                                  yaw_rate=yaw_rate)
         if want.driving:
@@ -166,6 +241,13 @@ class Lap2Run:
                     speed = min(speed, limit)
             state = (want.state if want.state not in ('off', 'done')
                      else lane_state)
+        if self.passed_at is not None and elapsed - self.passed_at >= self.run_on:
+            # Across the line and clear of it. Stop where the car stands: the
+            # wheels go back to centre with the speed, which is what
+            # neutral_steps does on every other exit path too.
+            self.finished, angle, speed, state = True, 0.0, SPEED_STOP, 'finished'
+        elif self.passed_at is not None:
+            state = 'run-on'
         pair = self.limiter.step(angle, speed)
         self.sent_speed, self.state = pair[1], state
         self.frames += 1
@@ -195,7 +277,10 @@ def build_controller(args):
     cones = ConeRun(args.wheelbase, speed=args.cone_speed,
                     lidar_entry=args.lidar_entry)
     change = LaneChange(**BAY_TUNING)
-    return finder, bev, driver, cones, change
+    # Only the detector is wanted, so arm_distance is irrelevant here: the
+    # corridor arms it instead. See Lap2Run.passing_checker.
+    checker = None if args.no_finish else FinishLine()
+    return finder, bev, driver, cones, change, checker
 
 
 def subscribe(node, args, latest):
@@ -248,9 +333,10 @@ def preview(args):
     import rclpy
     from rclpy.signals import SignalHandlerOptions
 
-    finder, bev, driver, cones, change = build_controller(args)
+    finder, bev, driver, cones, change, checker = build_controller(args)
     run = Lap2Run(finder, driver, cones, change, speed=args.speed,
-                  wheelbase=args.wheelbase)
+                  wheelbase=args.wheelbase, checker=checker,
+                  run_on=args.run_on)
     latest = {'frame': None, 'scan': None, 'frame_at': 0.0, 'scan_at': 0.0, 'bad': 0}
 
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
@@ -295,9 +381,10 @@ def drive(args):
     if not args.confirmed:
         raise SystemExit('--drive에는 --confirmed가 필요합니다. '
                          '주행로를 비우고 즉시 차단 수단을 확인하세요.')
-    finder, bev, driver, cones, change = build_controller(args)
+    finder, bev, driver, cones, change, checker = build_controller(args)
     run = Lap2Run(finder, driver, cones, change, speed=args.speed,
-                  wheelbase=args.wheelbase)
+                  wheelbase=args.wheelbase, checker=checker,
+                  run_on=args.run_on)
     latest = {'frame': None, 'scan': None, 'frame_at': 0.0, 'scan_at': 0.0, 'bad': 0}
 
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
@@ -345,8 +432,9 @@ def drive(args):
                         stopped_by = f'차선 미검출 {run.blind}프레임 연속'
                         break
                     send(run.step(latest['frame'], latest['scan'], elapsed))
-                    if run.done:
-                        stopped_by = '2랩 미션 완료'
+                    if run.finished:
+                        stopped_by = (f'체커보드 통과 후 {args.run_on:.1f}초 주행, '
+                                      f'2랩 종료')
                         break
                     if tick >= report_at:
                         row = run.rows[-1]
@@ -366,6 +454,8 @@ def drive(args):
     print(f'\n정지 사유        : {stopped_by}')
     print(f'경과             : {elapsed:.2f} 초 · 프레임 {run.frames}')
     print(f'미션             : {run.report()}')
+    if run.passed_at is not None:
+        print(f'체커보드 통과    : {run.passed_at:.2f} 초')
     if args.log and run.rows:
         write_log(run, args.log)
     return 0
@@ -403,6 +493,13 @@ def build_parser():
                         action='store_false',
                         help='입구 선회를 게이트가 아니라 고정 조향으로 돈다')
     parser.set_defaults(lidar_entry=True)
+    parser.add_argument('--run-on', type=float, default=RUN_ON,
+                        help=f'체커보드를 지난 뒤 더 달릴 시간 초 (기본 {RUN_ON}). '
+                             '2랩은 결승 센서를 통과해야 끝나므로 선 위에 서지 않고 '
+                             '지나쳐서 선다. 차로를 막는 빨간 콘이 체커보드에서 '
+                             '1.54 m뿐이라 5초는 들이받는다. 모듈 설명 참고')
+    parser.add_argument('--no-finish', action='store_true',
+                        help='체커보드 통과 판정을 끈다. --seconds나 Enter로만 멈춘다')
     parser.add_argument('--seconds', type=float, default=120.0,
                         help='이 시간이 지나면 중립으로 정지한다 (기본 120). '
                              '시뮬에서 2랩은 34.6초다')

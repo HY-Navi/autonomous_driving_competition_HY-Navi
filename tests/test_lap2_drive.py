@@ -14,20 +14,24 @@ from src.control.cone_run import Drive
 from src.vehicle.lap2_drive import BAY_SPEED, BAY_TUNING, Lap2Run, build_parser
 
 
-def lane(valid=True, error=0.0, curvature=0.0):
+def lane(valid=True, error=0.0, curvature=0.0, grid='grid'):
     return dict(valid=valid, error=error, forward=0.78, curvature=curvature,
-                fits={'left', 'right'}, grid=None)
+                fits={'left', 'right'}, grid=grid)
 
 
 class StubFinder:
     def __init__(self, result=None):
         self.result, self.speeds = result or lane(), []
+        self.bands = []
 
     def follow_speed(self, velocity):
         self.speeds.append(velocity)
 
     def find(self, bgr):
         return self.result
+
+    def crossings(self, grid, fits):
+        return self.bands
 
 
 class StubDriver:
@@ -171,24 +175,107 @@ class EstimatesTest(unittest.TestCase):
         self.assertEqual(run.blind, 0)
 
 
-class DoneTest(unittest.TestCase):
+class MissionsDoneTest(unittest.TestCase):
+    """`missions_done` is both missions behind the car, not the end of the lap:
+    the car is on the bottom straight there and the finish is most of a loop
+    away. `finished` is the end."""
+
     def test_not_done_while_the_corridor_still_has_the_car(self):
         run = make(cones=StubCones(state='inside'), change=StubChange(changes=2))
-        self.assertFalse(run.done)
+        self.assertFalse(run.missions_done)
 
     def test_not_done_before_a_change_has_been_made(self):
         run = make(cones=StubCones(state='done'), change=StubChange(changes=0))
-        self.assertFalse(run.done)
+        self.assertFalse(run.missions_done)
 
     def test_not_done_while_a_change_is_still_running(self):
         run = make(cones=StubCones(state='done'),
                    change=StubChange(changes=1, state='changing'))
-        self.assertFalse(run.done)
+        self.assertFalse(run.missions_done)
 
     def test_done_once_both_missions_are_behind_the_car(self):
         run = make(cones=StubCones(state='done'),
                    change=StubChange(changes=1, state='off'))
-        self.assertTrue(run.done)
+        self.assertTrue(run.missions_done)
+
+
+class CheckerPassTest(unittest.TestCase):
+    """The lap ends by crossing the finish, not by stopping on it."""
+
+    def band(self):
+        return dict(forward=1.0, length=0.10, fill=0.51)
+
+    def make(self, cone_state='done', **kw):
+        from src.control.finish import FinishLine
+        finder = StubFinder()
+        run = Lap2Run(finder, StubDriver(), StubCones(state=cone_state),
+                      StubChange(), checker=FinishLine(), **kw)
+        return run, finder
+
+    def feed(self, run, finder, pattern, start=0.0):
+        """pattern: True for a frame holding the board, False for one without."""
+        for index, seen in enumerate(pattern):
+            finder.bands = [self.band()] if seen else []
+            run.step(None, [], start + index / 30)
+
+    def test_it_is_not_armed_until_the_corridor_is_behind_the_car(self):
+        """The lap starts in the gap with the board 0.346 m ahead, inside
+        BirdsEye.near and so invisible, but only by 10 cm. Waiting for the
+        corridor costs nothing because it is the first thing on the lap."""
+        run, finder = self.make(cone_state='off')
+        self.feed(run, finder, [True] * 30 + [False] * 30)
+        self.assertIsNone(run.passed_at)
+
+    def test_a_confirmed_run_then_a_long_gap_is_a_pass(self):
+        run, finder = self.make()
+        self.feed(run, finder, [True] * 10 + [False] * (run.gone_frames + 1))
+        self.assertIsNotNone(run.passed_at)
+
+    def test_a_short_burst_is_not_a_pass(self):
+        """One and two frame bands are the junction and the right straight's
+        white bar, not the finish."""
+        run, finder = self.make()
+        self.feed(run, finder, [True, True, False] * 10)
+        self.assertIsNone(run.passed_at)
+
+    def test_a_gap_inside_a_real_approach_does_not_end_it_early(self):
+        """A real approach comes in bursts with gaps between them, the widest
+        measured 9 frames. At gone_frames 3 the pass fired on one of those,
+        with the board still 0.78 m ahead."""
+        run, finder = self.make()
+        self.assertGreater(run.gone_frames, 9)
+        self.feed(run, finder, [True] * 10 + [False] * 9 + [True] * 5)
+        self.assertIsNone(run.passed_at)
+
+    def test_it_stops_once_the_run_on_has_elapsed(self):
+        run, finder = self.make(run_on=0.2)
+        self.feed(run, finder, [True] * 10 + [False] * (run.gone_frames + 1))
+        self.assertFalse(run.finished)
+        passed = run.passed_at
+        finder.bands = []
+        run.step(None, [], passed + 0.19)
+        self.assertFalse(run.finished)
+        self.assertEqual(run.state, 'run-on')
+        steer, speed = run.step(None, [], passed + 0.21)
+        self.assertTrue(run.finished)
+        self.assertEqual(speed, SPEED_STOP)
+        self.assertEqual(run.state, 'finished')
+
+    def test_no_checker_means_it_never_finishes_on_its_own(self):
+        run = Lap2Run(StubFinder(), StubDriver(), StubCones(state='done'),
+                      StubChange(), checker=None)
+        for index in range(40):
+            run.step(None, [], index / 30)
+        self.assertIsNone(run.passed_at)
+        self.assertFalse(run.finished)
+
+    def test_the_run_on_is_short_enough_for_the_red_cone(self):
+        """The cone that blocks the lane stands 1.54 m past the checkerboard
+        and is still there at the end of the lap. At byte 98 the car ran
+        0.632 m in 2.0 s and 1.476 m in 5.0 s, and 5.0 hit it."""
+        from src.vehicle.lap2_drive import RUN_ON
+        self.assertLessEqual(RUN_ON, 3.0)
+        self.assertGreater(RUN_ON, 0.5)
 
 
 class TuningTest(unittest.TestCase):
