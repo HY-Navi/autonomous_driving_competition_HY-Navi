@@ -73,7 +73,7 @@ def main(argv=None):
     wheel.add_argument('--steer', type=int,
                        help='조향 바이트를 직접 지정한다 45~135, 90 직선')
     wheel.add_argument('--seconds', type=float,
-                       help='그 각도를 유지하는 시간 초 (기본 2.0)')
+                       help='그 각도를 유지하는 시간 초 (기본 2.0, 최대 60)')
     wheel.add_argument('--speed', type=int,
                        help='forward가 보낼 구동 바이트 90 정지 ~ 119 최대 (기본 98). '
                             '데드밴드를 재려면 바퀴를 바닥에 두고 쓴다')

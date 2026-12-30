@@ -21,7 +21,10 @@ def main(argv=None):
                         help=f'조향 바이트를 직접 지정한다 {STEER_LEFT}~{STEER_RIGHT}, '
                              f'{STEER_STRAIGHT} 직선. direction의 기본 ±10을 대신한다')
     parser.add_argument('--seconds', type=float, default=2.0,
-                        help='그 각도를 유지하는 시간 초 (기본 2.0)')
+                        help='그 각도를 유지하는 시간 초 (기본 2.0, 최대 60). '
+                             '주황 점선 5.00 m를 끝까지 가려면 느린 바이트에서 '
+                             '25초가 넘게 걸리므로 10초로는 모자랐다. Ctrl-C로 '
+                             '언제든 중립으로 돌아간다')
     parser.add_argument('--speed', type=int, default=98,
                         help=f'forward가 보낼 구동 바이트 {SPEED_STOP} 정지 ~ '
                              f'{SPEED_MAX} 최대 (기본 98). 데드밴드를 재려고 있다 — '
@@ -33,8 +36,8 @@ def main(argv=None):
         parser.error('차체 고정 및 구동 차단 수단을 확인한 뒤 대화형 SSH에서 --confirmed를 붙여 실행하세요.')
     if options.steer is not None and not STEER_LEFT <= options.steer <= STEER_RIGHT:
         parser.error(f'--steer는 {STEER_LEFT}에서 {STEER_RIGHT} 사이여야 합니다.')
-    if not 0.1 <= options.seconds <= 10.0:
-        parser.error('--seconds는 0.1에서 10 사이여야 합니다.')
+    if not 0.1 <= options.seconds <= 60.0:
+        parser.error('--seconds는 0.1에서 60 사이여야 합니다.')
     if not SPEED_STOP <= options.speed <= SPEED_MAX:
         parser.error(f'--speed는 {SPEED_STOP}에서 {SPEED_MAX} 사이여야 합니다.')
 
