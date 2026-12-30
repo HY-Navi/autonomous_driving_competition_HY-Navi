@@ -28,6 +28,7 @@ car. Read docs/03-lap-drive.md before --drive.
 import argparse
 from contextlib import contextmanager
 import csv
+import itertools
 import math
 import os
 from pathlib import Path
@@ -352,11 +353,31 @@ class LapRun:
     def write_log(self, path):
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
+        path = free_path(path)
         with path.open('w', newline='', encoding='utf-8') as handle:
             writer = csv.DictWriter(handle, fieldnames=list(self.rows[0]))
             writer.writeheader()
             writer.writerows(self.rows)
         return path
+
+
+def free_path(path):
+    """`path`, or the next free `-2`, `-3`... beside it.
+
+    A run's log is the only copy of what the car saw, and there is no getting
+    it back by driving again: the light, the floor and the cones will not be
+    the same. Two runs in a row with the same --log, or one run with the
+    default on a car that already has a log from an earlier day, used to leave
+    one file. On a day of back to back runs that is the normal case, not the
+    careless one, so this never writes over a log that is already there.
+    """
+    out = Path(path)
+    if not out.exists():
+        return out
+    for n in itertools.count(2):
+        beside = out.with_name(f'{out.stem}-{n}{out.suffix}')
+        if not beside.exists():
+            return beside
 
 
 def build_controller(args):

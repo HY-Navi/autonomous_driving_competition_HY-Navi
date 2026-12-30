@@ -686,3 +686,39 @@ class SimulatedFinishTest(unittest.TestCase):
 
     def test_the_last_command_is_a_stop(self):
         self.assertEqual(self.lap.rows[-1]['speed'], SPEED_STOP)
+
+
+class FreePathTest(unittest.TestCase):
+    """A run's log is the only copy of what the car saw that day."""
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.path = Path(self.folder.name) / 'lap-drive.csv'
+
+    def free(self):
+        from src.vehicle.lap_drive import free_path
+        return free_path(self.path)
+
+    def test_a_free_name_is_used_as_it_is(self):
+        self.assertEqual(self.free(), self.path)
+
+    def test_a_log_that_is_already_there_is_not_written_over(self):
+        self.path.write_text('먼저 돈 랩', encoding='utf-8')
+        self.assertNotEqual(self.free(), self.path)
+        self.assertEqual(self.path.read_text(encoding='utf-8'), '먼저 돈 랩')
+
+    def test_run_after_run_each_gets_its_own_file(self):
+        names = []
+        for _ in range(4):
+            spot = self.free()
+            spot.write_text('랩', encoding='utf-8')
+            names.append(spot.name)
+        self.assertEqual(names, ['lap-drive.csv', 'lap-drive-2.csv',
+                                 'lap-drive-3.csv', 'lap-drive-4.csv'])
+
+    def test_the_suffix_goes_before_the_extension(self):
+        self.path.write_text('랩', encoding='utf-8')
+        self.assertEqual(self.free().suffix, '.csv')

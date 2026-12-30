@@ -578,8 +578,11 @@ def write_log(run, path):
     import csv
     from pathlib import Path
 
+    from .lap_drive import free_path
+
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
+    out = free_path(out)
     with out.open('w', newline='', encoding='utf-8') as handle:
         writer = csv.DictWriter(handle, fieldnames=list(run.rows[0]))
         writer.writeheader()
