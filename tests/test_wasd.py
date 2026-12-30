@@ -3,6 +3,7 @@ import math
 import unittest
 
 from sim.manual import PRACTICE_TURN, PracticeKeys
+from src.control.command import RAD_PER_SPEED_UNIT
 from sim.wasd import Display, HEIGHT, Practice, VIEWS, WIDTH
 
 # What A and D ask for. Taken from the constant rather than written out, because
@@ -82,14 +83,20 @@ class WasdTest(unittest.TestCase):
 
     def test_first_corner_with_continuous_left_input(self):
         p = self.practice
+        # Both counts are frames, and how many frames a fixed distance takes
+        # falls out of RAD_PER_SPEED_UNIT. It was 1.0, untested, when 400 and
+        # 161 were written; measuring it on the car on 2026-12-30 made it 0.809,
+        # so the same ground needs 1 / 0.809 as many frames. What is under test
+        # is the shape of the arc, not how long the car takes to get round it.
+        frames = lambda count: round(count / RAD_PER_SPEED_UNIT)
         p.keys.press('w')
-        for _ in range(400):
+        for _ in range(frames(400)):
             p.step()
             if p.car.pose()[0] <= -2.5:
                 break
         p.keys.press('a')
         floor = p.car.model.geom('flat_floor').id
-        for _ in range(161):
+        for _ in range(frames(161)):
             p.step()
             x, y, yaw = p.car.pose()
             self.assertAlmostEqual(math.hypot(x + 2.485, y - 1.155), .905, delta=.05)

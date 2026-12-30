@@ -56,13 +56,30 @@ WHEEL_RADIUS = 0.0396
 # and the car cannot disagree about what a byte means.
 RAD_PER_STEER_UNIT = math.radians(0.5)
 
-# NOT MEASURED ON THE CAR. sim/manual.py anchors byte 98 at 8.0 rad/s at the
-# rear wheels, which is the only calibration point anywhere in the repository,
-# and assumes the response stays linear above it. At WHEEL_RADIUS that gives
-# 0.0396 m/s per byte unit, which is what src/control/speed_zone.py plans the
-# 20 second section around, so byte 98 is 0.3168 m/s and byte 119 is 1.148 m/s.
-# The 5.00 m of yellow dashes takes 15.8 s at byte 98 if this is right.
-RAD_PER_SPEED_UNIT = 1.0
+# MEASURED ON THE CAR on 2026-12-30, over the 5.00 m of yellow dashes in the
+# lower passing lane, which is the only distance on the mat that the drawing
+# gives (sim/track/build.py lays 21 dashes at x = i * 0.25, clipped to +-2.5, so
+# outer edge to outer edge is exactly 5.00 m). Held W at byte 98 from one end to
+# the other with src/checks/check_wheel.py, which times the drive itself:
+#
+#   구동 98 · 19.51초 · 579프레임
+#
+# The old value of 1.0 was never measured. It came from sim/manual.py anchoring
+# byte 98 at 8.0 rad/s at the rear wheels and predicted 15.78 s, so the car is
+# 19 percent slower than the simulator believed:
+#
+#   RAD_PER_SPEED_UNIT = 5.00 / (19.51 * 8 * WHEEL_RADIUS) = 0.809
+#
+# At 0.809 byte 98 is 0.256 m/s and byte 119 is 0.929 m/s. The reading is a
+# little conservative: it includes the hand on Ctrl-C and the car's own pull
+# away from rest, both of which lengthen the time, so the true value is a touch
+# higher. 0.3 s of reaction on 19.5 s is 1.5 percent, far inside the 19 percent
+# this corrects.
+#
+# sim/manual.py drives MuJoCo through wheel_rate(), so changing this slows the
+# simulated car as well as the estimate. That is the point: the simulator was
+# running a car that does not exist.
+RAD_PER_SPEED_UNIT = 0.809
 
 
 def steer_byte(angle):

@@ -34,10 +34,18 @@ class ByteTest(unittest.TestCase):
         self.assertEqual(speed_byte(MPS_PER_UNIT * 7), 97)
 
     def test_no_constant_byte_lands_on_twenty_seconds(self):
-        """Why the loop exists: 96 is 2 s slow and 97 is a full second short."""
-        for byte, expected in ((96, 22.0), (97, 18.9)):
+        """Why the loop exists: 98 is 0.4 s slow and 99 is nearly 2 s short.
+
+        The prize shrank when RAD_PER_SPEED_UNIT was measured on the car on
+        2026-12-30. At the old untested value the pair either side of the floor
+        was 96 and 97, and the best constant threw away 2.0 s; now it is 98 and
+        99, and the best constant throws away 0.42 s.
+        """
+        for byte, expected in ((98, 20.42), (99, 18.15)):
             seconds = SECTION / (MPS_PER_UNIT * (byte - SPEED_STOP))
             self.assertAlmostEqual(seconds, expected, delta=0.1)
+        self.assertGreaterEqual(SECTION / (MPS_PER_UNIT * 8), 20.0)
+        self.assertLess(SECTION / (MPS_PER_UNIT * 9), 20.0)
 
 
 class ClassifyTest(unittest.TestCase):
@@ -156,9 +164,13 @@ class MeteringTest(unittest.TestCase):
     def test_it_mixes_the_two_bytes_a_constant_cannot_reach(self):
         _, used = self.run_section(SpeedZone(armed=True, margin=0.6))
         metered = [b for b in used if b < SPEED_MAX]
-        self.assertTrue(set(metered) <= {SPEED_STOP, 96, 97},
+        # 98 and 99 straddle the 20 s floor at the speed measured on the car,
+        # but this run aims at limit + margin = 20.6 s, and 5.233 m in 20.6 s is
+        # byte 97.93, so the pair it dithers between is 97 and 98. They were 96
+        # and 97 at the untested value this module was written against.
+        self.assertTrue(set(metered) <= {SPEED_STOP, 97, 98},
                         f'unexpected bytes in the section: {sorted(set(metered))}')
-        self.assertTrue({96, 97} <= set(metered), 'never mixed the two bytes')
+        self.assertTrue({97, 98} <= set(metered), 'never mixed the two bytes')
 
     def test_a_bigger_margin_costs_exactly_that(self):
         slow, _ = self.run_section(SpeedZone(armed=True, margin=2.0))

@@ -4,24 +4,31 @@ OT page 58: the section runs from the "40" sign and its white line to the "80"
 sign and its white line, infrared sensors time the two crossings, and the car
 has to need 20 s or more. It is a floor, so every second spent above it is
 thrown away, and this one section is long enough to decide the whole record: a
-lap is 18.5 s and the section at a safe constant speed costs 22.0 s.
+lap is 22.9 s and the section at the slowest passing constant speed costs
+20.4 s.
 
-Why a constant speed cannot be the answer
------------------------------------------
+What a constant speed costs
+---------------------------
 The section is 5.233 m along the lane centre (sim/track/build.py: up the right
 straight from y +0.17, round the top right corner, along the top straight to
-x -0.341). Speed is linear in the command byte, 0.0396 m/s per unit above 90:
+x -0.341). Speed is linear in the command byte, 0.0320 m/s per unit above 90,
+measured on the car:
 
-    byte 119   1.148 m/s    4.56 s   full speed
-    byte  97   0.277 m/s   18.9  s   FAILS, under 20
-    byte  96   0.238 m/s   22.0  s   passes, 2.0 s wasted
-    byte  95   0.198 m/s   26.4  s
+    byte 119   0.929 m/s    5.63 s   full speed
+    byte 100   0.320 m/s   16.33 s   FAILS, under 20
+    byte  99   0.288 m/s   18.15 s   FAILS
+    byte  98   0.256 m/s   20.42 s   passes, 0.42 s wasted
+    byte  97   0.224 m/s   23.34 s   passes, 3.34 s wasted
 
-20.0 s exactly wants 0.2617 m/s, which is byte 96.61. There is no such byte, so
-no constant command lands near the floor. Mixing 96 and 97 frame by frame does,
-and that is what `update` below ends up doing on its own: it asks for the speed
-the remaining distance and the remaining time call for, and rounding that to a
-byte at 30 Hz dithers between the two.
+20.0 s exactly wants 0.2616 m/s, which is byte 98.17. There is no such byte, so
+no constant command lands exactly on the floor, but byte 98 now lands 0.42 s
+over it. That is a much smaller prize than this module was written for: at the
+old untested 0.0396 m/s per unit the best constant byte was 96 and wasted 2.0 s.
+Mixing 98 and 99 frame by frame still closes the gap, and that is what `update`
+below ends up doing on its own: it asks for the speed the remaining distance and
+the remaining time call for, and rounding that to a byte at 30 Hz dithers
+between the two. The 0.42 s it now saves is worth keeping but no longer decides
+the record on its own.
 
 Which white bar is which
 ------------------------
@@ -86,6 +93,7 @@ base_link may be used for both. What does not cancel is a beam that does not
 sit exactly on the paint, and the car's own perception lag, which is what
 `margin` is for.
 """
+from .command import speed_mps
 from .pursuit import SPEED_MAX, SPEED_STOP
 
 # Lane centre from the 40 bar on the right straight to the 80 bar on the top
@@ -94,10 +102,13 @@ from .pursuit import SPEED_MAX, SPEED_STOP
 # the hall; re-measure it on the real track before trusting the open loop part.
 SECTION = 5.233
 
-# Metres per second per unit of speed byte above 90. One anchor, byte 98 at
-# 8 rad/s, in sim/manual.py; the sim lap gives 1.148 m/s at 119, and 1.148 / 29
-# is this. Linear is an assumption nobody has tested on the car above byte 98.
-MPS_PER_UNIT = 1.148 / (SPEED_MAX - SPEED_STOP)
+# Metres per second per unit of speed byte above 90, taken from
+# src/control/command.py rather than kept here. It used to be the untested
+# 1.148 / 29 = 0.0396, which disagreed with the car by 19 percent once
+# RAD_PER_SPEED_UNIT was measured over the yellow dashes on 2026-12-30: two
+# copies meant the braking distance and this section's timing were computed for
+# different cars. Linear above byte 98 is still an assumption nobody has tested.
+MPS_PER_UNIT = speed_mps(SPEED_STOP + 1)
 
 LIMIT = 20.0        # seconds, OT page 58
 

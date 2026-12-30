@@ -166,12 +166,24 @@ class SpeedBytesTest(unittest.TestCase):
 
     def test_the_rest_of_the_repository_agrees_on_the_rolling_radius(self):
         # src/control/finish.py measured it and speed_zone.py plans the 20 s
-        # section around the 0.0396 m/s per unit it gives. One number, or the
-        # braking distance and the lap time are computed from different cars.
+        # section around the m/s per unit it gives. One number, or the braking
+        # distance and the lap time are computed from different cars. That is
+        # not hypothetical: speed_zone.py kept its own 1.148 / 29 = 0.0396 and
+        # went on disagreeing by 19 percent after RAD_PER_SPEED_UNIT was
+        # measured over the yellow dashes on 2026-12-30.
         from src.control.finish import WHEEL_RADIUS as BRAKING_RADIUS
+        from src.control.speed_zone import MPS_PER_UNIT
         self.assertEqual(command.WHEEL_RADIUS, BRAKING_RADIUS)
-        self.assertAlmostEqual(speed_mps(91), 0.0396)
-        self.assertAlmostEqual(speed_mps(119), 1.1484)
+        self.assertEqual(MPS_PER_UNIT, speed_mps(SPEED_STOP + 1))
+        # Byte 98 held the 5.00 m of yellow dashes in 19.51 s. The constant is
+        # stored to three decimals, which is all one stopwatch-free reading over
+        # one distance supports, so the derived speeds match the measurement to
+        # about a tenth of a millimetre per second rather than exactly.
+        self.assertEqual(command.RAD_PER_SPEED_UNIT,
+                         round(5.00 / (19.51 * 8 * command.WHEEL_RADIUS), 3))
+        self.assertAlmostEqual(speed_mps(91), 5.00 / (19.51 * 8), places=4)
+        self.assertAlmostEqual(speed_mps(98), 5.00 / 19.51, places=4)
+        self.assertAlmostEqual(speed_mps(119), 29 * 5.00 / (19.51 * 8), places=3)
 
     def test_yaw_rate_follows_the_steering_sign(self):
         rate = command.yaw_rate(0.2, 0.32, 0.27)
