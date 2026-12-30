@@ -5,7 +5,9 @@ import signal
 import sys
 import time
 
-from ..control.command import SPEED_STOP, STEER_LEFT, STEER_RIGHT, STEER_STRAIGHT
+from ..control.command import (
+    SPEED_MAX, SPEED_STOP, STEER_LEFT, STEER_RIGHT, STEER_STRAIGHT,
+)
 from .runtime import motor_lock
 
 
@@ -20,6 +22,12 @@ def main(argv=None):
                              f'{STEER_STRAIGHT} 직선. direction의 기본 ±10을 대신한다')
     parser.add_argument('--seconds', type=float, default=2.0,
                         help='그 각도를 유지하는 시간 초 (기본 2.0)')
+    parser.add_argument('--speed', type=int, default=98,
+                        help=f'forward가 보낼 구동 바이트 {SPEED_STOP} 정지 ~ '
+                             f'{SPEED_MAX} 최대 (기본 98). 데드밴드를 재려고 있다 — '
+                             '94는 20초 동안 0 mm였고 98은 굴렀다. 그 사이를 좁히려면 '
+                             '바퀴를 바닥에 두고 재야 한다. 띄우면 부하가 없어 더 낮은 '
+                             '바이트에서도 돈다')
     options = parser.parse_args(argv)
     if not options.confirmed or not sys.stdin.isatty():
         parser.error('차체 고정 및 구동 차단 수단을 확인한 뒤 대화형 SSH에서 --confirmed를 붙여 실행하세요.')
@@ -27,12 +35,15 @@ def main(argv=None):
         parser.error(f'--steer는 {STEER_LEFT}에서 {STEER_RIGHT} 사이여야 합니다.')
     if not 0.1 <= options.seconds <= 10.0:
         parser.error('--seconds는 0.1에서 10 사이여야 합니다.')
+    if not SPEED_STOP <= options.speed <= SPEED_MAX:
+        parser.error(f'--speed는 {SPEED_STOP}에서 {SPEED_MAX} 사이여야 합니다.')
 
     with motor_lock():
-        return check_wheel(options.direction, steer=options.steer, duration=options.seconds)
+        return check_wheel(options.direction, steer=options.steer,
+                           duration=options.seconds, speed=options.speed)
 
 
-def check_wheel(direction, *, steer=None, duration=2.0):
+def check_wheel(direction, *, steer=None, duration=2.0, speed=98):
     from hanyang_finals.motor import (
         ARDUINO_PORT, MOTOR_PERIOD_S, NEUTRAL, open_arduino, wait_for_arduino,
         write_motor_command,
@@ -54,7 +65,8 @@ def check_wheel(direction, *, steer=None, duration=2.0):
             arduino.read(1024)
             time.sleep(max(0.0, min(MOTOR_PERIOD_S, deadline - time.monotonic())))
 
-    command = {'left': (80, 90), 'right': (100, 90), 'forward': (90, 98)}[direction]
+    command = {'left': (80, SPEED_STOP), 'right': (100, SPEED_STOP),
+               'forward': (STEER_STRAIGHT, speed)}[direction]
     if steer is not None:
         # An explicit angle is for reading the wheels, so never roll at the same
         # time: hold the rear wheels at neutral whatever the direction asked for.
