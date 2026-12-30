@@ -95,6 +95,11 @@ class LaneChange:
         a slow command only adds to it.
     settle: metres the car must run after finishing a change before it may
         start another, so a car going by abeam cannot start a second one.
+    commit: metres the bay must read clear for before the car moves into
+        it. The mirror of `rejoin`, and needed for the same reason in the
+        other direction: a car parked in the bay drops out of the scan
+        once it is too close, which is exactly when turning in would hit
+        it. Floor is the car's own length.
     rejoin: metres the loop lane must read clear for before the car moves
         back into it. A car being overtaken leaves the forward window while
         it is still alongside, so without this the car would start coming
@@ -115,11 +120,19 @@ class LaneChange:
     def __init__(self, *, lane=LANE, corridor=CORRIDOR, clear_corridor=CLEAR_CORRIDOR,
                  decide_within=3.0, clear_within=3.4, confirm=3, slope=0.80,
                  settle=0.40, rejoin=0.90, stop_within=1.0, lookahead=None,
-                 jump=0.15, finder=None):
+                 jump=0.15, commit=0.60, finder=None):
         self.lane, self.corridor, self.clear_corridor = lane, corridor, clear_corridor
         self.decide_within, self.clear_within = decide_within, clear_within
         self.confirm, self.slope, self.settle = confirm, slope, settle
         self.rejoin, self.stop_within = rejoin, stop_within
+        # How far the bay must have read clear before the car will move
+        # into it. The floor is the car's own length, 0.54 m from
+        # sim/vehicle/README.md: a parked car that drops out of the scan
+        # nose to tail is still beside us until we have driven our own
+        # length past it, and only then has it really gone. 0.60 m is
+        # that with a little over, and it costs nothing where the bay was
+        # empty all along, which is every draw but `swapped`.
+        self.commit = commit
         self.lookahead, self.jump = lookahead, jump
         self.finder = finder or ObstacleFinder(reach=max(clear_within, decide_within))
         self.home = 0.0             # the loop lane, on whatever axis the
@@ -134,6 +147,10 @@ class LaneChange:
         self.wanted = 0.0           # the slot they wanted
         self.since = float('inf')   # metres since the last change finished
         self.clear_since = 0.0      # metres the loop lane has read clear for
+        # The bay starts clear, not unknown: nothing has been seen in it
+        # yet, so the gate below must not hold the car out of an empty
+        # bay for its first `commit` metres. Same idiom as `since`.
+        self.bay_clear_since = float('inf')
         self.changes = 0
         self.seen = []              # obstacles this frame, on the lane axis
 
@@ -253,16 +270,43 @@ class LaneChange:
         bay_busy = self.threat(bay, corridor=self.clear_corridor,
                                within=self.clear_within)
         self.clear_since = 0.0 if home_busy is not None else self.clear_since + step
+        # The bay needs the same memory as the loop lane, and for a sharper
+        # reason. A parked car stops being a return the moment it is too
+        # close to be one: inside `nearest`, or past the edge of the finder's
+        # forward cone. Measured in the `swapped` draw, the car parked in the
+        # bay came in at 0.32 m, closed to 0.20 m, and then vanished from one
+        # frame to the next with the two cars nose to tail. Two frames later
+        # the bay read clear, the controller committed to it, and the car
+        # turned into the side of what it had been waiting behind. Nothing
+        # moved out of the way; it only stopped being visible.
+        self.bay_clear_since = (0.0 if bay_busy is not None
+                                else self.bay_clear_since + step)
 
-        want, cap = home, None
+        want, cap, abort = home, None, False
         if home_blocked is not None:
             want = bay
-            if bay_busy is not None:
+            # `commit` is how far the bay has to have read clear before the
+            # car will move into it, so that a slot which emptied because the
+            # thing in it got too close is not mistaken for one that emptied
+            # because the thing left. Already being in the bay is not moving
+            # into it, and the branch below keeps the car where it is.
+            if bay_busy is not None or (self.target != bay
+                                        and self.bay_clear_since < self.commit):
                 # Nowhere to go. Usually the bay only reads busy because a car
                 # being overtaken still counts as ahead, so hold the line and
                 # let it clear; brake only once the thing in front is too
                 # close to wait out.
                 want = self.target
+                if (bay_busy is not None and self.target == bay
+                        and abs(self.shift - bay) > 1e-6):
+                    # Except when the change into the bay is still running and
+                    # the bay has turned out to be taken. Finishing it parks the
+                    # car across both lanes, where the finder cannot say which
+                    # lane anything is in and every obstacle reads as dead
+                    # ahead, so the car stops between the two and stays there.
+                    # Going back is worse than never having left and better
+                    # than arriving.
+                    want, abort = home, True
                 if home_blocked <= self.stop_within and self.target == home:
                     cap = SPEED_STOP
         elif (self.target != home and self.clear_since < self.rejoin
@@ -274,12 +318,16 @@ class LaneChange:
             # way beats staying tidy.
             want = self.target
 
-        if abs(self.target - self.shift) > 1e-6:
+        if abs(self.target - self.shift) > 1e-6 and not abort:
             want = self.target             # a change already running finishes
         self.agreed = self.agreed + 1 if want == self.wanted else 1
         self.wanted = want
+        # `settle` keeps a car going by abeam from starting a second change;
+        # it has no business stopping the car from giving up on the one it is
+        # in the middle of, which by definition started less than `settle` ago.
+        # `confirm` still applies: one frame is never enough at this scan.
         if (want != self.target and self.agreed >= self.confirm
-                and self.since >= self.settle):
+                and (abort or self.since >= self.settle)):
             self.target, self.since, self.changes = want, 0.0, self.changes + 1
 
         self._ramp(step)

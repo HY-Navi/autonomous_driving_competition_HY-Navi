@@ -87,7 +87,23 @@ from src.vehicle.lap_drive import (
 # behind. The bay gives the car 1.49 m between where the passing lane starts
 # being painted and where the first parked car can stand, and the change has to
 # be finished inside it, which is most of a default lookahead.
-BAY_TUNING = dict(lookahead=0.35, slope=1.4)
+# `rejoin` 0.60 instead of LaneChange's own 0.90, measured 2026-12-31 across
+# the five parked car draws of sim/avoid.py driven as whole laps by
+# sim/layouts.py. Coming back needs the car's own length to get the overtaken
+# car out of the forward window, plus `rejoin` of clear reading on top, and the
+# bay's paint ends at x 2.605:
+#
+#     draw         last car in the loop lane   room to rejoin
+#     drawn        x -1.12                     3.73 m
+#     swapped      x +1.17                     1.44 m
+#     same lane    x +0.90                     1.71 m
+#
+# At 0.90 that sum is 1.44 m and `same lane` ran out of lap: the car was still
+# in the bay when the divider went and never finished. 0.60 finishes it in
+# 40.63 s with its clearances unmoved. Lower is worse, not better: coming back
+# sooner means coming back closer, and `one only` fell from +148 mm to +111 at
+# 0.45 and +63 at 0.30.
+BAY_TUNING = dict(lookahead=0.35, slope=1.4, rejoin=0.60)
 # Byte to hold through the two lane section while there is a change to make.
 # The bay gives the car 1.49 m between where the passing lane starts being
 # painted and where the first parked car can stand, and the change has to be

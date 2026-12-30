@@ -323,3 +323,102 @@ class TrackTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class BayMemoryTest(unittest.TestCase):
+    """A bay that stopped being visible is not a bay that emptied.
+
+    The lidar sees a parked car as its own lidar housing, about 7 cm across,
+    and loses it once it is inside `nearest` or past the edge of the forward
+    cone. Nose to tail that happens with the two cars still side by side, so
+    the slot goes quiet while it is at its most occupied.
+    """
+
+    def blocked_bay(self, **kw):
+        """Loop lane blocked far ahead, bay blocked close up: wait, do not move."""
+        change = LaneChange(**kw)
+        run(change, 12, places=((0.0, 2.4), (LANE, 0.25)))
+        return change
+
+    def test_it_waits_while_both_slots_are_taken(self):
+        change = self.blocked_bay()
+        self.assertEqual(change.target, 0.0)
+        self.assertEqual(change.changes, 0)
+
+    def test_the_bay_going_quiet_does_not_open_it(self):
+        """The near car vanishes; the controller must not turn into it."""
+        change = self.blocked_bay()
+        run(change, 6, places=((0.0, 2.2),))
+        self.assertEqual(change.target, 0.0)
+        self.assertEqual(change.changes, 0)
+
+    def test_it_goes_once_the_bay_has_read_clear_far_enough(self):
+        change = self.blocked_bay()
+        run(change, 2 + math.ceil(change.commit / STEP), places=((0.0, 2.0),))
+        self.assertAlmostEqual(change.target, LANE)
+        self.assertEqual(change.changes, 1)
+
+    def test_an_empty_bay_is_available_from_the_first_frame(self):
+        """Nothing has been seen in it, so the memory must not hold the car
+        out of it: bay_clear_since starts at infinity, not at zero."""
+        change = LaneChange()
+        run(change, 6, places=((0.0, 2.0),))
+        self.assertAlmostEqual(change.target, LANE)
+        self.assertEqual(change.changes, 1)
+
+    def test_being_in_the_bay_already_is_not_moving_into_it(self):
+        """Arrived, not on the way: the gate must not drag the car home.
+
+        Long enough for the change to finish. Mid-change with the bay busy is
+        a different question and AbortTest asks it.
+        """
+        change = LaneChange()
+        run(change, 40, places=((0.0, 2.0),))
+        self.assertAlmostEqual(change.shift, LANE, delta=1e-6)
+        run(change, 4, places=((0.0, 1.2), (LANE, 0.25)))
+        self.assertAlmostEqual(change.target, LANE)
+
+    def test_the_memory_resets_every_time_the_bay_reads_busy(self):
+        change = self.blocked_bay()
+        run(change, 4, places=((0.0, 2.2),))
+        part = change.bay_clear_since
+        self.assertGreater(part, 0.0)
+        run(change, 1, places=((0.0, 2.1), (LANE, 0.25)))
+        self.assertEqual(change.bay_clear_since, 0.0)
+
+
+class AbortTest(unittest.TestCase):
+    """A change into a slot that turns out to be taken is given up on.
+
+    Finishing it leaves the car across both lanes, and there the finder has no
+    axis worth the name: every obstacle reads as dead ahead, the brake comes on
+    for something that is really in the other lane, and the car sits between
+    the two until the clock runs out. That is the `swapped` draw.
+    """
+
+    def leaving_home(self):
+        """Home blocked, bay clear: the car starts moving over."""
+        change = LaneChange()
+        run(change, 6, places=((0.0, 2.0),))
+        self.assertAlmostEqual(change.target, LANE)
+        self.assertGreater(change.shift, 0.0)
+        self.assertLess(change.shift, LANE)      # still on its way
+        return change
+
+    def test_it_turns_back_when_the_bay_fills_mid_change(self):
+        change = self.leaving_home()
+        run(change, 6, places=((0.0, 1.6), (LANE, 0.25)))
+        self.assertAlmostEqual(change.target, 0.0)
+
+    def test_it_stays_put_once_the_change_has_finished(self):
+        """Arrived is not mid-change: there is nothing to abort any more."""
+        change = LaneChange()
+        run(change, 40, places=((0.0, 2.0),))
+        self.assertAlmostEqual(change.shift, LANE, delta=1e-6)
+        run(change, 6, places=((0.0, 1.6), (LANE, 0.25)))
+        self.assertAlmostEqual(change.target, LANE)
+
+    def test_a_clear_bay_does_not_abort_anything(self):
+        change = self.leaving_home()
+        run(change, 10, places=((0.0, 1.6),))
+        self.assertAlmostEqual(change.target, LANE)
