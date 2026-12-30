@@ -36,7 +36,7 @@
   <joint name="place_cone_00" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_00" />
-    <origin xyz="-1.5800 1.8800 0" />
+    <origin xyz="-1.4800 1.8800 0" />
   </joint>
   <link name="cone_00">
     <visual name="cone_00_body">
@@ -62,7 +62,7 @@
   <joint name="place_cone_01" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_01" />
-    <origin xyz="-1.6130 1.5920 0" />
+    <origin xyz="-1.5180 1.5440 0" />
   </joint>
   <link name="cone_01">
     <visual name="cone_01_body">
@@ -88,7 +88,7 @@
   <joint name="place_cone_02" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_02" />
-    <origin xyz="-1.6210 1.3060 0" />
+    <origin xyz="-1.5360 1.2080 0" />
   </joint>
   <link name="cone_02">
     <visual name="cone_02_body">
@@ -114,7 +114,7 @@
   <joint name="place_cone_03" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_03" />
-    <origin xyz="-1.6710 1.0200 0" />
+    <origin xyz="-1.5990 0.8770 0" />
   </joint>
   <link name="cone_03">
     <visual name="cone_03_body">
@@ -140,7 +140,7 @@
   <joint name="place_cone_04" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_04" />
-    <origin xyz="-1.7660 0.7560 0" />
+    <origin xyz="-1.7510 0.5810 0" />
   </joint>
   <link name="cone_04">
     <visual name="cone_04_body">
@@ -166,7 +166,7 @@
   <joint name="place_cone_05" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_05" />
-    <origin xyz="-1.9140 0.5060 0" />
+    <origin xyz="-1.9610 0.3190 0" />
   </joint>
   <link name="cone_05">
     <visual name="cone_05_body">
@@ -192,7 +192,7 @@
   <joint name="place_cone_06" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_06" />
-    <origin xyz="-2.1220 0.3140 0" />
+    <origin xyz="-2.2220 0.1050 0" />
   </joint>
   <link name="cone_06">
     <visual name="cone_06_body">
@@ -218,7 +218,7 @@
   <joint name="place_cone_07" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_07" />
-    <origin xyz="-2.3570 0.1540 0" />
+    <origin xyz="-2.5300 -0.0250 0" />
   </joint>
   <link name="cone_07">
     <visual name="cone_07_body">
@@ -244,7 +244,7 @@
   <joint name="place_cone_08" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_08" />
-    <origin xyz="-2.6240 0.0510 0" />
+    <origin xyz="-2.8570 -0.0880 0" />
   </joint>
   <link name="cone_08">
     <visual name="cone_08_body">
@@ -270,7 +270,7 @@
   <joint name="place_cone_09" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_09" />
-    <origin xyz="-2.9050 0.0030 0" />
+    <origin xyz="-3.1900 -0.1300 0" />
   </joint>
   <link name="cone_09">
     <visual name="cone_09_body">
@@ -296,7 +296,7 @@
   <joint name="place_cone_10" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_10" />
-    <origin xyz="-3.1900 -0.0300 0" />
+    <origin xyz="-2.3600 1.8800 0" />
   </joint>
   <link name="cone_10">
     <visual name="cone_10_body">
@@ -322,7 +322,7 @@
   <joint name="place_cone_11" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_11" />
-    <origin xyz="-2.2600 1.8800 0" />
+    <origin xyz="-2.3200 1.5240 0" />
   </joint>
   <link name="cone_11">
     <visual name="cone_11_body">
@@ -348,7 +348,7 @@
   <joint name="place_cone_12" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_12" />
-    <origin xyz="-2.2280 1.6040 0" />
+    <origin xyz="-2.3520 1.1750 0" />
   </joint>
   <link name="cone_12">
     <visual name="cone_12_body">
@@ -374,7 +374,7 @@
   <joint name="place_cone_13" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_13" />
-    <origin xyz="-2.2240 1.3310 0" />
+    <origin xyz="-2.5310 0.8830 0" />
   </joint>
   <link name="cone_13">
     <visual name="cone_13_body">
@@ -400,7 +400,7 @@
   <joint name="place_cone_14" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_14" />
-    <origin xyz="-2.2780 1.0630 0" />
+    <origin xyz="-2.8400 0.7260 0" />
   </joint>
   <link name="cone_14">
     <visual name="cone_14_body">
@@ -426,7 +426,7 @@
   <joint name="place_cone_15" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_15" />
-    <origin xyz="-2.4300 0.8360 0" />
+    <origin xyz="-3.1900 0.7500 0" />
   </joint>
   <link name="cone_15">
     <visual name="cone_15_body">
@@ -443,84 +443,6 @@
       <material name="cone_green" />
     </visual>
     <collision name="cone_15_c">
-      <origin xyz="0 0 0.1750" />
-      <geometry>
-        <cylinder radius="0.08" length="0.35" />
-      </geometry>
-    </collision>
-  </link>
-  <joint name="place_cone_16" type="fixed">
-    <parent link="cone_origin" />
-    <child link="cone_16" />
-    <origin xyz="-2.6510 0.6800 0" />
-  </joint>
-  <link name="cone_16">
-    <visual name="cone_16_body">
-      <geometry>
-        <mesh filename="cone.obj" />
-      </geometry>
-      <material name="cone_green" />
-    </visual>
-    <visual name="cone_16_plate">
-      <origin xyz="0 0 0.0040" />
-      <geometry>
-        <box size="0.18 0.18 0.008" />
-      </geometry>
-      <material name="cone_green" />
-    </visual>
-    <collision name="cone_16_c">
-      <origin xyz="0 0 0.1750" />
-      <geometry>
-        <cylinder radius="0.08" length="0.35" />
-      </geometry>
-    </collision>
-  </link>
-  <joint name="place_cone_17" type="fixed">
-    <parent link="cone_origin" />
-    <child link="cone_17" />
-    <origin xyz="-2.9170 0.6210 0" />
-  </joint>
-  <link name="cone_17">
-    <visual name="cone_17_body">
-      <geometry>
-        <mesh filename="cone.obj" />
-      </geometry>
-      <material name="cone_green" />
-    </visual>
-    <visual name="cone_17_plate">
-      <origin xyz="0 0 0.0040" />
-      <geometry>
-        <box size="0.18 0.18 0.008" />
-      </geometry>
-      <material name="cone_green" />
-    </visual>
-    <collision name="cone_17_c">
-      <origin xyz="0 0 0.1750" />
-      <geometry>
-        <cylinder radius="0.08" length="0.35" />
-      </geometry>
-    </collision>
-  </link>
-  <joint name="place_cone_18" type="fixed">
-    <parent link="cone_origin" />
-    <child link="cone_18" />
-    <origin xyz="-3.1900 0.6500 0" />
-  </joint>
-  <link name="cone_18">
-    <visual name="cone_18_body">
-      <geometry>
-        <mesh filename="cone.obj" />
-      </geometry>
-      <material name="cone_green" />
-    </visual>
-    <visual name="cone_18_plate">
-      <origin xyz="0 0 0.0040" />
-      <geometry>
-        <box size="0.18 0.18 0.008" />
-      </geometry>
-      <material name="cone_green" />
-    </visual>
-    <collision name="cone_18_c">
       <origin xyz="0 0 0.1750" />
       <geometry>
         <cylinder radius="0.08" length="0.35" />

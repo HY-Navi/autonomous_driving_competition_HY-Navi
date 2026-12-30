@@ -59,23 +59,40 @@ LANE_CONE = (-2.54, 2.06)
 # What the photo gives, measured against the car in the middle of it, which is
 # the only thing in frame whose size is known (0.19 m across, 33.1 px):
 #
-#   wall to wall      0.52 .. 0.60 m between cone centres, call it 0.60
-#   along a wall      0.28 m from one cone to the next
-#   cones             21
-#   overall           about 2.4 m end to end
+#   wall to wall      0.75 .. 0.85 m between cone centres, call it 0.80
+#   along a wall      0.35 m from one cone to the next
+#   cones             20 green and the red one
+#   overall           about 2.9 m across and 1.25 m deep
 #
-# The photo is 629 x 392 and strongly wide angle, so those are shapes and
-# ratios, not survey marks: read them as plus or minus a fifth. Where the
-# course sits on the track could not be recovered from it at all, so the route
-# below is still the one read off the event drawing. Two real measurements
-# would settle it: the width between the walls, and the length end to end.
+# Measured again, properly, on 2026-12-29, because the first reading of this
+# photo was 0.60 m wall to wall and that is too narrow by a third. The first
+# one took pixel distances as metres. They are not: the camera looks down at
+# about 55 degrees, so a metre across the photo is 150 px and a metre into it
+# is 122 px, and the corridor at the car is measured into the photo while the
+# car that calibrated it is measured across.
+#
+# What makes the two scales recoverable without knowing anything about the
+# camera is that the corridor has one width: at the bend of the course the
+# two walls are side by side in the photo, 114 px apart across, and at the
+# bottom they are 93 px apart into it. One width, two directions, so the
+# ratio of the scales follows, and the car's 0.19 m across sets the size.
+# The cone spacing then comes out the same, 0.30 to 0.40 m, wherever on the
+# course it is measured, which it did not before.
+#
+# Still plus or minus 0.1 m: it is a photograph, not a survey. One tape
+# measure across the real corridor settles it, and changing CORRIDOR_HALF
+# below moves every cone at once. Where the course sits on the track could
+# not be recovered from the photo at all, so the route below is still the one
+# read off the event drawing and the team's sketch. The photo does show the
+# walls bending through about 180 degrees rather than the 90 the route makes,
+# which is worth asking about before the day.
 #
 # The cones lean away from the camera in the photo because they are tall and
 # the lens is wide, not because they are lying down. Each one's base is the end
 # of its blob nearest the point the camera looks straight down at, which is why
 # that point has to be found before any of this can be measured.
-CORRIDOR_HALF = 0.300           # path centre to cone centre
-CONE_PITCH = 0.280              # along one wall
+CORRIDOR_HALF = 0.400           # path centre to cone centre
+CONE_PITCH = 0.350              # along one wall
 MOUTH_FLARE = 0.040             # the ends open out by this much
 MOUTH_RUN = 0.350               # over this much of the wall
 
