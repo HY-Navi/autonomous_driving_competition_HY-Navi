@@ -71,7 +71,7 @@ import cv2
 from src.control import command
 from src.control.command import (
     CommandLimiter, SPEED_MAX, SPEED_STOP, STEER_STRAIGHT, steer_angle)
-from src.control.cone_run import CORRIDOR_ARRIVAL_MPS, ConeRun
+from src.control.cone_run import CONE_SPEED, CORRIDOR_CRUISE_MPS, ConeRun
 from src.control.finish import FinishLine
 from src.control.lane_change import LaneChange, shifted
 from src.control.pursuit import PurePursuit
@@ -272,34 +272,23 @@ def build_controller(args):
                           (args.width, args.height))
     bev = BirdsEye(camera)
     finder = LaneFinder(bev, lane_width=args.lane_width)
-    # Read this before changing the speeds. PurePursuit computes
-    # speed = base - ramp * (base - corner), and its defaults are base 119 AND
-    # corner 119, so passing base_speed alone does not slow the car in corners,
-    # it speeds it UP, to 119 in the tightest. That is written out here rather
-    # than left to the default, because it is the only setting that has been
-    # seen to finish the second lap through the byte path, and it is not what
-    # the first lap does.
+    # One speed the whole way round, corners included, exactly as lap 1 does
+    # it. PurePursuit computes speed = base - ramp * (base - corner), so corner
+    # above base makes the car ACCELERATE into corners; its own defaults are
+    # base 119 AND corner 119. This passed SPEED_MAX for corner until
+    # 2026-12-30, which was never a design: it happened to deliver the right
+    # speed at the corridor mouth while an untested constant made byte 119 mean
+    # 0.929 m/s. Measuring the car made that byte 2.153 m/s and the mission
+    # stopped finishing at all.
     #
-    # Driven in MuJoCo through Lap2Run, speed 98 and cone 96:
-    #
-    #     corner 119 (here)              lap finished, 51.8 s, nothing touched
-    #     corner 94 (lap 1's ramp)       corridor cleared, then out at
-    #                                    x -3.676, off the mat, lane never found
-    #     corner 98 (flat)               same, out at x -3.646
-    #     base and corner both 119       stuck in the mouth, 1.66 m in 220 s
-    #
-    # So ConeRun's tuning depends on how the car arrives at and leaves the
-    # mouth, and the margin is thin enough that the approach speed decides it.
-    # ConeRun now owns that number: cone_run.CORRIDOR_ARRIVAL_MPS, a speed in
-    # m/s rather than a byte, with the whole sweep that picked it written down
-    # beside it. It used to be SPEED_MAX, which arrived at the mouth at the
-    # right speed only by accident, and stopped doing so the day the car was
-    # timed. --slow-corners is still here to try the first lap's policy.
+    # Holding one speed is also better on both counts that matter, 43.10 s
+    # against 43.73 s and 163 mm of cone clearance against 83. Which speed is
+    # in cone_run.CORRIDOR_CRUISE_MPS, with the sweep that picked it; --speed
+    # defaults to it. --slow-corners is still here to try lap 1's old policy.
     driver = PurePursuit(
         args.wheelbase, max_steer=args.max_steer, base_speed=args.speed,
         corner_speed=(command.speed_fraction(args.speed, 0.5625)
-                      if args.slow_corners
-                      else command.speed_byte(CORRIDOR_ARRIVAL_MPS)))
+                      if args.slow_corners else args.speed))
     cones = ConeRun(args.wheelbase, speed=args.cone_speed,
                     lidar_entry=args.lidar_entry)
     change = LaneChange(**BAY_TUNING)
@@ -510,11 +499,15 @@ def build_parser():
     mode.add_argument('--drive', action='store_true', help='실차 조향·구동 명령을 보낸다')
     parser.add_argument('--confirmed', action='store_true',
                         help='--drive 필수. 주행로 확보와 즉시 구동 차단 수단 확인')
-    parser.add_argument('--speed', type=int, default=100,
-                        help='차선 구간 속도 바이트, 90 정지 ~ 119 최대 (기본 100)')
-    parser.add_argument('--cone-speed', type=int, default=96,
-                        help='콘 코스 안에서 쓸 속도 바이트 (기본 96). 속도 보정을 '
-                             '재기 전에는 낮게 둔다. 모듈 설명 참고')
+    parser.add_argument('--speed', type=int,
+                        default=command.speed_byte(CORRIDOR_CRUISE_MPS),
+                        help='한 바퀴 내내 쓸 속도 바이트, 코너 포함. 90 정지 ~ '
+                             '119 최대 (기본 104 = 0.80 m/s). 코리도 입구가 '
+                             '102~106만 허용한다. cone_run.py 참고')
+    parser.add_argument('--cone-speed', type=int, default=CONE_SPEED,
+                        help=f'콘 코스 안에서 쓸 속도 바이트 (기본 {CONE_SPEED} = '
+                             '0.256 m/s). 96은 데드밴드 바로 위라 0.076 m/s로 '
+                             '기어간다')
     parser.add_argument('--no-lidar-entry', dest='lidar_entry',
                         action='store_false',
                         help='입구 선회를 게이트가 아니라 고정 조향으로 돈다')

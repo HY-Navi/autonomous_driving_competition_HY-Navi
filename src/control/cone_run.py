@@ -66,28 +66,32 @@ from ..perception.obstacle import ObstacleFinder
 # place to chase the clock; the straights either side are.
 CONE_SPEED = 98
 
-# How fast the car has to be travelling as it ARRIVES at the mouth, in m/s.
-# Written as a speed and not as a byte on purpose: this number is the one that
-# byte 119 used to satisfy by accident. src/vehicle/lap2_drive.py explains why
-# the arrival speed decides the mission at all.
+# How fast lap 2 cruises, in m/s. Written as a speed and not as a byte on
+# purpose: the corridor cares about how fast the car arrives at the mouth, and
+# a byte only means a speed until the car is measured again.
 #
-# Driving the whole of lap 2 at every corner byte, with the corridor entry as
-# the only thing changing:
+# The mouth is what sets this, not the straights. Driving the whole of lap 2
+# with one speed held throughout, corners included:
 #
-#   0.437 ~ 0.798 m/s  (byte 100-104)  jams in the mouth, 1.6 m in 150 s
-#   0.889 ~ 1.611 m/s  (byte 105-113)  finishes, 46.5 s down to 42.1 s
-#   1.702 m/s          (byte 114)      leaves the track entirely
-#   1.792 ~ 1.973 m/s  (byte 115-117)  finishes again
-#   2.063 m/s and up   (byte 118-119)  off the track
+#   0.527 m/s and below   (byte 101)      jams in the mouth, 1.6 m in 70 s
+#   0.618 ~ 0.979 m/s     (byte 102-106)  finishes, 47.2 s down to 40.5 s
+#   1.069 m/s and above   (byte 107+)     jams in the mouth again
 #
-# So there is one contiguous band, 0.889 to 1.611 m/s, and ragged behaviour
-# above it. This sits in the middle of the band, as far from the jam below as
-# from the first failure above. The old setting was SPEED_MAX, which worked
-# only while an untested constant made byte 119 mean 0.929 m/s; measuring the
-# car on 2026-12-30 moved that byte to 2.153 m/s and the mission stopped
-# finishing. Converting a speed to a byte here rather than storing the byte is
-# what stops the next calibration from breaking it again.
-CORRIDOR_ARRIVAL_MPS = 1.25
+# Too slow and the car cannot carry itself round the entry turn; too fast and
+# it arrives at an angle the turn cannot recover. This sits in the middle of
+# that band, two bytes clear at each end.
+#
+# What this replaced: corner_speed = SPEED_MAX, which made the car ACCELERATE
+# into corners, because PurePursuit interpolates base -> corner on curvature
+# and SPEED_MAX is above any sensible base. It was never a design, only a
+# setting that happened to deliver the right speed at the mouth while an
+# untested constant made byte 119 mean 0.929 m/s. Measuring the car on
+# 2026-12-30 made that byte 2.153 m/s and the mission stopped finishing.
+#
+# Holding one speed is simpler, and it is better on both counts that matter:
+# 43.10 s against 43.73 s, and 163 mm of cone clearance against 83 mm. Lap 1
+# already works this way; now the two laps follow the same rule.
+CORRIDOR_CRUISE_MPS = 0.80
 
 # The steering joint stops at 0.45 rad (sim/vehicle/orda_car.urdf), which is a
 # 0.56 m turning circle at this wheelbase. The lane follower never asks for
