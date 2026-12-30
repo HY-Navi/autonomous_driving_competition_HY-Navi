@@ -18,14 +18,19 @@ DRIVE_SPEED = wheel_rate(98)    # rad/s at the rear wheels for command 98, 8.0
 
 # Bytes either side of centre that A and D ask for in the practice window. It is
 # chosen so holding one traces this track's 0.905 m corner, which is what makes
-# the window useful for practice: 16 degrees is 0.279 rad, against the 0.273 the
-# old 7 units gave at 0.039 rad each, so the window steers as it always did.
+# the window useful for practice: at the measured half degree per byte, 32 units
+# is 16 degrees, or 0.279 rad. That is the same arc this window has always had,
+# through three different values of RAD_PER_STEER_UNIT: 7 units at 0.039 rad,
+# then 16 at one degree, now 32 at half a degree. The byte keeps moving because
+# the scale keeps being corrected; the arc the driver feels does not, which is
+# why tests/test_wasd.py still measures 0.905 m.
 #
-# The car's own A and D send 21 (src/vehicle/wasd_receiver.py TURN), which under
-# one degree per byte is a tighter arc than any corner here needs, so the window
-# is gentler than the car. That gap predates this constant and is not closed
-# here; closing it means retuning tests/test_wasd.py's corner radius.
-PRACTICE_TURN = 16
+# The car's own A and D send 21 (src/vehicle/wasd_receiver.py TURN), which is
+# now 10.5 degrees, so the car's manual turn is GENTLER than this window, not
+# tighter as it was under one degree per byte. The gap flipped sign when the
+# scale was halved and is still open; closing it means retuning that test's
+# corner radius, and the car's own value is a driving preference anyway.
+PRACTICE_TURN = 32
 
 # Both byte conversions now live in src/control/command.py, imported above, so
 # the simulator and the car cannot disagree about what a byte means. They did:

@@ -20,26 +20,41 @@ MAX_STEP = 15            # the serial bridge's limit on one write
 # from it; this is the one copy, and tests/test_lap_drive.py checks they agree.
 WHEEL_RADIUS = 0.0396
 
-# One steering byte in radians. The front wheels were seen to reach about 45
-# degrees on the car, and byte 45 is 45 units from centre, so one unit is one
-# degree: the Arduino writes the byte straight to a servo in degrees.
+# One steering byte in radians, MEASURED ON THE CAR on 2026-12-30 with the
+# front wheels lifted, using src/checks/check_vehicle.py wheel --steer and a
+# folded sheet of A4 as the protractor (fold a corner onto the adjacent edge for
+# 45 degrees, halve it twice for 22.5 and 11.25):
 #
-# Only the endpoint was observed, by eye, and whether the linkage is linear in
-# between is untested. Measure the angle at byte 90, 70 and 50 to settle it:
-# 0, 20 and 40 degrees confirms this, and anything uneven means a table belongs
-# here instead of a constant. Whether the mechanism could exceed 45 degrees does
-# not matter, because no byte can ask for more.
+#     byte  45  ·  45 units from centre  ·  22.50 deg  ·  0.500 deg per unit
+#     byte  70  ·  20 units from centre  ·  11.25 deg  ·  0.5625 deg per unit
+#     byte  90  ·   0 units              ·   0 deg
 #
-# This replaced the simulator's 0.039 rad per unit, which was a guess, 2.2 times
-# this, and put full lock at byte 81 with 45..80 unreachable. Under it every
-# command was 2.2 times too weak: the 0.307 rad that traces this track's 0.905 m
-# corner went out as byte 82, 8 degrees of real steering rather than 17.6, so
-# the car would have run wide out of the first corner. A MuJoCo lap now moves
-# the byte over 72..108 rather than 82..91.
+# Half a degree per unit, and the linkage is linear: the 0.5625 the mid-range
+# reading implies is the paper's resolution, not a bend, because 10 and 11.25
+# degrees are 1.25 apart and that wedge cannot separate them. The 22.5 reading
+# is over twice the angle, so it carries the scale.
+#
+# So the car's real maximum is 22.5 degrees, at byte 45, and no byte asks for
+# more. That is enough: a MuJoCo lap peaks at 17 degrees and the avoidance
+# manoeuvres cap at the 20.1 that --max-steer allows, leaving 2.4 degrees in
+# hand. It is not much, and if a weak battery or a slick floor eats it the fix
+# is the Arduino's 45 floor or the linkage, not this constant.
+#
+# Both earlier values were too strong, and each wasted a field session:
+#
+#     0.039 rad (2.23 deg/unit)   the simulator's original guess, 4.5x
+#     radians(1) (1 deg/unit)     from seeing full lock by eye, 2x
+#
+# The second was mine. Full lock looked like 45 degrees and byte 45 is 45 units
+# from centre, which was too tidy to doubt; eyes overestimate angles, and paper
+# does not. Under it the first lane-following run asked for its full 20.1 deg
+# through byte 70, got 10, and traced a 1.53 m radius where the corner needs
+# 0.905. It ran wide with the controller already at its limit. Measure before
+# driving on a number, even a tidy one.
 #
 # sim/manual.py reads this constant rather than keeping a copy, so the simulator
 # and the car cannot disagree about what a byte means.
-RAD_PER_STEER_UNIT = math.radians(1)
+RAD_PER_STEER_UNIT = math.radians(0.5)
 
 # NOT MEASURED ON THE CAR. sim/manual.py anchors byte 98 at 8.0 rad/s at the
 # rear wheels, which is the only calibration point anywhere in the repository,

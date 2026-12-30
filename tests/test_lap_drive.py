@@ -42,20 +42,36 @@ class SteeringBytesTest(unittest.TestCase):
             self.assertLessEqual(abs(steer_angle(byte) - angle),
                                  RAD_PER_STEER_UNIT / 2 + 1e-12)
 
-    def test_one_byte_is_one_degree(self):
-        # The front wheels reached about 45 degrees on the car, and byte 45 is
-        # 45 units from centre.
-        self.assertAlmostEqual(math.degrees(RAD_PER_STEER_UNIT), 1.0)
-        self.assertEqual(steer_byte(math.radians(20)), 70)
-        self.assertEqual(steer_byte(math.radians(-20)), 110)
+    def test_one_byte_is_half_a_degree(self):
+        # Measured on the lifted car with a folded sheet of A4: byte 45 is 45
+        # units from centre and gave 22.5 degrees, byte 70 is 20 units and gave
+        # 11.25. Half a degree per unit, so the car's whole range is +-22.5.
+        self.assertAlmostEqual(math.degrees(RAD_PER_STEER_UNIT), 0.5)
+        self.assertEqual(steer_byte(math.radians(20)), 50)
+        self.assertEqual(steer_byte(math.radians(-20)), 130)
+        self.assertEqual(steer_byte(math.radians(22.5)), STEER_LEFT)
+        self.assertAlmostEqual(math.degrees(steer_angle(70)), 10)
+
+    def test_the_car_cannot_steer_past_what_was_measured(self):
+        # 22.5 degrees is the whole of it, and asking for more is not an error,
+        # it just saturates. Anything in the controller that assumes it can have
+        # 45 degrees is wrong about this car, so pin the ceiling.
+        self.assertAlmostEqual(steer_angle(STEER_LEFT), math.radians(22.5))
         self.assertEqual(steer_byte(math.radians(45)), STEER_LEFT)
-        self.assertAlmostEqual(math.degrees(steer_angle(70)), 20)
+        self.assertEqual(steer_byte(math.radians(90)), STEER_LEFT)
+        # The lane follower's own cap still fits inside it, with 2.4 degrees spare.
+        self.assertLess(0.35, steer_angle(STEER_LEFT))
 
     def test_the_corner_angle_reaches_the_wheels(self):
-        # pursuit holds 0.307 rad to trace this track's 0.905 m corner. The old
-        # 0.039 rad per unit sent that as byte 82, eight degrees of real steering.
-        self.assertEqual(steer_byte(0.307), 72)
-        self.assertGreater(abs(steer_angle(72)), 0.30)
+        # pursuit holds 0.307 rad to trace this track's 0.905 m corner. Both
+        # earlier scales sent that angle as a byte the wheels under-delivered:
+        # 0.039 rad per unit made it byte 82 and eight degrees, one degree per
+        # unit made it byte 72 and ten. On the measured scale it is byte 55.
+        self.assertEqual(steer_byte(0.307), 55)
+        self.assertGreater(abs(steer_angle(55)), 0.30)
+        # Byte 72 is what the car was actually sent on the first field run, and
+        # it is half the corner, which is why the car ran wide.
+        self.assertLess(abs(steer_angle(72)), 0.17)
 
     def test_the_simulator_shares_this_mapping(self):
         # Not merely equal: the same object, so no copy can drift again. This is
@@ -69,7 +85,7 @@ class SteeringBytesTest(unittest.TestCase):
         # limit, so four fifths of the range the car takes did nothing new.
         angles = [steer_angle(byte) for byte in range(STEER_LEFT, STEER_STRAIGHT)]
         self.assertEqual(len(set(angles)), len(angles))
-        self.assertAlmostEqual(max(angles), math.radians(45))
+        self.assertAlmostEqual(max(angles), math.radians(22.5))
 
     def test_the_practice_window_keeps_the_arc_it_was_tuned_for(self):
         # sim/wasd.py's A and D have to keep tracing the 0.905 m corner that

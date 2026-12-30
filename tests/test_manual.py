@@ -28,26 +28,36 @@ class PracticeCarTest(unittest.TestCase):
         self.assertEqual(self.car.pose(), start)
 
     def test_both_turns(self):
-        """Each byte turns the right way, and a bigger offset turns harder.
+        """Each byte turns the right way, by the same amount either side, and a
+        bigger offset turns harder.
 
-        The floor is only "it clearly turned". It used to be 0.1 rad, which was
-        calibrated against a steering scale 2.2 times too strong: byte 85 is five
-        units from centre, so under one degree per byte it is a five degree turn,
-        and a second of it is 0.089 rad by the bicycle model. The ordering check
-        below is what actually guards the mapping, and unlike a magnitude floor
-        it does not quietly pass if the scale changes again.
+        The floor is only "it clearly turned", and it has now been lowered twice
+        for the same reason: it was 0.1 rad when a byte was believed to be 0.039
+        rad, then 0.05 when a byte was believed to be one degree. A byte is half
+        a degree, measured, so byte 85 is five units and a 2.5 degree turn, which
+        a second of driving makes 0.044 rad. A floor that has to be rewritten
+        every time the scale is corrected was never testing the scale.
+
+        What does test it is the ordering and the symmetry below, which hold
+        whatever one byte turns out to be worth and fail the moment left and
+        right stop mirroring or a bigger offset stops turning harder.
         """
-        turns = {}
+        turns, slides = {}, {}
         for steer, direction in ((80, 1), (85, 1), (95, -1), (100, -1)):
             with self.subTest(steer=steer):
                 self.car.reset()
                 _, y0, yaw0 = self.car.pose()
                 _, y, yaw = self.advance(steer, 98)
                 turns[steer] = direction * math.remainder(yaw - yaw0, math.tau)
-                self.assertGreater(turns[steer], 0.05)
-                self.assertGreater(direction * (y0 - y), 0.02)
+                slides[steer] = direction * (y0 - y)
+                self.assertGreater(turns[steer], 0.02)
+                self.assertGreater(slides[steer], 0.005)
         self.assertGreater(turns[80], turns[85])
         self.assertGreater(turns[100], turns[95])
+        # Five units left and five units right are the same turn mirrored.
+        self.assertAlmostEqual(turns[85], turns[95], places=4)
+        self.assertAlmostEqual(turns[80], turns[100], places=4)
+        self.assertAlmostEqual(slides[80], slides[100], places=4)
 
     def test_empty_track_preserves_pose(self):
         start = self.car.pose()
