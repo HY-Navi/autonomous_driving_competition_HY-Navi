@@ -74,6 +74,24 @@ class StubChange:
         return 'change'
 
 
+class StubSignal:
+    """Refuses the first `hold` frames it is shown, then says go."""
+
+    def __init__(self, hold=0):
+        self.hold, self.frames = hold, 0
+
+    @property
+    def go(self):
+        return self.frames > self.hold
+
+    def update(self, bgr):
+        self.frames += 1
+        return self.go
+
+    def report(self):
+        return 'signal'
+
+
 def make(cones=None, change=None, driver=None, finder=None, **kw):
     return Lap2Run(finder or StubFinder(), driver or StubDriver(),
                    cones or StubCones(), change or StubChange(), **kw)
@@ -331,6 +349,46 @@ class ParserTest(unittest.TestCase):
         args = build_parser().parse_args(['--preview'])
         self.assertEqual(args.lidar_topic, '/scan')
         self.assertGreater(args.scan_timeout, 0.0)
+
+
+class SignalStartTest(unittest.TestCase):
+    """Lap 2 begins on the light, not on the operator's key press.
+
+    The car is already standing on the stop line when lap 1 ends, and the
+    light is against it. Measured in the simulator on 2026-12-30: from that
+    pose the red lens is clipped off the top of the frame and only the green
+    one is in shot, so green coming on is the whole trigger. See
+    src/perception/signal.py.
+    """
+
+    def test_no_signal_drives_away_at_once(self):
+        """Every test that is not about the light passes none."""
+        run = make()
+        self.assertIsNone(run.signal)
+        self.assertNotEqual(run.step(None, [1.0] * 360, 0.0)[1], SPEED_STOP)
+
+    def test_it_stands_still_while_the_light_is_against_it(self):
+        signal = StubSignal(hold=5)
+        cones = StubCones()
+        run = make(cones=cones, signal=signal)
+        for frame in range(5):
+            steer, speed = run.step(None, [1.0] * 360, frame / 30)
+            self.assertEqual(speed, SPEED_STOP)
+            self.assertEqual(run.state, 'signal')
+        # Nothing downstream is stepped while waiting: a lane finder fed the
+        # same standing frame for seconds learns a speed the car is not doing.
+        self.assertEqual(cones.seen, [])
+
+    def test_it_goes_once_the_light_does(self):
+        run = make(signal=StubSignal(hold=3))
+        for frame in range(3):
+            run.step(None, [1.0] * 360, frame / 30)
+        self.assertNotEqual(run.step(None, [1.0] * 360, 0.1)[1], SPEED_STOP)
+        self.assertNotEqual(run.state, 'signal')
+
+    def test_the_report_names_the_light(self):
+        self.assertIn('signal', make(signal=StubSignal()).report())
+
 
 
 if __name__ == '__main__':

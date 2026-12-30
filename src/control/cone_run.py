@@ -217,7 +217,7 @@ class ConeRun:
                  lookahead=0.42, arm_within=2.0, gates=2, shift=APPROACH_SHIFT,
                  approach_aim=0.45, turn_in=0.72, aside=0.60, beside=0.45,
                  lidar_entry=True,
-                 enter_sweep=math.radians(60), exit_at=0.38,
+                 enter_sweep=math.radians(60), exit_at=0.26,
                  exit_hug=0.16, exit_prepare=1.00, lost_frames=4,
                  exit_turn='left', exit_sweep=math.radians(85), recover=3,
                  max_steer=MAX_STEER, finder=None, blocker=None):
@@ -229,6 +229,14 @@ class ConeRun:
         self.approach_aim, self.enter_sweep = approach_aim, enter_sweep
         self.aside = aside
         self.lidar_entry = lidar_entry
+        # exit_at: how close the last gate gets before the car turns out of
+        # the corridor. 0.38 until 2026-12-30, when the west exit pair came
+        # off to match the real course and the wall ended 0.16 m sooner. The
+        # car then began its blind full-lock swing while the final cone was
+        # still beside it and clipped it every run. Swept on sim/lap2.py:
+        # 0.90 down to 0.50 jams inside the corridor, 0.38 touches, 0.34 and
+        # below are clean down to 0.14. 0.26 is the middle of that band
+        # rather than its edge, and costs 1.3 s.
         self.exit_at, self.recover = exit_at, recover
         self.exit_hug, self.exit_prepare = exit_hug, exit_prepare
         self.lost_frames = lost_frames

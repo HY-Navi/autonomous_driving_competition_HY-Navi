@@ -76,6 +76,7 @@ from src.control.finish import FinishLine
 from src.control.lane_change import LaneChange, shifted
 from src.control.pursuit import PurePursuit
 from src.perception.lane import BirdsEye, LaneFinder
+from src.perception.signal import SignalWatch
 from src.vehicle.lap_drive import (
     CAMERA, CAMERA_TIMEOUT, HZ, WHEELBASE, build_camera, decode_image,
     motor_bridge, pressed_enter)
@@ -125,9 +126,12 @@ class Lap2Run:
 
     def __init__(self, finder, driver, cones, change, *, speed=98,
                  wheelbase=WHEELBASE, hz=HZ, bay_speed=BAY_SPEED,
-                 checker=None, run_on=RUN_ON, gone_frames=12):
+                 checker=None, run_on=RUN_ON, gone_frames=12, signal=None):
         self.finder, self.driver = finder, driver
         self.cones, self.change = cones, change
+        # The light that starts the lap. None drives away at once, which is
+        # what every test that is not about the light wants.
+        self.signal = signal
         self.speed, self.wheelbase, self.hz = speed, wheelbase, hz
         self.bay_speed = bay_speed
         # The lap ends by going PAST the checkerboard, not by stopping on it,
@@ -237,6 +241,16 @@ class Lap2Run:
 
     def step(self, bgr, ranges, elapsed):
         """Return the (steer, speed) bytes for one frame."""
+        if self.signal is not None and not self.signal.update(bgr):
+            # Held at the stop line by the light. Nothing else is stepped:
+            # the lane finder keeps a history and the corridor watcher a
+            # running estimate, and feeding either the same standing frame
+            # for several seconds teaches them a speed the car is not doing.
+            # They start clean on the frame the light goes green.
+            self.state = 'signal'
+            pair = self.limiter.step(0.0, SPEED_STOP)
+            self.sent_speed = pair[1]
+            return pair
         velocity = command.speed_mps(self.sent_speed)
         # The wheels are where the last byte put them, not where the controller
         # wished they were: the limiter moves at most MAX_STEP a write, and on
@@ -286,7 +300,10 @@ class Lap2Run:
         return pair
 
     def report(self):
-        return f'{self.cones.report()} | {self.change.report()}'
+        parts = [self.cones.report(), self.change.report()]
+        if self.signal is not None:
+            parts.insert(0, self.signal.report())
+        return ' | '.join(parts)
 
 
 def build_controller(args):
@@ -319,7 +336,12 @@ def build_controller(args):
     # Only the detector is wanted, so arm_distance is irrelevant here: the
     # corridor arms it instead. See Lap2Run.passing_checker.
     checker = None if args.no_finish else FinishLine()
-    return finder, bev, driver, cones, change, checker
+    # The real lap begins on the light, not on the operator's key press: the
+    # car is already standing on the stop line when lap 1 ends. --no-signal
+    # drives away at once, which is what the bench tests and a rolling start
+    # on an empty mat want.
+    signal = None if args.no_signal else SignalWatch()
+    return finder, bev, driver, cones, change, checker, signal
 
 
 def subscribe(node, args, latest):
@@ -372,10 +394,10 @@ def preview(args):
     import rclpy
     from rclpy.signals import SignalHandlerOptions
 
-    finder, bev, driver, cones, change, checker = build_controller(args)
+    finder, bev, driver, cones, change, checker, signal = build_controller(args)
     run = Lap2Run(finder, driver, cones, change, speed=args.speed,
                   wheelbase=args.wheelbase, checker=checker,
-                  run_on=args.run_on)
+                  run_on=args.run_on, signal=signal)
     latest = {'frame': None, 'scan': None, 'frame_at': 0.0, 'scan_at': 0.0, 'bad': 0}
 
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
@@ -420,10 +442,10 @@ def drive(args):
     if not args.confirmed:
         raise SystemExit('--drive에는 --confirmed가 필요합니다. '
                          '주행로를 비우고 즉시 차단 수단을 확인하세요.')
-    finder, bev, driver, cones, change, checker = build_controller(args)
+    finder, bev, driver, cones, change, checker, signal = build_controller(args)
     run = Lap2Run(finder, driver, cones, change, speed=args.speed,
                   wheelbase=args.wheelbase, checker=checker,
-                  run_on=args.run_on)
+                  run_on=args.run_on, signal=signal)
     latest = {'frame': None, 'scan': None, 'frame_at': 0.0, 'scan_at': 0.0, 'bad': 0}
 
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
@@ -536,6 +558,8 @@ def build_parser():
                         action='store_false',
                         help='입구 선회를 게이트가 아니라 고정 조향으로 돈다')
     parser.set_defaults(lidar_entry=True)
+    parser.add_argument('--no-signal', action='store_true',
+                        help='신호등을 기다리지 않고 바로 출발한다')
     parser.add_argument('--slow-corners', action='store_true',
                         help='1랩과 같은 코너 감속을 켠다. 기본은 끔 — ConeRun이 '
                              '감속 없는 접근을 전제로 맞춰져 있다. 모듈 설명 참고')

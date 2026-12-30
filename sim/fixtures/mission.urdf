@@ -92,9 +92,17 @@
     </collision>
   </link>
 
+  <!-- 2026-12-30: 양유경 says the real light stands right beside the white
+       line, and the course photographs put it about x -1.80. It used to be at
+       (-1.10, 2.44), which is both further from the paint and too far east:
+       rendered from the lap 1 stop pose the lamps fell outside the camera
+       entirely, so the car could not have seen the green that starts lap 2.
+       The top straight's outer line ends at y 2.26 and the mast's base plate
+       is 0.11 deep, so 2.32 clears the paint by 5 mm. From the stop the green
+       lens lands at image x 455 of 640, well inside the frame. -->
   <joint name="place_signal" type="fixed">
     <parent link="mission_origin"/><child link="traffic_light"/>
-    <origin xyz="-1.10 2.44 0.24"/>
+    <origin xyz="-1.80 2.32 0.24"/>
   </joint>
   <link name="traffic_light">
     <inertial><mass value="0"/><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/></inertial>

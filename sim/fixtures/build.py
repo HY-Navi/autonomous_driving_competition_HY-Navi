@@ -196,6 +196,10 @@ def corridor(centre=None, half=CORRIDOR_HALF, pitch=CONE_PITCH,
     run_at = _along(fine)
     total = run_at[-1]
     reach = max(1, int(smooth / step))
+    # Which way the course is pointing where it stops, for the butted pair.
+    ex, ey = fine[-1][0] - fine[-1 - reach][0], fine[-1][1] - fine[-1 - reach][1]
+    end_length = math.hypot(ex, ey) or 1.0
+    end_dx, end_dy = ex / end_length, ey / end_length
     walls = ([], [])
     for side, wall in zip((+1, -1), walls):
         offset = []
@@ -226,15 +230,17 @@ def corridor(centre=None, half=CORRIDOR_HALF, pitch=CONE_PITCH,
             wall.append((round(last[0], 3), round(last[1], 3)))
         if drop_exit:
             del wall[len(wall) - drop_exit:]
-        # Carry on in the direction the wall was already going, so a doubled
-        # cone sits along the wall and not out to one side of it.
-        for _ in range(butt_exit if len(wall) >= 2 else 0):
-            (x0, y0), (x1, y1) = wall[-2], wall[-1]
-            dx, dy = x1 - x0, y1 - y0
-            length = math.hypot(dx, dy) or 1.0
+        # Carry on along the CENTRELINE's heading, not the wall's own. The
+        # two walls converge slightly over the last pitch, so following each
+        # wall put the upper cone 0.106 m south of where 양유경 marked it and
+        # squeezed the exit from 0.88 m to 0.77 m. The car then clipped it on
+        # the way out. The centreline's heading keeps the pair the same width
+        # apart as the pair it is doubling, which is what a doubled cone is.
+        for _ in range(butt_exit if wall else 0):
+            x1, y1 = wall[-1]
             gap = 2 * BASE_RADIUS
-            wall.append((round(x1 + dx / length * gap, 3),
-                         round(y1 + dy / length * gap, 3)))
+            wall.append((round(x1 + end_dx * gap, 3),
+                         round(y1 + end_dy * gap, 3)))
     return walls
 
 

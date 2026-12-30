@@ -32,14 +32,17 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from src.control import command
 from src.control.command import speed_byte
 from src.control.cone_run import CORRIDOR_CRUISE_MPS, ConeRun
 from src.control.lane_change import LaneChange, shifted
 from src.control.pursuit import PurePursuit, SPEED_STOP
 from src.perception.lane import BirdsEye, LaneFinder
+from src.perception.signal import SignalWatch
 from .avoid import LAYOUTS, WIDTH, clearances, layout_file
 from .fixtures.build import LEFT_WALL, OBSTACLES, PLATE, RIGHT_WALL, cones as cone_list
 from .lap import HZ, draw
+from .scene import set_signal
 from .manual import PracticeCar, WHEELBASE, wheel_rate
 
 
@@ -159,11 +162,21 @@ def off_mat(poses):
 
 
 def drive(*, seconds=70.0, section='all', start=None, image=None, quiet=False,
-          obstacles=None, vehicles=True, layout='drawn', trace=0, **tuning):
-    """Returns (poses, states, hits, gaps)."""
+          obstacles=None, vehicles=True, layout='drawn', trace=0,
+          signal_green_at=None, **tuning):
+    """Returns (poses, states, hits, gaps).
+
+    `signal_green_at` drives the real start: the light is red, the car waits
+    on the stop line, and the lamp goes green that many seconds in. Left None
+    the light is already green and the car pulls away on frame one, which is
+    what the timing sweeps want, since the wait is dead time that tells us
+    nothing about the lap.
+    """
     pose = start or (BOTTOM if section == 'cars' else GRID2)
-    car = PracticeCar(signal='green', cones=True, vehicles=vehicles,
-                      x=pose[0], y=pose[1], yaw=pose[2])
+    waiting = signal_green_at is not None
+    car = PracticeCar(signal='red' if waiting else 'green', cones=True,
+                      vehicles=vehicles, x=pose[0], y=pose[1], yaw=pose[2])
+    watch = SignalWatch() if waiting else None
     finder = LaneFinder(BirdsEye(car.camera_model()))
     # One speed throughout, corners included: see src/control/cone_run.py
     # CORRIDOR_CRUISE_MPS. PurePursuit's own default holds SPEED_MAX in the
@@ -173,8 +186,30 @@ def drive(*, seconds=70.0, section='all', start=None, image=None, quiet=False,
     cones = ConeRun(WHEELBASE, **tuning)
     change = LaneChange(**BAY_TUNING)
     poses, states, hits, seen_bottom = [], [], set(), False
-    for _ in range(int(seconds * HZ)):
-        velocity, yaw_rate = car.twist()
+    # The speed the controller last asked for, which is what it steers by.
+    # NOT car.twist(): feeding the measured speed back deadlocks the car
+    # whenever it touches something. The wheels stall, the measurement goes
+    # to zero, pure pursuit's lookahead collapses to its floor and ConeRun's
+    # dead reckoning stops advancing, so nothing ever asks for the manoeuvre
+    # that would free it. Measured here on 2026-12-30: pinned against the
+    # exit cone at full lock for 45 of the 70 seconds. src/vehicle has always
+    # used the commanded byte for this reason, and the same deadlock is
+    # written up in sim/avoid.py. One model of the car, not two.
+    sent, sent_steer = SPEED_STOP, 0.0
+    for frame in range(int(seconds * HZ)):
+        if watch is not None and not watch.go:
+            if frame / HZ >= signal_green_at:
+                set_signal(car.model, 'green')
+            watch.update(cv2.cvtColor(car.camera_rgb(), cv2.COLOR_RGB2BGR))
+            if not watch.go:
+                # Standing on the line. Held with the wheels straight and the
+                # drive at rest, exactly as Lap2Run holds the real car.
+                car.drive(0.0, 0.0)
+                poses.append(car.pose())
+                states.append('signal')
+                continue
+        velocity = command.speed_mps(sent)
+        yaw_rate = command.yaw_rate(sent_steer, velocity, WHEELBASE)
         finder.follow_speed(velocity)
         lane = finder.find(cv2.cvtColor(car.camera_rgb(), cv2.COLOR_RGB2BGR))
         ranges = car.lidar()
@@ -203,6 +238,7 @@ def drive(*, seconds=70.0, section='all', start=None, image=None, quiet=False,
             state = (want.state if want.state not in ('off', 'done')
                      else lane_state)
         car.drive(steer, wheel_rate(speed))
+        sent, sent_steer = speed, steer
         pose = car.pose()
         if trace and len(poses) % trace == 0:
             print(f'{len(poses)/HZ:5.2f}s {state:<9} x {pose[0]:+.3f} y {pose[1]:+.3f} '
@@ -288,6 +324,9 @@ if __name__ == '__main__':
                         help='the whole lap, or start at one mission')
     parser.add_argument('--layout', choices=sorted(LAYOUTS), default='drawn',
                         help='which draw to park the obstacle cars in')
+    parser.add_argument('--signal-green-at', type=float, default=None,
+                        metavar='SECONDS',
+                        help='빨간불로 시작해 이 시각에 초록으로 바꾼다')
     parser.add_argument('--image', help='write the path over a picture of the track')
     parser.add_argument('--trace', type=int, default=0, metavar='N',
                         help='print the pose and the controller state every N frames')
@@ -297,4 +336,4 @@ if __name__ == '__main__':
         where = True if args.layout == 'drawn' else layout_file(obstacles, folder)
         drive(seconds=args.seconds, section=args.section, image=args.image,
               obstacles=obstacles, vehicles=where, layout=args.layout,
-              trace=args.trace)
+              trace=args.trace, signal_green_at=args.signal_green_at)

@@ -270,7 +270,7 @@
   <joint name="place_cone_09" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_09" />
-    <origin xyz="-3.0140 -0.1180 0" />
+    <origin xyz="-3.0170 -0.0880 0" />
   </joint>
   <link name="cone_09">
     <visual name="cone_09_body">
@@ -426,7 +426,7 @@
   <joint name="place_cone_15" type="fixed">
     <parent link="cone_origin" />
     <child link="cone_15" />
-    <origin xyz="-2.9830 0.6540 0" />
+    <origin xyz="-3.0000 0.7260 0" />
   </joint>
   <link name="cone_15">
     <visual name="cone_15_body">
