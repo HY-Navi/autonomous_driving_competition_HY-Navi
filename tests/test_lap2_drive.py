@@ -141,10 +141,10 @@ class CommandsTest(unittest.TestCase):
         """In the two lane section it stacks with the rest, lowest first."""
         run = make(driver=StubDriver(speed=110),
                    change=StubChange(cap=103, state='changing'),
-                   cones=StubCones(Drive(None, 101, 0.0, 'approach')))
+                   cones=StubCones(Drive(None, 102, 0.0, 'approach')))
         _, speed = run.step(None, [], 0.0)
         self.assertEqual(speed, BAY_SPEED)
-        self.assertLess(BAY_SPEED, 101)
+        self.assertLess(BAY_SPEED, 102)
 
     def test_the_bay_speed_applies_in_the_two_lane_section(self):
         run = make(driver=StubDriver(speed=119), change=StubChange(state='waiting'))

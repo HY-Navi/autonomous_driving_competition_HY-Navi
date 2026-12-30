@@ -121,7 +121,7 @@ BAY_TUNING = dict(lookahead=0.35, slope=1.4, rejoin=0.60)
 # there is no version of this section with no cap at all: the cap is the only
 # room there is, exactly as the first measurement said. --bay-speed is here to
 # sweep it again on the car, where the real lane width decides.
-BAY_SPEED = 100
+BAY_SPEED = 101
 
 # Seconds to keep driving after the checkerboard has gone by. The lap ends by
 # crossing the finish, not by stopping on it, so the car has to carry its whole
@@ -600,8 +600,9 @@ def build_parser():
                              '기어간다')
     parser.add_argument('--bay-speed', type=int, default=BAY_SPEED,
                         help=f'2차선 구간에서 차선변경을 하는 동안 쓸 속도 '
-                             f'바이트 상한 (기본 {BAY_SPEED} = 0.437 m/s). '
-                             '103 이상은 주차 차량에 끼어 랩이 끝나지 않는다')
+                             f'바이트 상한 (기본 {BAY_SPEED} = 0.527 m/s, '
+                             '5.2 m 구간을 9.9 초에). 102 이상은 배치에 따라 '
+                             '주차 차량 옆에서 멈춰 랩이 끝나지 않는다')
     parser.add_argument('--no-lidar-entry', dest='lidar_entry',
                         action='store_false',
                         help='입구 선회를 게이트가 아니라 고정 조향으로 돈다')

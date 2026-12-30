@@ -90,9 +90,26 @@ BAY_TUNING = dict(lookahead=0.35, slope=1.4, rejoin=0.60)
 # with the parked car 0.13 m ahead, wedges against it and sits there for the
 # rest of the run, which is why the lap never ends. Cruise is byte 104, so
 # there is no version of this section with no cap at all: the cap is the only
-# room there is, exactly as the first measurement said. --bay-speed is here to
-# sweep it again on the car, where the real lane width decides.
-BAY_SPEED = 100
+# room there is, exactly as the first measurement said.
+#
+# Swept again 2026-12-31, on all five draws through the full lap, after
+# obstacles started being placed across the lane rather than across the car:
+#
+#     cap 100   0.437 m/s   5/5   lap 40.70 s   section 11.9 s
+#     cap 101   0.527 m/s   5/5   lap 38.70 s   section  9.9 s   <- here
+#     cap 102   0.618 m/s   4/5   lap 37.25 s   `swapped` never ends
+#     cap 103   0.708 m/s   4/5   lap 36.20 s   `swapped` never ends
+#     cap 104   0.798 m/s   4/5   lap 35.40 s   `swapped` never ends
+#
+# No draw touches anything at any of these, and at 102 and above `swapped`
+# still clears by over 100 mm: it does not crash, it stops. So 101 is not a
+# safety margin, it is the last cap the `swapped` manoeuvre finishes at.
+#
+# The section is 5.2 m, x -2.6 to the paint's end at 2.605, and that is the
+# whole reason to care: at 100 it takes 11.9 s and at 101 it takes 9.9 s.
+# --bay-speed is here to sweep it again on the car, where the real lane width
+# decides.
+BAY_SPEED = 101
 
 # On the bottom straight, for --section cars. Same as sim/avoid.py.
 BOTTOM = (-2.60, -1.720, 0.0)
@@ -377,8 +394,9 @@ if __name__ == '__main__':
                         help='빨간불로 시작해 이 시각에 초록으로 바꾼다')
     parser.add_argument('--bay-speed', type=int, default=BAY_SPEED,
                         metavar='BYTE',
-                        help=f'2차선 구간 속도 상한 (기본 {BAY_SPEED}). 103 '
-                             '이상은 주차 차량에 끼어 랩이 끝나지 않는다')
+                        help=f'2차선 구간 속도 상한 (기본 {BAY_SPEED} = '
+                             '0.527 m/s, 5.2 m 구간을 9.9 초에). 102 이상은 '
+                             '배치에 따라 주차 차량 옆에서 멈춰 랩이 끝나지 않는다')
     parser.add_argument('--image', help='write the path over a picture of the track')
     parser.add_argument('--trace', type=int, default=0, metavar='N',
                         help='print the pose and the controller state every N frames')
