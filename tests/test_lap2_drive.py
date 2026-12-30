@@ -156,6 +156,20 @@ class CommandsTest(unittest.TestCase):
         _, speed = run.step(None, [], 0.0)
         self.assertEqual(speed, 119)
 
+    def test_the_cap_is_a_command_line_knob(self):
+        """So it can be swept on the car without editing the module."""
+        self.assertEqual(
+            build_parser().parse_args(['--preview']).bay_speed, BAY_SPEED)
+        self.assertEqual(
+            build_parser().parse_args(['--preview', '--bay-speed', '102']
+                                      ).bay_speed, 102)
+
+    def test_a_raised_cap_is_what_the_run_uses(self):
+        run = make(driver=StubDriver(speed=119), change=StubChange(state='changing'),
+                   bay_speed=102)
+        _, speed = run.step(None, [], 0.0)
+        self.assertEqual(speed, 102)
+
 
 class EstimatesTest(unittest.TestCase):
     """There is no encoder and no IMU, so both come from the bytes."""

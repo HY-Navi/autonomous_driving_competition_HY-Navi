@@ -42,7 +42,8 @@ from src.vehicle.finals_drive import runner_command
 
 ROOT = Path(__file__).resolve().parents[2]
 ARGUMENTS = ('camera_topic', 'lidar_topic', 'mode', 'confirmed', 'python',
-             'lap1_speed', 'lap2_speed', 'cone_speed', 'no_signal', 'log')
+             'lap1_speed', 'lap2_speed', 'cone_speed', 'bay_speed',
+             'no_signal', 'log')
 
 
 def start_run(context, *args, **kwargs):
@@ -72,6 +73,7 @@ def generate_launch_description():
         DeclareLaunchArgument('lap1_speed', default_value=''),
         DeclareLaunchArgument('lap2_speed', default_value=''),
         DeclareLaunchArgument('cone_speed', default_value=''),
+        DeclareLaunchArgument('bay_speed', default_value=''),
         DeclareLaunchArgument('log', default_value=''),
         *sensor_arguments(),
         OpaqueFunction(function=start_sensors),

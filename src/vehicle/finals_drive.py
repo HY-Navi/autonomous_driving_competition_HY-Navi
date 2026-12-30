@@ -54,6 +54,7 @@ PASS_THROUGH = (('camera_topic', '--camera-topic'),
                 ('lap1_speed', '--lap1-speed'),
                 ('lap2_speed', '--lap2-speed'),
                 ('cone_speed', '--cone-speed'),
+                ('bay_speed', '--bay-speed'),
                 ('log', '--log'))
 
 
@@ -94,6 +95,8 @@ def build_parser():
                         help='2랩 구동 바이트 (기본은 lap2_drive의 기본값)')
     parser.add_argument('--cone-speed', type=int, default=None,
                         help='라바콘 구간 구동 바이트')
+    parser.add_argument('--bay-speed', type=int, default=None,
+                        help='2차선 구간 차선변경 중 속도 상한 바이트')
     parser.add_argument('--camera-topic', default='/camera/image_raw')
     parser.add_argument('--lidar-topic', default='/scan')
     parser.add_argument('--no-signal', action='store_true',
@@ -129,6 +132,8 @@ def lap_arguments(args):
         second += ['--speed', str(args.lap2_speed)]
     if args.cone_speed is not None:
         second += ['--cone-speed', str(args.cone_speed)]
+    if args.bay_speed is not None:
+        second += ['--bay-speed', str(args.bay_speed)]
     if args.no_signal:
         second.append('--no-signal')
     if args.log:

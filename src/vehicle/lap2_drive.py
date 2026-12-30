@@ -89,6 +89,22 @@ from src.vehicle.lap_drive import (
 # be finished inside it, which is most of a default lookahead.
 BAY_TUNING = dict(lookahead=0.35, slope=1.4)
 # Byte to hold through the two lane section while there is a change to make.
+# The bay gives the car 1.49 m between where the passing lane starts being
+# painted and where the first parked car can stand, and the change has to be
+# finished inside it. Swept on the drawn layout, 2026-12-31:
+#
+#     byte 100   0.437 m/s   40.67 s      near car  +86 mm
+#     byte 101   0.527 m/s   38.63 s      near car  +62 mm
+#     byte 102   0.618 m/s   37.23 s      near car  +57 mm
+#     byte 103   0.708 m/s   never ends   near car  -20 mm
+#     byte 104   0.798 m/s   never ends   near car  -42 mm, CONTACT
+#
+# Above 102 the car does not merely scrape. It starts rejoining the loop lane
+# with the parked car 0.13 m ahead, wedges against it and sits there for the
+# rest of the run, which is why the lap never ends. Cruise is byte 104, so
+# there is no version of this section with no cap at all: the cap is the only
+# room there is, exactly as the first measurement said. --bay-speed is here to
+# sweep it again on the car, where the real lane width decides.
 BAY_SPEED = 100
 
 # Seconds to keep driving after the checkerboard has gone by. The lap ends by
@@ -407,7 +423,8 @@ def preview(args):
     finder, bev, driver, cones, change, checker, signal = build_controller(args)
     run = Lap2Run(finder, driver, cones, change, speed=args.speed,
                   wheelbase=args.wheelbase, checker=checker,
-                  run_on=args.run_on, signal=signal)
+                  run_on=args.run_on, signal=signal,
+                  bay_speed=args.bay_speed)
     latest = {'frame': None, 'scan': None, 'frame_at': 0.0, 'scan_at': 0.0, 'bad': 0}
 
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
@@ -455,7 +472,8 @@ def drive(args):
     finder, bev, driver, cones, change, checker, signal = build_controller(args)
     run = Lap2Run(finder, driver, cones, change, speed=args.speed,
                   wheelbase=args.wheelbase, checker=checker,
-                  run_on=args.run_on, signal=signal)
+                  run_on=args.run_on, signal=signal,
+                  bay_speed=args.bay_speed)
     latest = {'frame': None, 'scan': None, 'frame_at': 0.0, 'scan_at': 0.0, 'bad': 0}
 
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
@@ -564,6 +582,10 @@ def build_parser():
                         help=f'콘 코스 안에서 쓸 속도 바이트 (기본 {CONE_SPEED} = '
                              '0.256 m/s). 96은 데드밴드 바로 위라 0.076 m/s로 '
                              '기어간다')
+    parser.add_argument('--bay-speed', type=int, default=BAY_SPEED,
+                        help=f'2차선 구간에서 차선변경을 하는 동안 쓸 속도 '
+                             f'바이트 상한 (기본 {BAY_SPEED} = 0.437 m/s). '
+                             '103 이상은 주차 차량에 끼어 랩이 끝나지 않는다')
     parser.add_argument('--no-lidar-entry', dest='lidar_entry',
                         action='store_false',
                         help='입구 선회를 게이트가 아니라 고정 조향으로 돈다')

@@ -59,8 +59,23 @@ GRID2 = (-0.654, 2.060, math.pi)
 # Shortening the aim point while the change runs is what the option is for.
 BAY_TUNING = dict(lookahead=0.35, slope=1.4)
 
-# Byte to hold through the two lane section, while there is a lane change to
-# make. 104 is about 0.56 m/s, half speed.
+# Byte to hold through the two lane section while there is a change to make.
+# The bay gives the car 1.49 m between where the passing lane starts being
+# painted and where the first parked car can stand, and the change has to be
+# finished inside it. Swept on the drawn layout, 2026-12-31:
+#
+#     byte 100   0.437 m/s   40.67 s      near car  +86 mm
+#     byte 101   0.527 m/s   38.63 s      near car  +62 mm
+#     byte 102   0.618 m/s   37.23 s      near car  +57 mm
+#     byte 103   0.708 m/s   never ends   near car  -20 mm
+#     byte 104   0.798 m/s   never ends   near car  -42 mm, CONTACT
+#
+# Above 102 the car does not merely scrape. It starts rejoining the loop lane
+# with the parked car 0.13 m ahead, wedges against it and sits there for the
+# rest of the run, which is why the lap never ends. Cruise is byte 104, so
+# there is no version of this section with no cap at all: the cap is the only
+# room there is, exactly as the first measurement said. --bay-speed is here to
+# sweep it again on the car, where the real lane width decides.
 BAY_SPEED = 100
 
 # On the bottom straight, for --section cars. Same as sim/avoid.py.
@@ -164,7 +179,7 @@ def off_mat(poses):
 
 def drive(*, seconds=70.0, section='all', start=None, image=None, quiet=False,
           obstacles=None, vehicles=True, layout='drawn', trace=0,
-          signal_green_at=None, watch=False, **tuning):
+          signal_green_at=None, watch=False, bay_speed=BAY_SPEED, **tuning):
     """Returns (poses, states, hits, gaps).
 
     `signal_green_at` drives the real start: the light is red, the car waits
@@ -240,7 +255,7 @@ def drive(*, seconds=70.0, section='all', start=None, image=None, quiet=False,
                 # made as the car draws level: measured, 3 mm to spare.
                 # Slower is not a tuning preference here, it is the only
                 # room there is.
-                speed = min(speed, BAY_SPEED)
+                speed = min(speed, bay_speed)
             for limit in (cap, want.speed):
                 if limit is not None:
                     speed = min(speed, limit)
@@ -344,6 +359,10 @@ if __name__ == '__main__':
     parser.add_argument('--signal-green-at', type=float, default=None,
                         metavar='SECONDS',
                         help='빨간불로 시작해 이 시각에 초록으로 바꾼다')
+    parser.add_argument('--bay-speed', type=int, default=BAY_SPEED,
+                        metavar='BYTE',
+                        help=f'2차선 구간 속도 상한 (기본 {BAY_SPEED}). 103 '
+                             '이상은 주차 차량에 끼어 랩이 끝나지 않는다')
     parser.add_argument('--image', help='write the path over a picture of the track')
     parser.add_argument('--trace', type=int, default=0, metavar='N',
                         help='print the pose and the controller state every N frames')
@@ -354,4 +373,4 @@ if __name__ == '__main__':
         drive(seconds=args.seconds, section=args.section, image=args.image,
               obstacles=obstacles, vehicles=where, layout=args.layout,
               trace=args.trace, signal_green_at=args.signal_green_at,
-              watch=args.watch)
+              watch=args.watch, bay_speed=args.bay_speed)

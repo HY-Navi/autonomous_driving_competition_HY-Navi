@@ -6,7 +6,8 @@ from src.vehicle.finals_drive import (
 
 LAUNCH = dict(camera_topic='/camera/image_raw', lidar_topic='/scan',
               mode='preview', confirmed='false', no_signal='false',
-              lap1_speed='', lap2_speed='', cone_speed='', log='')
+              lap1_speed='', lap2_speed='', cone_speed='',
+              bay_speed='', log='')
 
 
 class RunnerCommandTest(unittest.TestCase):
@@ -25,7 +26,8 @@ class RunnerCommandTest(unittest.TestCase):
         for values in (LAUNCH,
                        dict(LAUNCH, mode='drive', confirmed='true'),
                        dict(LAUNCH, lap1_speed='105', lap2_speed='106',
-                            cone_speed='99', log='results/finals'),
+                            cone_speed='99', bay_speed='102',
+                            log='results/finals'),
                        dict(LAUNCH, no_signal='true')):
             command = runner_command(values, python='py')
             self.assertEqual(command[1:3], ['-m', 'src.vehicle.finals_drive'])
@@ -96,3 +98,29 @@ class ParserTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class BaySpeedTest(unittest.TestCase):
+    """The two lane cap is the one knob the day is most likely to need.
+
+    It is lap 2's alone: lap 1 never sees the two lane section, and its parser
+    would reject the flag, so routing it to both would break the launch after
+    the sensors had already come up.
+    """
+
+    def test_it_reaches_lap_two_only(self):
+        args = build_parser().parse_args(['--preview', '--bay-speed', '102'])
+        one, two = lap_arguments(args)
+        self.assertEqual(two.bay_speed, 102)
+        self.assertFalse(hasattr(one, 'bay_speed'))
+
+    def test_unset_leaves_lap_two_on_its_own_default(self):
+        from src.vehicle.lap2_drive import BAY_SPEED
+        _, two = lap_arguments(build_parser().parse_args(['--preview']))
+        self.assertEqual(two.bay_speed, BAY_SPEED)
+
+    def test_the_launch_file_passes_it_through(self):
+        command = runner_command(dict(LAUNCH, bay_speed='102'), python='py')
+        self.assertIn('--bay-speed', command)
+        self.assertEqual(command[command.index('--bay-speed') + 1], '102')
+        build_parser().parse_args(command[3:])
