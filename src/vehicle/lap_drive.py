@@ -363,7 +363,8 @@ def build_controller(args):
     rate = args.speed - SPEED_STOP
     driver = PurePursuit(
         args.wheelbase, max_steer=args.max_steer, base_speed=args.speed,
-        corner_speed=args.speed if args.flat else SPEED_STOP + rate * 0.5625,
+        corner_speed=(SPEED_STOP + rate * 0.5625 if args.slow_corners
+                      else args.speed),
         lost_speed=SPEED_STOP + rate * 0.25, corner_hold=args.hold)
     finish = None
     if getattr(args, 'finish', False):
@@ -601,8 +602,9 @@ def build_parser():
     mode.add_argument('--drive', action='store_true', help='실차 조향·구동 명령을 보낸다')
     parser.add_argument('--confirmed', action='store_true',
                         help='--drive 필수. 주행로 확보와 즉시 구동 차단 수단 확인')
-    parser.add_argument('--speed', type=int, default=98,
-                        help='직선 속도 바이트, 90 정지 ~ 119 최대 (기본 98)')
+    parser.add_argument('--speed', type=int, default=100,
+                        help='속도 바이트, 90 정지 ~ 119 최대 (기본 100). '
+                             '코너에서도 이대로 간다')
     parser.add_argument('--seconds', type=float,
                         help='이 시간이 지나면 중립으로 정지한다 '
                              '(기본값은 속도에 맞춰 자동: 98이면 158초, 94면 302초)')
@@ -613,8 +615,10 @@ def build_parser():
                              '출발선 통과만 걸러내면 되므로 짧다. src/control/finish.py 참고')
     parser.add_argument('--lap-distance', type=float, default=19.6,
                         help='한 바퀴로 보는 거리 m. 체커보드를 못 보면 이 거리로 멈춘다 (기본 19.6)')
-    parser.add_argument('--flat', action='store_true',
-                        help='코너 감속을 끈다. 속도 바이트를 끝까지 유지')
+    parser.add_argument('--slow-corners', action='store_true',
+                        help='코너에서 속도 바이트를 94.5까지 줄인다. 기본은 끔 — '
+                             '차선 추종은 lookahead_max로 코너를 잡고, 줄인 바이트가 '
+                             '실차 데드밴드 아래다. docs/03-lap-drive.md 참고')
     parser.add_argument('--no-hold', dest='hold', action='store_false',
                         help='코너 구간 고정 조향을 끈다. 기본은 켬')
     parser.set_defaults(hold=True)

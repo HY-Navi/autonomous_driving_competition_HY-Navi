@@ -509,8 +509,8 @@ def build_parser():
     mode.add_argument('--drive', action='store_true', help='실차 조향·구동 명령을 보낸다')
     parser.add_argument('--confirmed', action='store_true',
                         help='--drive 필수. 주행로 확보와 즉시 구동 차단 수단 확인')
-    parser.add_argument('--speed', type=int, default=98,
-                        help='차선 구간 속도 바이트, 90 정지 ~ 119 최대 (기본 98)')
+    parser.add_argument('--speed', type=int, default=100,
+                        help='차선 구간 속도 바이트, 90 정지 ~ 119 최대 (기본 100)')
     parser.add_argument('--cone-speed', type=int, default=96,
                         help='콘 코스 안에서 쓸 속도 바이트 (기본 96). 속도 보정을 '
                              '재기 전에는 낮게 둔다. 모듈 설명 참고')

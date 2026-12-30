@@ -19,7 +19,8 @@ from src.control.command import (
 from src.control.pursuit import SPEED_MAX, SPEED_STOP, PurePursuit
 from src.perception.lane import BirdsEye
 from src.vehicle.lap_drive import (
-    CAMERA, LapRun, apply_distortion, build_parser, decode_image, main, time_guard,
+    CAMERA, LapRun, apply_distortion, build_controller, build_parser,
+    decode_image, main, time_guard,
 )
 
 
@@ -408,11 +409,31 @@ class ParserTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             build_parser().parse_args([])
 
+    def test_corners_are_flat_unless_asked_for(self):
+        """build_controller must not leave corner_speed below base_speed."""
+        flat = build_controller(build_parser().parse_args(['--preview']))[2]
+        self.assertEqual(flat.corner_speed, flat.base_speed)
+        slow = build_controller(
+            build_parser().parse_args(['--preview', '--slow-corners']))[2]
+        self.assertLess(slow.corner_speed, slow.base_speed)
+        # Why flat is the default: the ramp's own corner byte is below the
+        # deadband measured on the car, which did not roll at 94 and did at 98.
+        self.assertLess(slow.corner_speed, 98)
+
     def test_preview_defaults_do_not_move_the_car(self):
         args = build_parser().parse_args(['--preview'])
         self.assertTrue(args.preview)
         self.assertFalse(args.drive)
-        self.assertEqual(args.speed, 98)
+        self.assertEqual(args.speed, 100)
+        # Corners are flat by default. The slowdown was not needed -- flat out,
+        # every byte from 100 to 119 finishes the lap and stops in the zone,
+        # and the worst distance from the lane centre stays near 80 mm because
+        # lookahead_max caps the target before the geometry gives up. The
+        # slowdown was also harmful: at speed 98 it commanded byte 94 for 46%
+        # of the lap, and byte 94 does not move the real car.
+        self.assertFalse(args.slow_corners)
+        self.assertTrue(
+            build_parser().parse_args(['--preview', '--slow-corners']).slow_corners)
         # corner_hold is on by default now. Without it the byte path loses the
         # lane at the bottom left corner at both 95 and 98, at the same place;
         # with it both laps finish and the hold fires exactly once. At 101, where
