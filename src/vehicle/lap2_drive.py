@@ -162,6 +162,30 @@ class Lap2Run:
         return (self.cones.state == 'done' and self.change.changes >= 1
                 and self.change.state == 'off')
 
+    @property
+    def checker_armed(self):
+        """Whether the finish is worth looking for yet.
+
+        The corridor behind the car was the whole test until 2026-12-30, and
+        it was not enough. Taking the two cones off the corridor's west exit,
+        which is how the real course is laid out, lets the car out of the
+        corridor about 0.35 m earlier and so onto the bottom straight at a
+        different angle. The bottom left junction, which `passing_checker`
+        below names as one of the two bands that pass the checkerboard test,
+        then held for the six frames the test asks for instead of the usual
+        one or two, and the lap ended on the bottom straight at 22.5 s with
+        the real board most of a loop away.
+
+        So wait for the overtaking mission as well: the junction is passed
+        while the lane follower is shifted out or holding beside a parked
+        car, and the board is not. Still a place in the mission sequence and
+        not a distance or a count of corners, which docs/02-roadmap.md rules
+        out, and unlike `missions_done` it does not need a change to have
+        been made, so a layout with no parked car still finishes.
+        """
+        return (self.cones.state == 'done' and self.change.state == 'off'
+                and not self.change.seen)
+
     def passing_checker(self, lane):
         """Watch for the checkerboard going by, and say when it has gone.
 
@@ -193,7 +217,7 @@ class Lap2Run:
         """
         if self.checker is None or self.passed_at is not None:
             return False
-        if self.cones.state != 'done':
+        if not self.checker_armed:
             return False
         grid, fits = lane.get('grid'), lane.get('fits')
         if grid is None:

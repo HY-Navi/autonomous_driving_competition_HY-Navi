@@ -91,6 +91,31 @@ LANE_CONE = (-2.54, 2.06)
 # the lens is wide, not because they are lying down. Each one's base is the end
 # of its blob nearest the point the camera looks straight down at, which is why
 # that point has to be found before any of this can be measured.
+# Cone pairs taken off the WEST end of the course, nearest the left straight.
+#
+# 양유경 went through the photographs of the real course on 2026-12-30 and the
+# pair that this generator puts on the left straight's inner line, at
+# (-3.190, -0.130) and (-3.190, +0.750), is not there. The course stops about
+# a pitch short of the lane.
+#
+# Taken off the finished walls rather than by shortening CENTRELINE, which is
+# the obvious thing and is wrong: the last run would fall under `smooth`, the
+# direction average would borrow the curve's heading, the mouth would come out
+# at an angle and the walls would splay. Tried it; 17 cones became 22. The
+# route is traced from the team's sketch and stays as it is. Set this to 0 to
+# put the pair back.
+EXIT_PAIRS_MISSING = 1
+
+# After taking that pair off, one cone is added hard against the new last cone
+# of each wall, on the far side of it, so the course ends in a doubled cone
+# rather than a single one. 양유경 marked both on the overhead picture on
+# 2026-12-30: they touch the cone they are beside.
+#
+# Touching means centres two base radii apart, 0.160 m, which puts them at
+# about x -3.00. That is between the removed pair at -3.190 and the end of the
+# wall at -2.85, and it matches where the marks were drawn.
+EXIT_CONES_BUTTED = 1
+
 CORRIDOR_HALF = 0.400           # path centre to cone centre
 CONE_PITCH = 0.350              # along one wall
 MOUTH_FLARE = 0.040             # the ends open out by this much
@@ -156,7 +181,8 @@ def _along(points):
 
 
 def corridor(centre=None, half=CORRIDOR_HALF, pitch=CONE_PITCH,
-             flare=MOUTH_FLARE, run=MOUTH_RUN, step=0.004, smooth=0.18):
+             flare=MOUTH_FLARE, run=MOUTH_RUN, step=0.004, smooth=0.18,
+             drop_exit=EXIT_PAIRS_MISSING, butt_exit=EXIT_CONES_BUTTED):
     """Cones for the two walls either side of a path.
 
     The walls are offset from the centreline and the cones spread evenly along
@@ -198,6 +224,17 @@ def corridor(centre=None, half=CORRIDOR_HALF, pitch=CONE_PITCH,
         last = offset[-1]
         if at < len(want):
             wall.append((round(last[0], 3), round(last[1], 3)))
+        if drop_exit:
+            del wall[len(wall) - drop_exit:]
+        # Carry on in the direction the wall was already going, so a doubled
+        # cone sits along the wall and not out to one side of it.
+        for _ in range(butt_exit if len(wall) >= 2 else 0):
+            (x0, y0), (x1, y1) = wall[-2], wall[-1]
+            dx, dy = x1 - x0, y1 - y0
+            length = math.hypot(dx, dy) or 1.0
+            gap = 2 * BASE_RADIUS
+            wall.append((round(x1 + dx / length * gap, 3),
+                         round(y1 + dy / length * gap, 3)))
     return walls
 
 

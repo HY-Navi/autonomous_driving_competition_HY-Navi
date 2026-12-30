@@ -60,9 +60,12 @@ class StubCones:
 
 
 class StubChange:
-    def __init__(self, shift=0.0, cap=None, state='off', changes=0):
+    def __init__(self, shift=0.0, cap=None, state='off', changes=0, seen=()):
         self.shift_out, self.cap, self.state = shift, cap, state
         self.changes, self.aim = changes, None
+        # What the lane changer has placed beside the car this frame. Empty on
+        # an open straight, which is where the finish board is.
+        self.seen = list(seen)
 
     def update(self, lane, ranges, dt, velocity):
         return self.shift_out, self.cap, self.state
@@ -205,11 +208,11 @@ class CheckerPassTest(unittest.TestCase):
     def band(self):
         return dict(forward=1.0, length=0.10, fill=0.51)
 
-    def make(self, cone_state='done', **kw):
+    def make(self, cone_state='done', change=None, **kw):
         from src.control.finish import FinishLine
         finder = StubFinder()
         run = Lap2Run(finder, StubDriver(), StubCones(state=cone_state),
-                      StubChange(), checker=FinishLine(), **kw)
+                      change or StubChange(), checker=FinishLine(), **kw)
         return run, finder
 
     def feed(self, run, finder, pattern, start=0.0):
@@ -224,6 +227,21 @@ class CheckerPassTest(unittest.TestCase):
         corridor costs nothing because it is the first thing on the lap."""
         run, finder = self.make(cone_state='off')
         self.feed(run, finder, [True] * 30 + [False] * 30)
+        self.assertIsNone(run.passed_at)
+
+    def test_it_is_not_armed_while_the_overtake_is_going_on(self):
+        """The bottom left junction passes the checkerboard test, and with the
+        corridor's west exit pair taken off the car meets it at an angle that
+        held it for the six frames the test asks for. The car is beside a
+        parked car there and on an open straight at the board, so the lane
+        changer tells the two apart."""
+        run, finder = self.make(change=StubChange(state='hold'))
+        self.feed(run, finder, [True] * 10 + [False] * (run.gone_frames + 1))
+        self.assertIsNone(run.passed_at)
+
+    def test_it_is_not_armed_while_a_car_is_still_beside_it(self):
+        run, finder = self.make(change=StubChange(seen=[(0.0, 1.0)]))
+        self.feed(run, finder, [True] * 10 + [False] * (run.gone_frames + 1))
         self.assertIsNone(run.passed_at)
 
     def test_a_confirmed_run_then_a_long_gap_is_a_pass(self):
