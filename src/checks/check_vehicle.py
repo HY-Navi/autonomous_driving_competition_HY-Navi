@@ -74,6 +74,9 @@ def main(argv=None):
                        help='조향 바이트를 직접 지정한다 45~135, 90 직선')
     wheel.add_argument('--seconds', type=float,
                        help='그 각도를 유지하는 시간 초 (기본 2.0)')
+    wheel.add_argument('--speed', type=int,
+                       help='forward가 보낼 구동 바이트 90 정지 ~ 119 최대 (기본 98). '
+                            '데드밴드를 재려면 바퀴를 바닥에 두고 쓴다')
     args = parser.parse_args(argv)
     if args.mode == 'devices':
         return check_devices()
@@ -94,6 +97,8 @@ def main(argv=None):
             forward += ['--steer', str(args.steer)]
         if args.seconds is not None:
             forward += ['--seconds', str(args.seconds)]
+        if args.speed is not None:
+            forward += ['--speed', str(args.speed)]
         return os.execve(sys.executable,
                          [sys.executable, '-m', 'src.checks.check_wheel', *forward], env)
 

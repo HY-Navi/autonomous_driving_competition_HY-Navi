@@ -58,6 +58,7 @@ python -m src.checks.check_vehicle view
 python -m src.checks.check_vehicle wheel left --confirmed
 python -m src.checks.check_vehicle wheel right --confirmed
 python -m src.checks.check_vehicle wheel forward --confirmed
+python -m src.checks.check_vehicle wheel forward --confirmed --speed 96 --seconds 10
 ```
 
 Arduino 준비 후 1초간 중립을 보내고 선택한 동작을 2초간 유지한다. 좌우는 속도 중립에서 조향값 80 또는 100을 보내고 전진은 조향 중립에서 속도값 98을 보낸다. 정상 종료와 Ctrl+C 처리에서 0.5초간 중립 신호를 보낸다. 시리얼이 끊기면 중립 신호를 전달할 수 없으므로 현장에서 구동을 차단한다.
