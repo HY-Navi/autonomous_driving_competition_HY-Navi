@@ -62,7 +62,20 @@ from .manual import PracticeCar, WHEELBASE, wheel_rate
 
 
 WIDTH = 0.19                # both cars, sim/vehicle/README.md
-LENGTH = 0.54
+# The car's own length, because `clearances` counts a pose as alongside a
+# parked car when the two bodies overlap, and both are this model. The body
+# is 440 mm and the camera's nose adds 20 mm at the front (same README), so
+# 460 mm is everything that could physically touch.
+#
+# This read 540 mm until 2026-12-31, 80 mm longer than the car has ever been.
+# Nothing drives by it -- it is only the window the clearance metric measures
+# in -- but a window 80 mm too wide at each end reaches back into the moment
+# the car is still cutting in and forward into the moment it is pulling out,
+# which is exactly when it is closest across the lane. So the metric was
+# reporting the tightest part of the manoeuvre as if it had happened level
+# with the parked car. That is where `drawn` -12 mm and `late` -47 mm came
+# from.
+LENGTH = 0.46
 CLEAR_OF_BAY = 3.10         # far enough past it to say the car rejoined.
                             # The straight ends at x 2.485 and the corner
                             # takes over, so past there the loop lane is
