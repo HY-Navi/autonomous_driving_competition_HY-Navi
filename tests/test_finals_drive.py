@@ -1,14 +1,18 @@
 """Both laps from one command, and the launch file's argv for it."""
+import tempfile
 import unittest
+from pathlib import Path
+
+import numpy as np
 
 from src.vehicle import lap_drive
 from src.vehicle.finals_drive import (
-    build_parser, lap_arguments, runner_command)
+    FrameSaver, build_parser, lap_arguments, runner_command)
 
 LAUNCH = dict(camera_topic='/camera/image_raw', lidar_topic='/scan',
               mode='preview', confirmed='false', no_signal='false',
               lap1_speed='', lap2_speed='', cone_speed='',
-              bay_speed='', log='')
+              bay_speed='', log='', save='', save_every='')
 
 
 class RunnerCommandTest(unittest.TestCase):
@@ -218,6 +222,70 @@ class LaunchFileImportTest(unittest.TestCase):
                         self.index_of("DeclareLaunchArgument('python'"))
         self.assertIn('interpreter()',
                       self.lines[self.index_of("DeclareLaunchArgument('python'")])
+
+
+class FrameSaverTest(unittest.TestCase):
+    """A run that rides a line is only diagnosable from the pictures.
+
+    The log says the lane went to one line and the error grew; it cannot say
+    whether the other line was off the grid, gated out, or dropped as a
+    duplicate. Those want different fixes.
+    """
+
+    class Run:
+        """Just the two things the saver reads off a lap."""
+
+        def __init__(self, lane, finder):
+            self.last_lane, self.finder = lane, finder
+
+    def run_for(self, blank=False):
+        finder, _, _, _ = lap_drive.build_controller(
+            lap_drive.build_parser().parse_args(['--preview']))
+        lane = finder.find(np.zeros((480, 640, 3), np.uint8))
+        return self.Run(None if blank else lane, finder)
+
+    def test_it_writes_a_camera_and_a_bev_picture(self):
+        run = self.run_for()
+        frame = np.zeros((480, 640, 3), np.uint8)
+        with tempfile.TemporaryDirectory() as folder:
+            saver = FrameSaver(folder, 0.5)
+            saver('lap1', frame, run, 0.0)
+            written = sorted(p.name for p in Path(folder).iterdir())
+        self.assertEqual(written, ['lap1-000-bev.png', 'lap1-000-camera.png'])
+
+    def test_the_lap_is_in_the_name(self):
+        """Both laps write into one folder, so the tag is what tells them
+        apart when the pictures are read back."""
+        run = self.run_for()
+        frame = np.zeros((480, 640, 3), np.uint8)
+        with tempfile.TemporaryDirectory() as folder:
+            saver = FrameSaver(folder, 0.0)
+            saver('lap1', frame, run, 0.0)
+            saver('lap2', frame, run, 1.0)
+            written = sorted(p.name for p in Path(folder).iterdir())
+        self.assertIn('lap1-000-camera.png', written)
+        self.assertIn('lap2-001-camera.png', written)
+
+    def test_it_keeps_to_its_interval(self):
+        """A drive loop has 33 ms a tick. Saving every tick would eat it."""
+        run = self.run_for()
+        frame = np.zeros((480, 640, 3), np.uint8)
+        with tempfile.TemporaryDirectory() as folder:
+            saver = FrameSaver(folder, 0.5)
+            for tick in np.arange(0.0, 1.0, 1 / 30):
+                saver('lap1', frame, run, float(tick))
+            self.assertEqual(saver.saved, 2)
+
+    def test_a_lap_that_has_not_stepped_yet_writes_nothing(self):
+        """run_loop saves right after the first step, but a lap held at the
+        light steps nothing at all."""
+        with tempfile.TemporaryDirectory() as folder:
+            saver = FrameSaver(folder, 0.0)
+            saver('lap2', np.zeros((480, 640, 3), np.uint8),
+                  self.run_for(blank=True), 0.0)
+            saver('lap1', None, self.run_for(), 0.0)
+            self.assertEqual(saver.saved, 0)
+            self.assertFalse(list(Path(folder).iterdir()))
 
 
 if __name__ == '__main__':

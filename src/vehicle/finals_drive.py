@@ -32,6 +32,9 @@ sensors up with it.
 import argparse
 import sys
 import time
+from pathlib import Path
+
+import cv2
 
 from src.control.command import SPEED_STOP, STEER_STRAIGHT
 from src.vehicle import lap2_drive, lap_drive
@@ -55,7 +58,9 @@ PASS_THROUGH = (('camera_topic', '--camera-topic'),
                 ('lap2_speed', '--lap2-speed'),
                 ('cone_speed', '--cone-speed'),
                 ('bay_speed', '--bay-speed'),
-                ('log', '--log'))
+                ('log', '--log'),
+                ('save', '--save'),
+                ('save_every', '--save-every'))
 
 
 def runner_command(values, python=None, module=__name__):
@@ -103,6 +108,10 @@ def build_parser():
                         help='2랩이 신호등을 기다리지 않고 바로 출발한다')
     parser.add_argument('--signal-limit', type=float, default=SIGNAL_LIMIT,
                         metavar='SECONDS', help='초록불을 이만큼 기다리고 포기한다')
+    parser.add_argument('--save',
+                        help='주행 중 카메라·BEV 사진을 저장할 폴더')
+    parser.add_argument('--save-every', type=float, default=0.5,
+                        help='--save 저장 간격 초 (기본 0.5)')
     parser.add_argument('--log', default=None,
                         help='CSV 경로의 앞부분. -lap1.csv와 -lap2.csv가 붙는다')
     return parser
@@ -155,8 +164,58 @@ def lap_arguments(args):
     return one, two
 
 
+class FrameSaver:
+    """Writes the camera frame and the BEV a lap actually steered by.
+
+    The log says the lane went to one line and the error grew. It cannot say
+    WHY the other line was missing - off the grid, thrown out by a gate, or
+    thrown out as a duplicate of the line that stayed - and those want
+    different fixes. Only the picture the finder had settles it. Measured on
+    2026-12-31, 46 frames that reported one line all had the other line's
+    paint in view and 44 of them had a start proposed for it, which the log
+    alone would never have shown.
+
+    PNG at compression 1 rather than the default 3. The pictures are read
+    back through `paint_masks`, so they have to be the bytes the finder saw
+    and JPEG is out. Timed on the laptop over the 2026-12-31 frames, a pair
+    costs 18.7 ms at compression 1 against 29.5 ms at 3 (16.3 and 2.4 ms for
+    the camera and the BEV; the BEV is 7 KB and does not care), and a tick is
+    33 ms. The Jetson is slower and has not been timed, so assume the saving
+    tick sometimes runs late rather than that it always fits.
+
+    Running late is affordable, which is why this writes in the loop instead
+    of on a thread: the controller steps on a fixed 1/HZ whatever the clock
+    did, so a late tick means the car travelled further than that step
+    assumed. At byte 98, 0.2563 m/s, 19 ms is 5 mm, once every half second.
+    The error being chased here is 0.195 m.
+
+    Off unless --save is given. A lap at byte 98 is about 75 seconds, so the
+    default half second leaves roughly 150 pairs, 10 to 20 of them in any one
+    corner.
+    """
+
+    PNG = (cv2.IMWRITE_PNG_COMPRESSION, 1)
+
+    def __init__(self, folder, every):
+        self.folder, self.every = Path(folder), every
+        self.due, self.saved = 0.0, 0
+
+    def __call__(self, tag, frame, run, now):
+        if frame is None or run.last_lane is None or now < self.due:
+            return
+        self.folder.mkdir(parents=True, exist_ok=True)
+        stem = f'{tag}-{self.saved:03d}'
+        cv2.imwrite(str(self.folder / f'{stem}-camera.png'), frame, self.PNG)
+        cv2.imwrite(str(self.folder / f'{stem}-bev.png'),
+                    lap_drive.draw_lane(run.finder.bev, run.last_lane),
+                    self.PNG)
+        self.saved += 1
+        self.due = now + self.every
+
+
 def run_loop(*, node, rclpy, send, run, step, finished, blind_limit,
-             blind_now, limit, scan_timeout, latest, label):
+             blind_now, limit, scan_timeout, latest, label, save=None,
+             tag=None):
     """One lap. Returns (why it ended, seconds, whether it ended well).
 
     The two laps differ in what they read, when a blind run is fatal and what
@@ -185,6 +244,8 @@ def run_loop(*, node, rclpy, send, run, step, finished, blind_limit,
         if blind_now(run) and run.blind >= blind_limit:
             return f'{label} 차선 미검출 {run.blind}프레임', elapsed, False
         send(step(elapsed))
+        if save is not None:
+            save(tag, latest['frame'], run, tick)
         done = finished(run)
         if done:
             return f'{label} {done}', elapsed, True
@@ -218,6 +279,7 @@ def drive(args):
     # own time limit. Give the loop both and let the light arrive.
     two_limit = two.seconds + (0.0 if args.no_signal else args.signal_limit)
 
+    saver = FrameSaver(args.save, args.save_every) if args.save else None
     latest = {'frame': None, 'scan': None, 'frame_at': 0.0, 'scan_at': 0.0,
               'bad': 0}
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
@@ -240,7 +302,8 @@ def drive(args):
                     step=lambda t: lap1.step(latest['frame'], t),
                     finished=lambda r: '도착지 정지' if r.stopped else None,
                     blind_limit=one.blind_limit, blind_now=lambda r: True,
-                    limit=one.seconds, scan_timeout=None, label='1랩'))
+                    limit=one.seconds, scan_timeout=None, label='1랩',
+                    save=saver, tag='lap1'))
 
                 if not results[-1][2]:
                     print('\n1랩이 도착지에서 스스로 멈추지 않았습니다. '
@@ -260,7 +323,7 @@ def drive(args):
                         # reason the lidar has the car there.
                         blind_now=lambda r: r.cones.state in ('off', 'done'),
                         limit=two_limit, scan_timeout=two.scan_timeout,
-                        label='2랩'))
+                        label='2랩', save=saver, tag='lap2'))
                 # The wheels are wherever the lap that actually ran left
                 # them, so the ramp back to centre has to come from that
                 # lap's limiter. lap1's has not moved since lap 1 ended.
@@ -282,6 +345,8 @@ def drive(args):
     if finish1 is not None:
         print(f'1랩 도착지 : {finish1.report()}')
     print(f'2랩        : {lap2.report()}')
+    if saver is not None:
+        print(f'사진       : {saver.saved}쌍 · {saver.folder.resolve()}')
     if one.log and lap1.rows:
         print(f'1랩 로그   : {lap1.write_log(one.log)}')
     if two.log and lap2.rows:
