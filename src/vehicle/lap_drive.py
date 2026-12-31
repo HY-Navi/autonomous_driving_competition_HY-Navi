@@ -621,7 +621,7 @@ def preview(args):
               f'--camera-pitch 또는 --camera-height를 실측값으로 맞추세요.', flush=True)
 
     started = time.monotonic()
-    report_at, saved, valid, total = started, 0, 0, 0
+    report_at, save_at, saved, valid, total = started, started, 0, 0, 0
     try:
         while time.monotonic() - started < args.seconds:
             rclpy.spin_once(node, timeout_sec=0.1)
@@ -640,13 +640,18 @@ def preview(args):
                       f'곡률 {lane["curvature"]:.2f}  노란선 '
                       f'{"보임" if lane["divider"] else "없음"}', flush=True)
                 report_at = now + 1.0
-                if args.save:
-                    folder = Path(args.save)
-                    folder.mkdir(parents=True, exist_ok=True)
-                    cv2.imwrite(str(folder / f'{saved:03d}-camera.png'), frame)
-                    cv2.imwrite(str(folder / f'{saved:03d}-bev.png'),
-                                draw_lane(bev, lane))
-                    saved += 1
+            # Saving runs on its own clock, denser than the once a second the
+            # terminal prints at. A corner is only one or two metres long, so at
+            # a hand-pushed 0.25 m/s one pair a second leaves four to eight
+            # pictures of the only place worth looking at.
+            if args.save and now >= save_at:
+                folder = Path(args.save)
+                folder.mkdir(parents=True, exist_ok=True)
+                cv2.imwrite(str(folder / f'{saved:03d}-camera.png'), frame)
+                cv2.imwrite(str(folder / f'{saved:03d}-bev.png'),
+                            draw_lane(bev, lane))
+                saved += 1
+                save_at = now + args.save_every
     except KeyboardInterrupt:
         pass
     finally:
@@ -712,6 +717,8 @@ def build_parser():
     parser.add_argument('--k1', type=float, default=0.0, help='방사 왜곡 계수 k1')
     parser.add_argument('--k2', type=float, default=0.0, help='방사 왜곡 계수 k2')
     parser.add_argument('--save', help='--preview에서 카메라·BEV 사진을 저장할 폴더')
+    parser.add_argument('--save-every', type=float, default=0.5,
+                        help='--save 사진 저장 간격 초 (기본 0.5)')
     parser.add_argument('--log', default='results/lap-drive.csv',
                         help='--drive에서 프레임별 기록을 저장할 CSV')
     return parser
