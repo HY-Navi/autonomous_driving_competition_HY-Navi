@@ -599,7 +599,7 @@ class LoneLineNameTest(unittest.TestCase):
     line is already more than half a lane left of where the centre should be,
     that name puts the centre a whole lane out and the car outside its lane: on
     a lap round the loop it cannot be true. The memory alone kept such a name on
-    10 of the 28 lone line frames of the 2026-12-31 drive and 6 of 60 on the
+    10 of the 28 lone line frames of the 2026-12-31 98 run and 6 of 60 on the
     push, which is the +0.22 to +0.38 m the car reported as `right` for 266 of
     800 rows while the line it could see was to its left.
 

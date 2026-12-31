@@ -169,17 +169,25 @@ def paint_masks(bgr):
     holds it above bare mat, which reads 113 near the car and 148 at the far end
     of the grid.
 
-    Measured on both sets of frames, with the light scaled to stand in for a
-    hall lit differently, by how often a lane is found at all and how near the
-    two lines sit to the 73 px a 0.365 m lane is in the grid:
+    Measured on 48 drive frames and 191 push frames, with the light scaled to
+    stand in for a hall lit differently, by how often a lane is found at all
+    and how near the two lines sit to the 73 px a 0.365 m lane is in the grid:
 
                             x0.6                x1.0                x1.5
-        fixed 200      0% valid    -       93% valid  2.3    98% valid 10.2
-        this mask     93% valid  1.6       93% valid  1.6    91% valid  2.4
+        fixed 200      0% valid    -       96% valid  1.6   100% valid 14.2
+        this mask     96% valid  1.1       96% valid  1.1    94% valid  2.0
 
     A fixed floor is blind a fifth of the way down and takes in mat and hall
-    floor a half up, where the grid went from 4503 px to 48037 against the
-    5600 two 0.035 m lines should make. This one holds 2093 to 5979.
+    floor a half up, where the grid went from 4448 px to 51049 against the
+    5600 two 0.035 m lines should make. This one holds 1710 to 6952.
+
+    The 2026-12-31 105 run is what this costs on the track. The car ran wide in
+    the first corner at 0.8886 m/s, three and a half times the 0.2563 m/s of
+    byte 98, and reached the edge of the mat. The hall floor beyond it filled
+    the grid to 30720 px, a third of the whole grid, the windows fitted that
+    blob and named it `right` at +0.159, and the wheel went to 50 of 45..135.
+    The same frame through this mask gives 1578 px and no line at all, which is
+    the honest answer: by then there was no lane in view to find.
     """
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
     floor = max(np.percentile(hsv[:, :, 2], 100 - WHITE_KEEP), WHITE_FLOOR)
@@ -336,8 +344,8 @@ class LaneFinder:
         Measured on both sets, naming only:
 
                             impossible names   |error| > 0.2 m
-            memory alone      10/28 · 6/60      22/55 · 30/191
-            with position      0/28 · 0/60      12/55 · 24/191
+            memory alone      10/28 · 6/60      22/48 · 30/191
+            with position      0/28 · 0/60      12/48 · 24/191
 
         Lines found, lines paired and the spacing of the pairs do not move at
         all: this renames, it does not re-detect.
