@@ -76,6 +76,8 @@ ros2 launch src/vehicle/finals.launch.py mode:=drive confirmed:=true
 
 | 인자 | 기본값 | 뜻 |
 |---|---|---|
+| `camera_device` | `/dev/video0` | **비우면 카메라를 안 켠다** |
+| `lidar_port` | `/dev/ttyUSB0` | **비우면 라이다를 안 켠다** |
 | `mode` | `preview` | `drive`여야 모터를 연다 |
 | `confirmed` | `false` | `mode:=drive`에 필요 |
 | `python` | `mujoco` 환경, 안 되면 런치를 돌린 인터프리터 | `src`와 `rclpy`가 둘 다 보여야 한다 |
@@ -83,7 +85,23 @@ ros2 launch src/vehicle/finals.launch.py mode:=drive confirmed:=true
 | `no_signal` | `false` | 2랩이 신호등을 안 기다린다 |
 | `log` | 없음 | `<이름>-lap1.csv`, `<이름>-lap2.csv` |
 
-### 런치에서 조심할 네 가지
+### 런치에서 조심할 다섯 가지
+
+**어느 장치인가.** `hanyang_finals.sensor_arguments`는 `camera_device`와
+`lidar_port`를 **빈 문자열**로 선언하고, `start_sensors`는 빈 경로를 "그
+센서는 켜지 말라"로 읽는다 — 그 센서 몫으로 빈 액션 리스트를 돌려준다.
+그래서 인자를 선언만 하고 값을 안 주면 **카메라도 라이다도 안 뜨고 에러도
+안 난다.**
+
+2026-12-31 차에서 측정: 런치가 프로세스를 하나(러너)만 띄우고 10초 뒤
+`카메라, 라이다 수신 없음`으로 죽었는데, 그때 `/dev/video0`·`/dev/video1`·
+`/dev/ttyUSB0`·`/dev/arduino`가 전부 있고 권한도 맞았다. 로그 어디에도
+센서를 건너뛰었다는 말이 없었다.
+
+`single_sensor.launch.py`는 그 동작이 맞다 — 장치 하나를 명령줄로 골라
+그것만 점검하는 용도다. 여기서는 둘 다 필요하므로 `sensor_devices()`가
+차의 경로를 기본값으로 넣는다. 패키지가 장치 인자를 더 이상 선언하지
+않게 되면 조용해지는 대신 에러를 낸다.
 
 **`src`가 어디 있는가.** `ros2`는 콘솔 스크립트라 `sys.path[0]`이
 `/opt/ros/<distro>/bin`이고, 런치 파일은 importlib가 경로로 불러오므로

@@ -11,7 +11,13 @@ The camera and the lidar come up through hanyang_finals.sensor_launch, the
 same path src/checks/single_sensor.launch.py uses, so the retry logic and
 the driver arguments are the competition package's and not a second copy.
 
-FOUR THINGS THIS FILE HAS TO GET RIGHT, all of which bite silently:
+FIVE THINGS THIS FILE HAS TO GET RIGHT, all of which bite silently:
+
+  * Which devices. `sensor_arguments` defaults both device paths to '' and
+    `start_sensors` reads that as "do not start this sensor", so declaring
+    the arguments and leaving them unset brought the launch up with no
+    sensors and no error. `sensor_devices` below supplies the car's.
+
 
   * Where `src` is. See the sys.path line below: `ros2` is a console script
     and the repository root is not on the path, so this file cannot import
@@ -77,6 +83,9 @@ from src.vehicle.finals_drive import runner_command  # noqa: E402
 # trusted; see `interpreter`.
 CONDA_PYTHON = '~/miniforge3/envs/mujoco/bin/python'
 
+# The devices on the car, as src/checks/check_vehicle.py names them.
+DEVICES = {'camera_device': '/dev/video0', 'lidar_port': '/dev/ttyUSB0'}
+
 ARGUMENTS = ('camera_topic', 'lidar_topic', 'mode', 'confirmed', 'python',
              'lap1_speed', 'lap2_speed', 'cone_speed', 'bay_speed',
              'no_signal', 'log')
@@ -114,6 +123,37 @@ def interpreter():
     return str(found) if probe.returncode == 0 else sys.executable
 
 
+def sensor_devices():
+    """The package's sensor arguments, with the car's devices as the defaults.
+
+    `sensor_arguments` defaults both device paths to '', and `start_sensors`
+    reads an empty path as "do not start this sensor": it returns an empty
+    action list, so the launch comes up with no camera, no lidar, and no error
+    of any kind. That is right for src/checks/single_sensor.launch.py, which
+    picks one device on the command line to check it on its own, and wrong
+    here, where the run needs both.
+
+    Measured on the car 2026-12-31: the launch started one process, the runner,
+    and died ten seconds later at `카메라, 라이다 수신 없음` while /dev/video0,
+    /dev/video1, /dev/ttyUSB0 and /dev/arduino were all present and writable.
+    Nothing in the log said the sensors had been skipped.
+
+    Anything the package declares that is not a device keeps the package's own
+    default. A device it stops declaring raises instead of going quiet again.
+    """
+    declared = {argument.name: argument for argument in sensor_arguments()}
+    missing = [name for name in DEVICES if name not in declared]
+    if missing:
+        raise RuntimeError(
+            'hanyang_finals.sensor_arguments가 ' + ', '.join(missing)
+            + '를 선언하지 않습니다 · 그 센서는 조용히 안 켜집니다')
+    return ([DeclareLaunchArgument(name, default_value=path,
+                                   description='비우면 그 센서를 켜지 않는다')
+             for name, path in DEVICES.items()]
+            + [argument for name, argument in declared.items()
+               if name not in DEVICES])
+
+
 def start_run(context, *args, **kwargs):
     values = {name: LaunchConfiguration(name).perform(context)
               for name in ARGUMENTS}
@@ -147,7 +187,7 @@ def generate_launch_description():
         DeclareLaunchArgument('cone_speed', default_value=''),
         DeclareLaunchArgument('bay_speed', default_value=''),
         DeclareLaunchArgument('log', default_value=''),
-        *sensor_arguments(),
+        *sensor_devices(),
         OpaqueFunction(function=start_sensors),
         OpaqueFunction(function=start_run),
     ])

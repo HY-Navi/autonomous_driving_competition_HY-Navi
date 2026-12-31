@@ -191,6 +191,21 @@ class LaunchFileImportTest(unittest.TestCase):
         self.assertIn('ros2_ws', overlays)
         self.assertIn('hanyang_finals', overlays)
 
+    def test_the_sensor_devices_are_supplied_and_not_left_empty(self):
+        """An empty device path means `start_sensors` starts nothing at all.
+
+        It returns an empty action list for it, so the launch came up with no
+        camera, no lidar, and nothing in the log saying so. Declaring the
+        package's arguments is not enough; the paths have to be given.
+        """
+        devices = self.lines[self.index_of('DEVICES = ')]
+        self.assertIn('/dev/video0', devices)
+        self.assertIn('/dev/ttyUSB0', devices)
+        # The launch description takes the defaulted copies, not the bare ones.
+        source = '\n'.join(self.lines)
+        self.assertIn('*sensor_devices(),', source)
+        self.assertNotIn('*sensor_arguments(),', source)
+
     def test_the_interpreter_is_resolved_rather_than_assumed(self):
         """A conda python that cannot import rclpy must not win by default.
 
