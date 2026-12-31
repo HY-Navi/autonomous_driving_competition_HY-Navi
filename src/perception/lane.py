@@ -173,7 +173,7 @@ class LaneFinder:
                  refit_tolerance=0.02, smoothing=0.55, extrapolate=0.25,
                  max_curvature=5.0, lookahead_gain=1.80, lookahead_max=0.90,
                  lookahead_smoothing=0.08, forget_after=15,
-                 divider_width=0.015):
+                 divider_width=0.015, name_drift=0.02):
         self.bev, self.lane_width = bev, lane_width
         self.windows, self.margin = windows, margin
         self.minimum_pixels, self.refit_tolerance = minimum_pixels, refit_tolerance
@@ -193,6 +193,7 @@ class LaneFinder:
         # car saw no lane at all, dropped to the lost speed, which is 0.84 above
         # the deadband and cannot move it, and gave up where it stood.
         self.divider_width = divider_width
+        self.name_drift = name_drift   # metres the lone line name memory may move per frame
         self.previous_centre = None   # grid column, seeds the next search
         self.named_centre = None      # grid column, names a lone line
         self.blind = 0                # frames in a row with no fit at all
@@ -559,10 +560,7 @@ class LaneFinder:
         if self.previous_centre is not None:
             centre = self.smoothing * centre + (1 - self.smoothing) * self.previous_centre
         self.previous_centre = centre if len(fits) == 2 else None
-        # Unlike previous_centre, which seeds the next search and is only trusted
-        # from two lines, this is kept through single line frames: naming a lone
-        # line is exactly what a corner needs and exactly when both lines are gone.
-        self.named_centre = centre
+        self.remember_centre(centre, len(fits))
         across, heading = self.pose_in_lane(result['centres'])
         result.update(valid=True, forward=float(forward), error=float(error),
                       across=across, heading=heading,
@@ -579,6 +577,39 @@ class LaneFinder:
             result.update(valid=False, error=0.0, across=0.0, heading=0.0,
                           curvature=0.0)
         return result
+
+    def remember_centre(self, centre, lines):
+        """Carry the memory `name_single` names a lone line against.
+
+        It outlives `previous_centre`, which seeds the next search and a lone
+        line cannot be trusted to set, because naming a lone line is exactly
+        what a corner needs and exactly when both lines are gone.
+
+        But a single line must not WRITE it freely, because the centre here was
+        computed FROM the name just given: a wrong name shifts the memory half a
+        lane the way the mistake went, and the next frame picks the same wrong
+        name because the memory now agrees with it. Measured on the 191 hand
+        pushed frames of 2026-12-31, that latched for runs of five to eight
+        frames and only broke when both lines came back. Error with one line ran
+        0.281 m against 0.060 m with two, on a 0.365 m lane - a whole lane out.
+        Frame 169 read +0.340 and frame 170 read -0.141, half a second and about
+        0.15 m of pushing apart.
+
+        Freezing it outright is wrong too: the lane change leaves the lane on
+        purpose and the centre really does move. Frozen, byte 117 went from
+        rejoining 0.162 m off the loop lane to 1.565 m.
+
+        What separates the two is speed. A wrong name moves the centre half a
+        lane, 0.1825 m, in ONE frame. The manoeuvre spreads a whole lane over
+        about a second, which at 30 Hz is 12 mm a frame. So a lone line carries
+        the memory at a crawl it cannot jump a name with, and the first wrong
+        frame leaves the memory still nearer the right name.
+        """
+        if lines == 2 or self.named_centre is None:
+            self.named_centre = centre
+            return
+        step = self.name_drift * self.bev.scale
+        self.named_centre += float(np.clip(centre - self.named_centre, -step, step))
 
     def pose_in_lane(self, centres):
         """Where the car sits in the lane and which way it points, at the car.

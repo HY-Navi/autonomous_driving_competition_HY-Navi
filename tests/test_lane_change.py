@@ -313,8 +313,20 @@ class TrackTest(unittest.TestCase):
 
         So the ceiling is where it was. What did change is the shape of the
         failure at 119: the car used to carry on down the bay and rejoin past
-        x 3.0, and now it leaves the mat instead, so `home_at` no longer says
-        anything useful about that run and only `off_track` is asserted.
+        x 3.0, and now it leaves the mat instead.
+
+        Measured a third time the same day, once `name_drift` stopped a lone
+        line from moving the name memory a half lane in one frame:
+
+            byte 110   rejoins 0.177 m off the loop lane centre, on the mat
+            byte 117   0.162 m, on the mat      <- still the last one that fits
+            byte 118   0.197 m, 3 mm off the line
+            byte 119   rejoins 1.433 m off, back on the mat
+
+        The ceiling has not moved: 117 fits with the same 0.162 m it always
+        did, 119 is still refused. The shape at 119 went back to the rejoin it
+        had before, so `home_at` is the measure that says something about that
+        run again and `off_track` is the one that does not.
 
         Recorded so that raising the harness or the vehicle speed cannot quietly
         reintroduce it.
@@ -332,7 +344,7 @@ class TrackTest(unittest.TestCase):
                 fits, _, fits_gaps, _, _ = avoid.drive(
                     seconds=20.0, speed=117, quiet=True,
                     obstacles=obstacles, vehicles=where)
-        self.assertGreater(avoid.off_track(fast), 1.0)
+        self.assertGreater(avoid.home_at(fast), 1.0)
         self.assertFalse(avoid.verdict_of(fast, fast_gaps))
         # And the last byte that does fit still fits, so the test is about a
         # ceiling and not about the manoeuvre having stopped working.

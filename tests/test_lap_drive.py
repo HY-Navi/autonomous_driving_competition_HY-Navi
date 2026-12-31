@@ -525,6 +525,73 @@ class SimulatedLapTest(unittest.TestCase):
         self.assertLess(max(drifts), 0.10)
 
 
+class NameMemoryTest(unittest.TestCase):
+    """A lone line may carry the name memory, but not jump it.
+
+    `name_single` names the only line in sight by whichever name keeps the lane
+    centre nearest `named_centre`, and the centre it then stores was computed
+    from that name. Letting one line write the memory freely closes the loop:
+    on the 191 hand pushed frames of 2026-12-31 a wrong name held for runs of
+    five to eight frames and only broke when both lines returned, with 0.281 m
+    of error against 0.060 m on the frames that had both.
+    """
+
+    def finder(self):
+        from src.perception.lane import BirdsEye, Camera, LaneFinder
+        bev = BirdsEye(Camera(CAMERA['forward'], CAMERA['above_ground'],
+                              CAMERA['pitch'], CAMERA['fovy'], CAMERA['size']))
+        return LaneFinder(bev), bev
+
+    def test_two_lines_set_the_memory_outright(self):
+        finder, bev = self.finder()
+        finder.named_centre = 10.0
+        finder.remember_centre(200.0, 2)
+        self.assertEqual(finder.named_centre, 200.0)
+
+    def test_the_first_reading_is_taken_whatever_it_came_from(self):
+        """With nothing remembered there is no name to protect yet."""
+        finder, _ = self.finder()
+        self.assertIsNone(finder.named_centre)
+        finder.remember_centre(123.0, 1)
+        self.assertEqual(finder.named_centre, 123.0)
+
+    def test_a_lone_line_cannot_move_it_a_half_lane(self):
+        finder, bev = self.finder()
+        middle = bev.width_px / 2
+        finder.named_centre = middle
+        half = finder.lane_width / 2 * bev.scale      # what a wrong name is worth
+        finder.remember_centre(middle + half, 1)
+        moved = finder.named_centre - middle
+        self.assertAlmostEqual(moved, finder.name_drift * bev.scale)
+        self.assertLess(moved, half / 4, '한 프레임에 이름을 뒤집을 만큼 움직였다')
+
+    def test_and_the_right_name_is_still_the_nearer_one_after_it(self):
+        """The point of the cap: one wrong frame must not decide the next.
+
+        A line sitting half a lane left of the remembered centre is the right
+        hand line of a lane half a lane further left. After one frame of the
+        memory creeping the wrong way, naming it the other way round must still
+        be the worse fit.
+        """
+        finder, bev = self.finder()
+        middle = bev.width_px / 2
+        finder.named_centre = middle
+        half = finder.lane_width / 2 * bev.scale
+        finder.remember_centre(middle + half, 1)
+        self.assertLess(abs(middle - finder.named_centre),
+                        abs(middle + half - finder.named_centre))
+
+    def test_it_still_follows_a_lane_change(self):
+        """A whole lane, a frame at a time, is a manoeuvre and not a mistake."""
+        finder, bev = self.finder()
+        middle = bev.width_px / 2
+        finder.named_centre = middle
+        target = middle + finder.lane_width * bev.scale
+        for _ in range(40):                           # about 1.3 s at 30 Hz
+            finder.remember_centre(target, 1)
+        self.assertAlmostEqual(finder.named_centre, target, places=6)
+
+
 if __name__ == '__main__':
     unittest.main()
 
