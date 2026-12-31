@@ -172,7 +172,8 @@ class LaneFinder:
                  minimum_pixels=25, pursuit_distance=0.78, reference_behind=0.135,
                  refit_tolerance=0.02, smoothing=0.55, extrapolate=0.25,
                  max_curvature=5.0, lookahead_gain=1.80, lookahead_max=0.90,
-                 lookahead_smoothing=0.08, forget_after=15):
+                 lookahead_smoothing=0.08, forget_after=15,
+                 divider_width=0.015):
         self.bev, self.lane_width = bev, lane_width
         self.windows, self.margin = windows, margin
         self.minimum_pixels, self.refit_tolerance = minimum_pixels, refit_tolerance
@@ -183,6 +184,15 @@ class LaneFinder:
         self.max_curvature = max_curvature
         self.lookahead_gain, self.lookahead_max = lookahead_gain, lookahead_max
         self.lookahead_smoothing = lookahead_smoothing
+        # Paint is 0.035 m wide in the grid, measured on both lines of three real
+        # frames on 2026-12-31, the same in all of them. What the orange cones
+        # beside the start line left in the yellow mask was 0.005 m: 144 lone
+        # pixels scattered over 216 rows, speckle off their edges rather than a
+        # line. It passed the count and the length gate, a parabola went through
+        # it, and 97% of the white paint was erased as "past the divider" - the
+        # car saw no lane at all, dropped to the lost speed, which is 0.84 above
+        # the deadband and cannot move it, and gave up where it stood.
+        self.divider_width = divider_width
         self.previous_centre = None   # grid column, seeds the next search
         self.named_centre = None      # grid column, names a lone line
         self.blind = 0                # frames in a row with no fit at all
@@ -401,6 +411,12 @@ class LaneFinder:
             named[0]['left'], named[1]['left'] = fits[other], spans[other]
         return named
 
+    def row_width(self, grid):
+        """Mean paint per occupied row, in metres: how wide the thing is."""
+        counts = (grid > 0).sum(axis=1)
+        counts = counts[counts > 0]
+        return float(counts.mean()) / self.bev.scale if len(counts) else 0.0
+
     def keep_inside_yellow(self, white, yellow):
         """Join the two paint grids, dropping everything beyond the yellow line.
 
@@ -415,17 +431,24 @@ class LaneFinder:
         leaves the bay invisible, and if the car is already in the bay the loop
         lane is the only thing left to steer back to. Columns grow to the right.
         """
+        both = cv2.bitwise_or(white, yellow)
         spots = yellow.nonzero()
-        if len(spots[0]) < 60 or np.ptp(spots[0]) < 0.25 * self.bev.height_px:
+        if (len(spots[0]) < 60 or np.ptp(spots[0]) < 0.25 * self.bev.height_px
+                or self.row_width(yellow) < self.divider_width):
             self.divider = False
-            return cv2.bitwise_or(white, yellow)     # no divider in sight
+            return both                              # no divider in sight
         # The divider is painted on the bottom straight and nowhere else, so
         # seeing it is how the car knows it is in the two lane section. That is
         # a perceptual gate: it works whatever the hall's layout turns out to be.
-        self.divider = True
         edge = np.polyval(np.polyfit(*spots, 2), np.arange(self.bev.height_px))
         keep = np.arange(self.bev.width_px)[None, :] <= (edge + self.margin * self.bev.scale / 3)[:, None]
-        return cv2.bitwise_or(white, yellow) * keep.astype(np.uint8)
+        # How much white this erases is deliberately not checked. With the car
+        # already out in the bay the divider is to its left and almost every
+        # white pixel goes, which is the whole point: what is left is the loop
+        # lane to steer back to. A guard on that read as sensible and took the
+        # lane change away in the simulator, 1 of 2 changes made.
+        self.divider = True
+        return both * keep.astype(np.uint8)
 
     def crossings(self, grid, fits, *, share=0.5, min_fill=0.30, min_rows=4):
         """Paint laid across the lane, which is what the finish markings are.

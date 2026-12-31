@@ -722,3 +722,75 @@ class FreePathTest(unittest.TestCase):
     def test_the_suffix_goes_before_the_extension(self):
         self.path.write_text('랩', encoding='utf-8')
         self.assertEqual(self.free().suffix, '.csv')
+
+
+class DividerGateTest(unittest.TestCase):
+    """Only paint-width yellow is the divider, and it never hides the lane.
+
+    Measured on three real frames 2026-12-31: a painted line is 0.035 m wide in
+    the grid, the same on every line of every frame. What the orange cones beside
+    the start line put in the yellow mask was 0.005 m - 144 lone pixels over 216
+    rows, speckle off their edges. It cleared the count and the length gate, a
+    parabola went through it, and 97% of the white paint was erased as "past the
+    divider". The car then saw no lane at all and stopped where it stood.
+    """
+
+    def finder(self):
+        from src.perception.lane import BirdsEye, Camera, LaneFinder
+        bev = BirdsEye(Camera(CAMERA['forward'], CAMERA['above_ground'],
+                              CAMERA['pitch'], CAMERA['fovy'], CAMERA['size']))
+        return LaneFinder(bev), bev
+
+    def lines(self, bev, *centres, width=0.035):
+        """White paint at the given metre offsets, the width real paint has."""
+        grid = np.zeros((bev.height_px, bev.width_px), np.uint8)
+        for centre in centres:
+            column = int(bev.width_px / 2 + centre * bev.scale)
+            half = max(1, int(width * bev.scale / 2))
+            grid[:, column - half:column + half + 1] = 255
+        return grid
+
+    def speckle(self, bev, centre, rows=220):
+        """One stray pixel per row, which is what a cone edge leaves behind."""
+        grid = np.zeros((bev.height_px, bev.width_px), np.uint8)
+        column = int(bev.width_px / 2 + centre * bev.scale)
+        grid[:rows:2, column] = 255
+        return grid
+
+    def test_speckle_off_a_cone_is_not_a_divider(self):
+        finder, bev = self.finder()
+        white = self.lines(bev, -0.18, +0.18)
+        kept = finder.keep_inside_yellow(white, self.speckle(bev, -0.33))
+        self.assertFalse(finder.divider)
+        # The speckle itself is joined in, as any paint is; the lane must survive.
+        self.assertEqual(cv2.bitwise_and(kept, white).sum(), white.sum(),
+                         '흰 선이 지워졌다')
+
+    def test_a_painted_yellow_line_still_hides_the_bay(self):
+        finder, bev = self.finder()
+        # Loop lane on the left of the divider, passing bay beyond it.
+        white = self.lines(bev, -0.30, +0.07, +0.44)
+        yellow = self.lines(bev, +0.25)
+        kept = finder.keep_inside_yellow(white, yellow)
+        self.assertTrue(finder.divider)
+        self.assertLess(kept.sum(), white.sum() + yellow.sum())
+        beyond = kept[:, int(bev.width_px / 2 + 0.35 * bev.scale):]
+        self.assertEqual(beyond.sum(), 0, '정지선 바깥 페인트가 남았다')
+
+    def test_out_in_the_bay_it_does_erase_nearly_everything(self):
+        """Which is the point: what is left is the loop lane to steer back to.
+
+        Guarding against erasing "too much" white reads as sensible and is
+        wrong. It cost one of the simulator's two lane changes when tried.
+        """
+        finder, bev = self.finder()
+        white = self.lines(bev, +0.10, +0.46)       # the bay, car sitting in it
+        kept = finder.keep_inside_yellow(white, self.lines(bev, -0.45))
+        self.assertTrue(finder.divider)
+        self.assertLess(cv2.bitwise_and(kept, white).sum(), 0.05 * white.sum())
+
+    def test_the_width_it_measures_is_the_width_of_the_paint(self):
+        finder, bev = self.finder()
+        self.assertAlmostEqual(finder.row_width(self.lines(bev, 0.0)), 0.035,
+                               delta=0.006)
+        self.assertLess(finder.row_width(self.speckle(bev, 0.0)), 0.010)
