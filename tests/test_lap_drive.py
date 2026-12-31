@@ -592,6 +592,48 @@ class NameMemoryTest(unittest.TestCase):
         self.assertAlmostEqual(finder.named_centre, target, places=6)
 
 
+class PaintMaskTest(unittest.TestCase):
+    """The mat the lane is painted on must not read as paint.
+
+    On the 2026-12-31 drive the white floor of 150 took the mat itself once it
+    brightened toward the far end of the grid, the windows fitted the blob,
+    and the stop line watcher counted a checkerboard in it 6.79 m into a
+    19.3 m lap.
+    """
+
+    def patch(self, value, saturation=0):
+        """A BGR frame of one flat HSV value, as a band of mat or paint is."""
+        hsv = np.zeros((20, 20, 3), np.uint8)
+        hsv[:, :, 1], hsv[:, :, 2] = saturation, value
+        return cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+
+    def taken(self, value, saturation=0):
+        from src.perception.lane import paint_masks
+        white, _ = paint_masks(self.patch(value, saturation))
+        return white.sum() / 255 / white.size
+
+    def test_paint_is_taken(self):
+        """Measured at 255 across the frame, near and far alike."""
+        self.assertEqual(self.taken(255), 1.0)
+
+    def test_the_mat_is_not_taken_at_either_end_of_the_grid(self):
+        """113 to 119 near the car, 136 to 148 at the far end of the grid."""
+        for value in (113, 119, 136, 148):
+            self.assertEqual(self.taken(value), 0.0, f'매트 V={value}를 차선으로 봤다')
+
+    def test_the_hall_floor_is_not_taken(self):
+        """Grey, and brighter than the mat: 121 to 140 by the frame."""
+        for value in (121, 134, 140):
+            self.assertEqual(self.taken(value), 0.0, f'바닥 V={value}를 차선으로 봤다')
+
+    def test_there_is_room_left_under_the_paint(self):
+        """Not so tight that a dimmer hall loses the line. The floor sits well
+        above the 148 the mat reached and well under the 255 paint reads."""
+        from src.perception.lane import WHITE
+        self.assertGreater(WHITE[0][2], 160)
+        self.assertLess(WHITE[0][2], 230)
+
+
 if __name__ == '__main__':
     unittest.main()
 

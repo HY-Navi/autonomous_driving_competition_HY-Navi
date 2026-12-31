@@ -16,7 +16,26 @@ import numpy as np
 
 # The track paints white lines on a dark mat, with a yellow dashed centre in one
 # section. Thresholds are HSV; the simulator renders paint close to pure white.
-WHITE = (np.array([0, 0, 150]), np.array([180, 70, 255]))
+# Painted white is a saturated 255 in V; the mat it is painted on is not.
+# Measured on the 2026-12-31 drive, where the old floor of 150 let the mat and
+# the hall floor past as paint and the grid filled with a blob the sliding
+# windows then fitted. By band, the share of pixels the mask took at 150:
+#
+#     frame 020   hall floor 34.5%   far mat 23.5%   near mat 9.4%
+#     frame 052   hall floor 40.9%   far mat 46.2%   near mat 8.5%
+#
+# The mat reads V 113 to 119 near the car and brightens to 136 to 148 at the
+# far end of the grid, which is why the far half went solid. The paint is 255
+# throughout. Raising the floor to 200 costs the paint 0.4% of its pixels and
+# takes the far mat from 34.4% to 3.3%, and the grid from 22622 px to 4503,
+# against the 5600 two 0.035 m lines should make.
+#
+# That was the whole of the false finish: the stop line watcher counts
+# crossings in this grid, and on a grid that is a third blob it found a
+# checkerboard 6.79 m into a 19.3 m lap and stopped the car. The two frames
+# the approach fired on read `right` at +0.22 and +0.18 before and
+# `leftright` at -0.16 and -0.11 after.
+WHITE = (np.array([0, 0, 200]), np.array([180, 70, 255]))
 YELLOW = (np.array([18, 90, 90]), np.array([38, 255, 255]))
 
 
