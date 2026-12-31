@@ -121,7 +121,13 @@ def lap_arguments(args):
     if args.confirmed:
         shared.append('--confirmed')
 
-    first = list(shared)
+    # Lap 1 has to stop at the line, which is the whole condition for lap 2
+    # running at all: `run_loop` calls the lap well ended only when
+    # `LapRun.stopped`, and that stays False for ever without a FinishLine.
+    # Left off until 2026-12-31, which made the one-command run impossible -
+    # lap 1 drove past the line and round again until its time guard, and lap
+    # 2 was then refused because nobody knew where the car was.
+    first = list(shared) + ['--finish']
     if args.lap1_speed is not None:
         first += ['--speed', str(args.lap1_speed)]
     if args.log:

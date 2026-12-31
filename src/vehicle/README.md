@@ -83,14 +83,26 @@ ros2 launch src/vehicle/finals.launch.py mode:=drive confirmed:=true
 | `no_signal` | `false` | 2랩이 신호등을 안 기다린다 |
 | `log` | 없음 | `<이름>-lap1.csv`, `<이름>-lap2.csv` |
 
-### 런치에서 조심할 두 가지
+### 런치에서 조심할 세 가지
+
+**`src`가 어디 있는가.** `ros2`는 콘솔 스크립트라 `sys.path[0]`이
+`/opt/ros/<distro>/bin`이고, 런치 파일은 importlib가 경로로 불러오므로
+파일 위치도 안 들어간다. 어느 폴더에서 치든 저장소 최상위는 둘 다에
+없어서, `finals.launch.py`가 `from src.vehicle.finals_drive import ...`에서
+ModuleNotFoundError로 터졌다 (2026-12-31 수정). 이제 런치 파일이
+`parents[2]`를 직접 `sys.path`에 넣는다. 자식 프로세스는 `cwd=ROOT`에서
+`python -m`으로 돌고 `-m`이 cwd를 넣어주므로 원래 문제가 없었다.
 
 **Enter.** `ros2 launch`는 자식에게 stdin으로 파이프를 준다. `sys.stdin`을
 보는 코드는 런치 아래에서 키를 영영 못 받는다. 그래서 `lap_drive.operator_tty`
-가 제어 터미널(`/dev/tty`)을 이름으로 연다. 런치의 `emulate_tty`는 출력
-쪽이라 이것과 다른 문제다.
+가 제어 터미널(`/dev/tty`)을 이름으로 연다. `ExecuteProcess`는 새 세션을
+만들지 않으므로 자식이 제어 터미널을 그대로 물려받고, 같은 포그라운드
+프로세스 그룹이라 `/dev/tty` 읽기가 SIGTTIN에 걸리지도 않는다. 런치의
+`emulate_tty`는 출력 쪽이라 이것과 다른 문제다.
 
 **어느 파이썬인가.** ROS와 `mujoco` 환경은 같은 인터프리터가 아니다.
 잘못된 쪽에서 돌리면 `src`나 `rclpy` 중 하나가 ModuleNotFoundError로
-터진다. 기본값은 런치를 돌린 인터프리터이고, 아니면
-`python:=/경로/python`으로 준다.
+터진다. 기본값은 런치를 돌린 인터프리터인데, `ros2`가 자기 셔뱅을 들고
+있어서 **`conda activate mujoco`를 해도 `/usr/bin/python3`**다. 그쪽에는
+rclpy가 있고 `src`를 읽으려면 numpy와 cv2가 더 필요하다. conda 환경에서
+두 랩을 돌리려면 `python:=$(which python)`을 준다.

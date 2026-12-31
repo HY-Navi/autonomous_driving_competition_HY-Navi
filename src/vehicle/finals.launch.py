@@ -11,7 +11,11 @@ The camera and the lidar come up through hanyang_finals.sensor_launch, the
 same path src/checks/single_sensor.launch.py uses, so the retry logic and
 the driver arguments are the competition package's and not a second copy.
 
-TWO THINGS THIS FILE HAS TO GET RIGHT, both of which bite silently:
+THREE THINGS THIS FILE HAS TO GET RIGHT, all of which bite silently:
+
+  * Where `src` is. See the sys.path line below: `ros2` is a console script
+    and the repository root is not on the path, so this file cannot import
+    from `src` without putting it there.
 
   * Enter. `ros2 launch` gives its children a pipe for stdin, so a child
     that watches sys.stdin never sees the key that starts lap 1. The runner
@@ -21,9 +25,12 @@ TWO THINGS THIS FILE HAS TO GET RIGHT, both of which bite silently:
   * Which python. ROS and the `mujoco` environment are not the same
     interpreter, and `python -m src.vehicle.finals_drive` under the wrong
     one fails with ModuleNotFoundError for either `src` or `rclpy`. It
-    defaults to the interpreter running this launch file, which is right
-    when `ros2 launch` was started from an activated environment, and
-    `python:=/path/to/python` is there for when it was not.
+    defaults to the interpreter running this launch file, which is NOT the
+    activated environment: `ros2` carries its own shebang, so sys.executable
+    here is /usr/bin/python3 even after `conda activate mujoco`. That one
+    does have rclpy, and needs numpy and cv2 on top to import `src`. Pass
+    `python:=$(which python)` to run the laps under the conda environment
+    instead, which is how every other module in this repository is run.
 
 The command itself is built by finals_drive.runner_command, not here: an
 unset LaunchConfiguration substitutes to an empty string, which is still an
@@ -38,9 +45,19 @@ from launch.substitutions import LaunchConfiguration
 
 from hanyang_finals.sensor_launch import sensor_arguments, start_sensors
 
-from src.vehicle.finals_drive import runner_command
-
 ROOT = Path(__file__).resolve().parents[2]
+# `src` on the path before importing from it. `ros2` is a console script, so
+# sys.path[0] is /opt/ros/<distro>/bin and the repository root is nowhere on
+# it; a launch file is then loaded by importlib from its own path, which adds
+# nothing either. So `import src...` here raised ModuleNotFoundError no matter
+# which directory the command was typed in, and the run died before the
+# sensors, let alone Enter. The child process does not need this - it is
+# started as `python -m` with cwd=ROOT, and -m puts cwd on the path itself.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.vehicle.finals_drive import runner_command  # noqa: E402
+
 ARGUMENTS = ('camera_topic', 'lidar_topic', 'mode', 'confirmed', 'python',
              'lap1_speed', 'lap2_speed', 'cone_speed', 'bay_speed',
              'no_signal', 'log')

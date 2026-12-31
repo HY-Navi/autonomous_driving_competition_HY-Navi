@@ -1,6 +1,7 @@
 """Both laps from one command, and the launch file's argv for it."""
 import unittest
 
+from src.vehicle import lap_drive
 from src.vehicle.finals_drive import (
     build_parser, lap_arguments, runner_command)
 
@@ -79,6 +80,25 @@ class LapArgumentsTest(unittest.TestCase):
         self.assertTrue(one.drive and two.drive)
         self.assertTrue(one.confirmed and two.confirmed)
 
+    def test_lap_one_stops_at_the_line(self):
+        """Lap 1 must carry --finish. Without it build_controller makes no
+        FinishLine, LapRun.stopped is False for ever, and run_loop can never
+        call lap 1 well ended - so lap 1 drives past the line and round again
+        until its time guard and lap 2 is refused. This was the state of the
+        file on 2026-12-31 and no test here looked at it."""
+        for argv in (['--preview'], ['--drive', '--confirmed']):
+            one, _ = self.split(argv)
+            self.assertTrue(one.finish, argv)
+            self.assertIsNotNone(lap_drive.build_controller(one)[3], argv)
+
+    def test_lap_two_does_not_brake_at_the_line(self):
+        """Lap 2 ends by crossing the finish, not by stopping on it, so its
+        own parser has no --finish to gain. Guards the pair: --finish is lap
+        1's and must not be copied into `shared`."""
+        _, two = self.split(['--preview'])
+        self.assertFalse(getattr(two, 'finish', False))
+        self.assertFalse(two.no_finish)
+
     def test_the_light_is_waited_for_unless_waived(self):
         _, two = self.split(['--preview'])
         self.assertFalse(two.no_signal)
@@ -94,10 +114,6 @@ class ParserTest(unittest.TestCase):
     def test_drive_and_preview_are_exclusive(self):
         with self.assertRaises(SystemExit):
             build_parser().parse_args(['--drive', '--preview'])
-
-
-if __name__ == '__main__':
-    unittest.main()
 
 
 class BaySpeedTest(unittest.TestCase):
@@ -124,3 +140,42 @@ class BaySpeedTest(unittest.TestCase):
         self.assertIn('--bay-speed', command)
         self.assertEqual(command[command.index('--bay-speed') + 1], '102')
         build_parser().parse_args(command[3:])
+
+
+class LaunchFileImportTest(unittest.TestCase):
+    """finals.launch.py has to find `src` before it imports from it.
+
+    Read as text, not imported: the launch file needs `launch` and the
+    competition package, which only exist on the car. `ros2` is a console
+    script, so sys.path[0] is /opt/ros/<distro>/bin, and a launch file is
+    loaded by importlib from its own path, which adds nothing either. The
+    repository root is on neither, whatever directory the command was typed
+    in, so without this the run died on ModuleNotFoundError before the
+    sensors came up, let alone before Enter.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        cls.lines = (root / 'src/vehicle/finals.launch.py').read_text(
+            encoding='utf-8').splitlines()
+
+    def index_of(self, needle):
+        for n, line in enumerate(self.lines):
+            if needle in line and not line.lstrip().startswith('#'):
+                return n
+        self.fail(f'찾지 못함 · {needle}')
+
+    def test_the_root_goes_on_the_path_before_src_is_imported(self):
+        self.assertLess(self.index_of('sys.path.insert'),
+                        self.index_of('from src.'))
+
+    def test_the_path_it_inserts_is_the_repository_root(self):
+        """parents[2] of src/vehicle/finals.launch.py, and nothing nearer."""
+        self.assertLess(self.index_of('parents[2]'),
+                        self.index_of('sys.path.insert'))
+
+
+if __name__ == '__main__':
+    unittest.main()

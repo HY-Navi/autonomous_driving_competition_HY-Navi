@@ -63,7 +63,6 @@ there is no room to finish late. Measure the speed over the 5 m of yellow dashes
 before trusting the corridor on the car, and until then keep --cone-speed low.
 """
 import argparse
-import math
 import time
 
 import cv2
@@ -358,8 +357,14 @@ class Lap2Run:
 
 def build_controller(args):
     """The same four objects sim/lap2.py builds, from the command line."""
+    # --camera-fovy is DEGREES and build_camera converts it; converting here
+    # too made the field of view 1.047 degrees, a focal length of 26262 px
+    # against 416, and not one cell of the BEV grid landed inside the frame.
+    # Lap 2 was blind on the car and nothing caught it: the simulator builds
+    # its camera from the MJCF through car.camera_model() and the tests drive
+    # a StubFinder, so neither path goes through this line. Fixed 2026-12-31.
     camera = build_camera(args.camera_forward, args.camera_height,
-                          args.camera_pitch, math.radians(args.camera_fovy),
+                          args.camera_pitch, args.camera_fovy,
                           (args.width, args.height))
     bev = BirdsEye(camera)
     finder = LaneFinder(bev, lane_width=args.lane_width)

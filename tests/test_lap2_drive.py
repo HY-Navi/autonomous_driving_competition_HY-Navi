@@ -337,6 +337,43 @@ class CheckerPassTest(unittest.TestCase):
         self.assertGreater(RUN_ON, 0.5)
 
 
+class CameraTest(unittest.TestCase):
+    """The camera the car's lap 2 actually looks through.
+
+    Everything else in this file drives a StubFinder, and the simulator builds
+    its camera from the MJCF through car.camera_model(), so NOTHING exercised
+    build_controller's camera until 2026-12-31 - when it was found converting
+    --camera-fovy from degrees twice. The field of view came out 1.047 degrees
+    instead of 60, the focal length 26262 px instead of 416, and not one cell
+    of the BEV grid landed inside the frame. Lap 2 was blind on the car while
+    every lap in the simulator and every test here passed.
+    """
+
+    def build(self, module, argv=('--preview',)):
+        return module.build_controller(module.build_parser().parse_args(list(argv)))[1]
+
+    def test_both_laps_look_through_the_same_camera(self):
+        """The two build their own, from parsers with the same defaults."""
+        from src.vehicle import lap2_drive, lap_drive
+        one, two = self.build(lap_drive), self.build(lap2_drive)
+        self.assertAlmostEqual(one.camera.fovy, two.camera.fovy)
+        self.assertAlmostEqual(one.camera.focal, two.camera.focal)
+        self.assertAlmostEqual(one.camera.ground_limit(), two.camera.ground_limit())
+
+    def test_the_field_of_view_is_the_degrees_the_flag_names(self):
+        from src.vehicle import lap2_drive
+        bev = self.build(lap2_drive, ['--preview', '--camera-fovy', '60'])
+        self.assertAlmostEqual(math.degrees(bev.camera.fovy), 60.0)
+
+    def test_the_grid_the_car_steers_on_is_in_frame(self):
+        """A grid that maps nowhere inside the image is a blind lap, and it
+        reads as a lane that is simply never valid rather than as an error."""
+        from src.vehicle import lap2_drive
+        bev = self.build(lap2_drive)
+        self.assertGreater(bev.inside.mean(), 0.5)
+        self.assertLessEqual(bev.camera.ground_limit(), bev.near)
+
+
 class TuningTest(unittest.TestCase):
     def test_the_bay_tuning_still_matches_the_simulator(self):
         """Both were measured in sim/lap2.py. Tuning one and not the other
