@@ -29,10 +29,13 @@ def lane(valid=True, error=0.0, curvature=0.0, grid='grid',
 class StubFinder:
     def __init__(self, result=None):
         self.result, self.speeds = result or lane(), []
-        self.bands = []
+        self.bands, self.offsets = [], []
 
     def follow_speed(self, velocity):
         self.speeds.append(velocity)
+
+    def expect_offset(self, shift):
+        self.offsets.append(shift)
 
     def find(self, bgr):
         return self.result

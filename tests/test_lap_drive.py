@@ -592,6 +592,85 @@ class NameMemoryTest(unittest.TestCase):
         self.assertAlmostEqual(finder.named_centre, target, places=6)
 
 
+class LoneLineNameTest(unittest.TestCase):
+    """Some names for a lone line are geometry, not memory.
+
+    Naming a line `right` puts the lane centre half a lane to its left. If the
+    line is already more than half a lane left of where the centre should be,
+    that name puts the centre a whole lane out and the car outside its lane: on
+    a lap round the loop it cannot be true. The memory alone kept such a name on
+    10 of the 28 lone line frames of the 2026-12-31 drive and 6 of 60 on the
+    push, which is the +0.22 to +0.38 m the car reported as `right` for 266 of
+    800 rows while the line it could see was to its left.
+
+    `expected_offset` is where that centre should be. It is zero on a plain lap
+    and the lane change sets it, so the rule moves with the manoeuvre instead of
+    firing all the way through it.
+    """
+
+    def finder(self):
+        from src.perception.lane import BirdsEye, Camera, LaneFinder
+        bev = BirdsEye(Camera(CAMERA['forward'], CAMERA['above_ground'],
+                              CAMERA['pitch'], CAMERA['fovy'], CAMERA['size']))
+        return LaneFinder(bev), bev
+
+    def line_at(self, column):
+        """A fit for a straight line standing at one column."""
+        return np.array([0.0, 0.0, float(column)])
+
+    def test_a_line_well_left_of_the_car_is_the_left_line(self):
+        finder, bev = self.finder()
+        middle = (bev.width_px - 1) / 2
+        half = finder.lane_width / 2 * bev.scale
+        finder.named_centre = middle + 10 * half      # memory says otherwise
+        self.assertEqual(finder.name_single(self.line_at(middle - 2 * half)), 'left')
+
+    def test_a_line_well_right_of_the_car_is_the_right_line(self):
+        finder, bev = self.finder()
+        middle = (bev.width_px - 1) / 2
+        half = finder.lane_width / 2 * bev.scale
+        finder.named_centre = middle - 10 * half
+        self.assertEqual(finder.name_single(self.line_at(middle + 2 * half)), 'right')
+
+    def test_inside_half_a_lane_the_memory_still_decides(self):
+        """Both names stay open there, and continuity is the better guide."""
+        finder, bev = self.finder()
+        middle = (bev.width_px - 1) / 2
+        half = finder.lane_width / 2 * bev.scale
+        at = middle - half / 3
+        finder.named_centre = at - half               # the line is the right one
+        self.assertEqual(finder.name_single(self.line_at(at)), 'right')
+        finder.named_centre = at + half               # the line is the left one
+        self.assertEqual(finder.name_single(self.line_at(at)), 'left')
+
+    def test_the_rule_moves_with_a_lane_change(self):
+        """The same line, the same memory, named either way by the offset alone.
+
+        Mid manoeuvre the car sits a lane off the centre on purpose, so a line
+        that far out is ordinary there and the memory must keep deciding it. On
+        a plain lap the same line is ruled out.
+        """
+        finder, bev = self.finder()
+        middle = (bev.width_px - 1) / 2
+        half = finder.lane_width / 2 * bev.scale
+        at = middle - 1.5 * half
+        fit = self.line_at(at)
+        finder.named_centre = at - half               # memory: it is the right line
+
+        self.assertEqual(finder.name_single(fit), 'left',
+                         '평범한 랩에서는 위치가 이름을 정해야 한다')
+        finder.expect_offset(finder.lane_width)       # car a lane right of centre
+        self.assertEqual(finder.name_single(fit), 'right',
+                         '차선 변경 중에는 기억이 정해야 한다')
+
+    def test_with_no_memory_the_car_s_own_side_names_it(self):
+        finder, bev = self.finder()
+        middle = (bev.width_px - 1) / 2
+        self.assertIsNone(finder.named_centre)
+        self.assertEqual(finder.name_single(self.line_at(middle - 1)), 'left')
+        self.assertEqual(finder.name_single(self.line_at(middle + 1)), 'right')
+
+
 class PaintMaskTest(unittest.TestCase):
     """The mat the lane is painted on must not read as paint.
 

@@ -245,6 +245,7 @@ class LaneFinder:
         self.named_centre = None      # grid column, names a lone line
         self.blind = 0                # frames in a row with no fit at all
         self.divider = False          # yellow centre line in view this frame
+        self.expected_offset = 0.0    # metres right of the lane centre the car is held at
 
     def find_starts(self, grid):
         """Columns to start the lowest window on, from a histogram of the near rows."""
@@ -322,12 +323,40 @@ class LaneFinder:
         the name that keeps it where it was is the right one. With nothing yet
         remembered the old rule stands, and when both lines come back into view
         `label_lines` names them by position and corrects the memory.
+
+        But the memory alone will keep a name geometry rules out. A line more
+        than half a lane from where the lane centre should be cannot be the line
+        on the far side of that centre: calling it that puts the centre a whole
+        lane away, with the car outside the lane entirely. On the 2026-12-31
+        drive 10 of the 28 lone line frames carried such a name, and on the push
+        6 of 60; the car read `right` at +0.22 to +0.38 for 266 of 800 rows while
+        the line it could see was to its left. So position settles those, and the
+        memory settles only the frames where both names are geometrically open.
+
+        Measured on both sets, naming only:
+
+                            impossible names   |error| > 0.2 m
+            memory alone      10/28 · 6/60      22/55 · 30/191
+            with position      0/28 · 0/60      12/55 · 24/191
+
+        Lines found, lines paired and the spacing of the pairs do not move at
+        all: this renames, it does not re-detect.
+
+        `expected_offset` is what keeps this honest while the car is off the
+        centre on purpose. Measured against the car's own centreline instead,
+        the rule fires during a lane change, where the car sits between lanes by
+        design, and `test_the_same_two_cars_with_the_lanes_swapped` fails.
         """
         row = self.bev.height_px * 0.8
         at = float(np.polyval(fit, row))
-        if self.named_centre is None:
-            return 'left' if at < (self.bev.width_px - 1) / 2 else 'right'
         half = self.lane_width / 2 * self.bev.scale
+        middle = (self.bev.width_px - 1) / 2 - self.expected_offset * self.bev.scale
+        if at < middle - half:
+            return 'left'
+        if at > middle + half:
+            return 'right'
+        if self.named_centre is None:
+            return 'left' if at < middle else 'right'
         return min((('left', at + half), ('right', at - half)),
                    key=lambda guess: abs(guess[1] - self.named_centre))[0]
 
@@ -379,6 +408,18 @@ class LaneFinder:
         if abs(chord[i] - self.pursuit_distance) > 0.12:
             return None
         return float(samples[i]), float(np.polyval(curve, samples[i]))
+
+    def expect_offset(self, shift):
+        """Where the lane centre should sit, before find(), once a frame.
+
+        `shift` is the offset the follower is holding, in the units and sign of
+        lane['error']: positive holds the car to the right of the lane centre,
+        so the centre itself sits that far to the car's left. A plain lap leaves
+        it at zero; the lane change and the cone run set it while they take the
+        car off the centre on purpose, and `name_single` needs to know, or it
+        would rule out the very names a lane change makes true.
+        """
+        self.expected_offset = float(shift)
 
     def follow_speed(self, velocity):
         """Grow the lookahead with speed, before find(), once a frame.

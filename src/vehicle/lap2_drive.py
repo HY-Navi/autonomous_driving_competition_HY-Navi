@@ -173,6 +173,11 @@ class Lap2Run:
         self.checker, self.run_on, self.gone_frames = checker, run_on, gone_frames
         self.checker_run, self.checker_gone, self.checker_seen = 0, 0, False
         self.passed_at, self.finished = None, False
+        # What shifted() was last asked to hold. The finder needs it to know
+        # where the lane centre should be before it names a lone line, and the
+        # figure is only settled after find() has run, so it lags one frame.
+        # At 30 Hz the manoeuvre moves it about 12 mm in that frame.
+        self.aimed_shift = 0.0
         self.limiter = CommandLimiter()
         # Starts stopped, so the first lookahead is the floor and the first yaw
         # rate is zero, which is what the car is actually doing.
@@ -300,6 +305,7 @@ class Lap2Run:
         yaw_rate = command.yaw_rate(steer_angle(self.limiter.steer),
                                     velocity, self.wheelbase)
         self.finder.follow_speed(velocity)
+        self.finder.expect_offset(self.aimed_shift)
         lane = self.finder.find(bgr)
         if self.passing_checker(lane):
             self.passed_at = elapsed
@@ -307,12 +313,14 @@ class Lap2Run:
                                  yaw_rate=yaw_rate)
         if want.driving:
             angle, speed, state = want.steer, want.speed, want.state
+            self.aimed_shift = self.change.shift + want.shift
         else:
             shift, cap, lane_state = self.change.update(
                 lane, ranges, 1 / self.hz, velocity)
             aim = want.aim if want.aim is not None else self.change.aim
+            self.aimed_shift = shift + want.shift
             angle, speed = self.driver.update(
-                shifted(lane, shift + want.shift, aim), 1 / self.hz,
+                shifted(lane, self.aimed_shift, aim), 1 / self.hz,
                 yaw_rate=yaw_rate, velocity=velocity)
             if lane_state != 'off':
                 speed = min(speed, self.bay_speed)

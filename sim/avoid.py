@@ -134,6 +134,9 @@ def drive(*, seconds=20.0, speed=110, start=-3.20, image=None, quiet=False,
     for _ in range(int(seconds * HZ)):
         velocity, yaw_rate = car.twist()
         finder.follow_speed(velocity)
+        # Last frame's offset: the finder names a lone line against where the
+        # lane centre should be, and mid manoeuvre that is not under the car.
+        finder.expect_offset(change.shift)
         lane = finder.find(cv2.cvtColor(car.camera_rgb(), cv2.COLOR_RGB2BGR))
         ranges = car.lidar()
         shift, cap, state = change.update(lane, ranges, 1 / HZ, velocity)
