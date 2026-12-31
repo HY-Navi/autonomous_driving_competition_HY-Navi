@@ -234,6 +234,16 @@ def ignore_stop_signals():
 def motor_bridge(node):
     """Yield send((steer, speed)); only the supplied bridge touches the serial port."""
     from std_msgs.msg import Int16MultiArray
+    from src.checks.ros_env import source_overlays
+
+    # `from hanyang_finals import motor` in the child below needs the overlay
+    # a login shell never sourced. Doing it here rather than at import time
+    # keeps it on the one path that actually opens the motor, and the child
+    # inherits the PYTHONPATH this sets. Without it the run got through the
+    # camera wait and died at the start line, which is the worst place for it.
+    # A workspace that is not on the machine is skipped, so this is a no-op
+    # off the car.
+    source_overlays('~/ros2_ws/install', '~/hanyang_finals/install')
 
     topic = '/hy_navi/lap_' + secrets.token_hex(8)
     bridge = subprocess.Popen(

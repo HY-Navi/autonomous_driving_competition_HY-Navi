@@ -240,3 +240,73 @@ class DevelopPathTest(unittest.TestCase):
             'prepend-non-duplicate;PYTHONPATH;lib\n', encoding='utf-8')
         self.assertEqual(ros_env.develop_paths(install), [install / 'lib'])
 
+
+class SourceOverlayTest(unittest.TestCase):
+    """`source_overlays` stands in for the setup.bash lines nobody sourced.
+
+    src/vehicle/finals.launch.py has to `import hanyang_finals` while it is
+    being loaded, so the paths have to be there before the import, not in an
+    environment handed to a child. The run died at ModuleNotFoundError for
+    exactly that reason until 2026-12-31.
+    """
+
+    def setUp(self):
+        # Both are process-wide, and this is what the function is for.
+        environment = patch.dict(os.environ, clear=False)
+        environment.start()
+        self.addCleanup(environment.stop)
+        path = list(sys.path)
+
+        def restore():
+            sys.path[:] = path
+
+        self.addCleanup(restore)
+
+    def workspace(self):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        install = root / 'install'
+        (install / 'share/ament_index/resource_index/packages').mkdir(parents=True)
+        version = f'python{sys.version_info.major}.{sys.version_info.minor}'
+        (install / 'lib' / version / 'site-packages').mkdir(parents=True)
+        (install / 'bin').mkdir()
+        return install
+
+    def test_the_packages_are_importable_from_this_process(self):
+        install = self.workspace()
+        ros_env.source_overlays(str(install))
+        packages = [p for p in sys.path if p.startswith(str(install))]
+        self.assertTrue(packages, sys.path[:4])
+        self.assertTrue(packages[0].endswith('site-packages'), packages)
+
+    def test_the_children_inherit_what_a_shell_would_have_exported(self):
+        install = self.workspace()
+        ros_env.source_overlays(str(install))
+        self.assertIn(str(install), os.environ['AMENT_PREFIX_PATH'])
+        self.assertIn(str(install / 'bin'), os.environ['PATH'])
+        self.assertIn(str(install), os.environ['PYTHONPATH'])
+
+    def test_a_workspace_that_is_not_on_this_machine_is_skipped(self):
+        before = dict(os.environ)
+        self.assertEqual(ros_env.source_overlays('~/no-such-workspace/install'), [])
+        self.assertEqual(dict(os.environ), before)
+
+    def test_a_workspace_that_was_never_built_is_an_error_worth_seeing(self):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        with self.assertRaises(RuntimeError):
+            ros_env.source_overlays(str(root))
+
+    def test_sourcing_twice_does_not_stack_the_paths_up(self):
+        install = self.workspace()
+        ros_env.source_overlays(str(install))
+        ros_env.source_overlays(str(install))
+        self.assertEqual(os.environ['AMENT_PREFIX_PATH'].count(str(install)), 1)
+        self.assertEqual(len([p for p in sys.path if p.startswith(str(install))]), 1)
+
+    def test_later_overlays_win_as_they_would_when_sourced_in_order(self):
+        first, second = self.workspace(), self.workspace()
+        ros_env.source_overlays(str(first), str(second))
+        prefixes = os.environ['AMENT_PREFIX_PATH'].split(os.pathsep)
+        self.assertLess(prefixes.index(str(second)), prefixes.index(str(first)))
+

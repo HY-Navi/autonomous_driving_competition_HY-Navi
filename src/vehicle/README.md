@@ -78,12 +78,12 @@ ros2 launch src/vehicle/finals.launch.py mode:=drive confirmed:=true
 |---|---|---|
 | `mode` | `preview` | `drive`여야 모터를 연다 |
 | `confirmed` | `false` | `mode:=drive`에 필요 |
-| `python` | 런치를 돌린 인터프리터 | `src`와 `rclpy`가 둘 다 보여야 한다 |
+| `python` | `mujoco` 환경, 안 되면 런치를 돌린 인터프리터 | `src`와 `rclpy`가 둘 다 보여야 한다 |
 | `lap1_speed` / `lap2_speed` / `cone_speed` | 각 랩의 기본값 | 구동 바이트 |
 | `no_signal` | `false` | 2랩이 신호등을 안 기다린다 |
 | `log` | 없음 | `<이름>-lap1.csv`, `<이름>-lap2.csv` |
 
-### 런치에서 조심할 세 가지
+### 런치에서 조심할 네 가지
 
 **`src`가 어디 있는가.** `ros2`는 콘솔 스크립트라 `sys.path[0]`이
 `/opt/ros/<distro>/bin`이고, 런치 파일은 importlib가 경로로 불러오므로
@@ -92,6 +92,27 @@ ros2 launch src/vehicle/finals.launch.py mode:=drive confirmed:=true
 ModuleNotFoundError로 터졌다 (2026-12-31 수정). 이제 런치 파일이
 `parents[2]`를 직접 `sys.path`에 넣는다. 자식 프로세스는 `cwd=ROOT`에서
 `python -m`으로 돌고 `-m`이 cwd를 넣어주므로 원래 문제가 없었다.
+
+**오버레이가 어디 있는가.** `import hanyang_finals`에는
+`~/hanyang_finals`가, 라이다 드라이버에는 `~/ros2_ws`가 필요하다. 둘 다
+`setup.bash`를 source 해야 들어오는데 로그인 셸은 그걸 안 한다. 그래서
+저장소로 `cd` 한 뒤에도
+
+```
+ModuleNotFoundError: No module named 'hanyang_finals'
+```
+
+로 터졌다 (2026-12-31 확인). 이제 런치 파일이 `ros_env.source_overlays`로
+`AMENT_PREFIX_PATH`·`PATH`·`LD_LIBRARY_PATH`·`PYTHONPATH`를 직접 세팅하고
+`sys.path`에도 넣는다. **source 세 줄을 미리 칠 필요가 없다.** 파이썬이
+bash를 source 할 수는 없으니 같은 일을 파이썬으로 하는 것이고,
+`LD_LIBRARY_PATH`만은 런치 프로세스 자신에게는 안 먹는다 — ld.so가 시작할
+때 한 번만 읽기 때문이다. 여기서 import하는 것 중에 그게 필요한 건 없고,
+센서 노드는 별도 프로세스라 환경에서 물려받는다.
+
+`/opt/ros/<distro>`는 일부러 뺐다. 그게 없으면 `ros2` 명령 자체가 없어서
+런치가 시작될 수조차 없다. 머신에 없는 워크스페이스는 건너뛰고, 있는데
+빌드가 안 돼 있으면 에러를 낸다.
 
 **Enter.** `ros2 launch`는 자식에게 stdin으로 파이프를 준다. `sys.stdin`을
 보는 코드는 런치 아래에서 키를 영영 못 받는다. 그래서 `lap_drive.operator_tty`
@@ -102,7 +123,22 @@ ModuleNotFoundError로 터졌다 (2026-12-31 수정). 이제 런치 파일이
 
 **어느 파이썬인가.** ROS와 `mujoco` 환경은 같은 인터프리터가 아니다.
 잘못된 쪽에서 돌리면 `src`나 `rclpy` 중 하나가 ModuleNotFoundError로
-터진다. 기본값은 런치를 돌린 인터프리터인데, `ros2`가 자기 셔뱅을 들고
-있어서 **`conda activate mujoco`를 해도 `/usr/bin/python3`**다. 그쪽에는
-rclpy가 있고 `src`를 읽으려면 numpy와 cv2가 더 필요하다. conda 환경에서
-두 랩을 돌리려면 `python:=$(which python)`을 준다.
+터진다. 런치를 돌린 인터프리터는 `mujoco`가 아니다 — `ros2`가 자기
+셔뱅을 들고 있어서 **`conda activate mujoco`를 해도 `/usr/bin/python3`**다.
+게다가 차의 맨 ssh 셸에는 conda 초기화가 안 돼 있어서 `conda activate
+mujoco`가 `command not found`로 떨어진다.
+
+그래서 `interpreter()`가 `~/miniforge3/envs/mujoco/bin/python`을 찾아보고,
+**그게 `rclpy`·`numpy`·`cv2`를 실제로 import할 수 있을 때만** 쓴다.
+mujoco 환경은 rclpy를 자기 site-packages가 아니라 PYTHONPATH로 보기
+때문에, 위의 오버레이가 잡혔는지와 인터프리터가 Humble이 빌드된 3.10인지에
+달려 있다. 추측이 틀리면 되던 주행이 출발선에서 ModuleNotFoundError가
+되므로, 확인에 실패하면 런치를 돌린 인터프리터로 되돌아간다.
+
+`/usr/bin/python3`는 궁여지책이 아니다. 2026-12-31 차에서 측정했을 때
+rclpy·numpy·cv2를 다 import했고 `finals_drive`를 센서 대기까지 끌고 갔다.
+mujoco 패키지 자체는 차에 안 깔려 있고 `src/vehicle` 밑에서 import하는
+곳도 없다.
+
+어느 쪽이 뽑혔는지는 런치가 한 줄로 찍는다. 직접 고르려면
+`python:=$(which python)`이나 `python:=/usr/bin/python3`을 준다.

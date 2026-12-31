@@ -70,6 +70,70 @@ def develop_paths(prefix):
     return found[::-1]
 
 
+def python_paths(prefixes):
+    """PYTHONPATH entries a list of colcon prefixes asks for, in setup.bash order.
+
+    Develop paths first, as sourcing the package's own setup.bash orders them: on
+    the car that puts build/hanyang_finals ahead of the install prefix's
+    site-packages, which is where `hanyang_finals.motor` actually lives.
+    """
+    version = f'{sys.version_info.major}.{sys.version_info.minor}'
+    return ([p for prefix in prefixes for p in develop_paths(prefix)]
+            + [p / base / f'python{version}' / packages for p in prefixes
+               for base in ('local/lib', 'lib')
+               for packages in ('site-packages', 'dist-packages')])
+
+
+def _prepend(env, key, paths):
+    """Put existing directories at the front of a PATH-like variable, no repeats."""
+    values = [str(p) for p in paths if p.is_dir()]
+    values.extend(filter(None, env.get(key, '').split(os.pathsep)))
+    env[key] = os.pathsep.join(dict.fromkeys(values))
+
+
+def source_overlays(*overlays):
+    """What `source <overlay>/setup.bash` does, for this process and its children.
+
+    A Python launch file cannot source a shell script, and by the time it runs,
+    `import hanyang_finals` has to work already. So this does the part that
+    matters: it puts the overlays' Python packages on `sys.path` for the import
+    happening here, and the same paths plus AMENT_PREFIX_PATH, PATH and
+    LD_LIBRARY_PATH into `os.environ`, which every process started afterwards
+    inherits. That covers the sensor nodes, which are separate processes.
+
+    LD_LIBRARY_PATH cannot be fixed for THIS process, because ld.so reads it at
+    startup; `ensure_ros` re-executes for that reason. Nothing imported here
+    needs it, and the children get it from the environment, so re-executing a
+    launch file is not worth the surprise.
+
+    `/opt/ros/<distro>` is deliberately not included: without it there is no
+    `ros2` command to have started this, so it is already in the environment.
+
+    An overlay that is not on the machine is skipped, so one missing workspace
+    does not stop a launch that did not need it. An overlay that is there but
+    was never built still raises, because that is a mistake worth seeing.
+
+    Later overlays take precedence, matching the order they would be sourced in.
+    Returns the prefixes it added.
+    """
+    prefixes = [p for overlay in reversed(overlays)
+                if Path(overlay).expanduser().is_dir()
+                for p in _prefixes(overlay)]
+    if not prefixes:
+        return prefixes
+    arch = sysconfig.get_config_var('MULTIARCH')
+    _prepend(os.environ, 'AMENT_PREFIX_PATH', prefixes)
+    _prepend(os.environ, 'PATH', (p / 'bin' for p in prefixes))
+    _prepend(os.environ, 'LD_LIBRARY_PATH',
+             (p / 'lib' / suffix for p in prefixes for suffix in ('', arch or '')))
+    found = python_paths(prefixes)
+    _prepend(os.environ, 'PYTHONPATH', found)
+    for entry in reversed([str(p) for p in found if p.is_dir()]):
+        if entry not in sys.path:
+            sys.path.insert(0, entry)
+    return prefixes
+
+
 def ros_environment(*, overlays=()):
     """Build an environment for subprocesses. Later workspaces take precedence."""
     env = os.environ.copy()
@@ -84,20 +148,11 @@ def ros_environment(*, overlays=()):
         raise RuntimeError(f'{root}를 찾지 못했습니다. Jazzy는 Python 3.12, Humble은 3.10을 사용하세요.')
     prefixes = [p for overlay in reversed(overlays) for p in _prefixes(overlay)] + [root]
     arch = sysconfig.get_config_var('MULTIARCH')
-
-    def prepend(key, paths):
-        values = [str(p) for p in paths if p.is_dir()]
-        values.extend(filter(None, env.get(key, '').split(os.pathsep)))
-        env[key] = os.pathsep.join(dict.fromkeys(values))
-
-    prepend('AMENT_PREFIX_PATH', prefixes)
-    prepend('PATH', (p / 'bin' for p in prefixes))
-    prepend('LD_LIBRARY_PATH', (p / 'lib' / suffix for p in prefixes for suffix in ('', arch or '')))
-    # Develop paths first, as sourcing the package's own setup.bash orders them.
-    prepend('PYTHONPATH', [p for prefix in prefixes for p in develop_paths(prefix)]
-            + [p / base / f'python{version}' / packages for p in prefixes
-               for base in ('local/lib', 'lib')
-               for packages in ('site-packages', 'dist-packages')])
+    _prepend(env, 'AMENT_PREFIX_PATH', prefixes)
+    _prepend(env, 'PATH', (p / 'bin' for p in prefixes))
+    _prepend(env, 'LD_LIBRARY_PATH',
+             (p / 'lib' / suffix for p in prefixes for suffix in ('', arch or '')))
+    _prepend(env, 'PYTHONPATH', python_paths(prefixes))
     env.update(ROS_DISTRO=distro, ROS_VERSION='2', ROS_PYTHON_VERSION='3')
     if distro == 'jazzy':
         if 'ROS_LOCALHOST_ONLY' not in env:

@@ -176,6 +176,34 @@ class LaunchFileImportTest(unittest.TestCase):
         self.assertLess(self.index_of('parents[2]'),
                         self.index_of('sys.path.insert'))
 
+    def test_the_overlays_are_sourced_before_the_package_is_imported(self):
+        """`import hanyang_finals` is what the overlays are there for.
+
+        It has to work while this file is being loaded, so an environment
+        handed to a child is no use. Sourcing after the import would read as
+        if it worked and fail every time.
+        """
+        self.assertLess(self.index_of('source_overlays('),
+                        self.index_of('from hanyang_finals'))
+
+    def test_the_workspaces_it_sources_are_the_ones_on_the_car(self):
+        overlays = self.lines[self.index_of('OVERLAYS = ')]
+        self.assertIn('ros2_ws', overlays)
+        self.assertIn('hanyang_finals', overlays)
+
+    def test_the_interpreter_is_resolved_rather_than_assumed(self):
+        """A conda python that cannot import rclpy must not win by default.
+
+        Guessing wrong turns a run that works into ModuleNotFoundError at the
+        start line, so `interpreter` probes before it returns the environment.
+        """
+        source = '\n'.join(self.lines)
+        self.assertIn('import rclpy, numpy, cv2', source)
+        self.assertLess(self.index_of('def interpreter'),
+                        self.index_of("DeclareLaunchArgument('python'"))
+        self.assertIn('interpreter()',
+                      self.lines[self.index_of("DeclareLaunchArgument('python'")])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -11,39 +11,45 @@ The camera and the lidar come up through hanyang_finals.sensor_launch, the
 same path src/checks/single_sensor.launch.py uses, so the retry logic and
 the driver arguments are the competition package's and not a second copy.
 
-THREE THINGS THIS FILE HAS TO GET RIGHT, all of which bite silently:
+FOUR THINGS THIS FILE HAS TO GET RIGHT, all of which bite silently:
 
   * Where `src` is. See the sys.path line below: `ros2` is a console script
     and the repository root is not on the path, so this file cannot import
     from `src` without putting it there.
+
+  * Where the overlays are. `import hanyang_finals` needs ~/hanyang_finals
+    on the path, and the sensor drivers need ~/ros2_ws. Both come from
+    sourcing a setup.bash, which a login shell does not do, so the run died
+    at `ModuleNotFoundError: No module named 'hanyang_finals'` unless three
+    source lines were typed first. `source_overlays` below does that part in
+    Python; see src/checks/ros_env.py.
 
   * Enter. `ros2 launch` gives its children a pipe for stdin, so a child
     that watches sys.stdin never sees the key that starts lap 1. The runner
     reads the controlling terminal by name instead; see lap_drive's
     `operator_tty`. `emulate_tty` below is about the child's OUTPUT, so that
     prints arrive a line at a time rather than in one lump at the end.
+
   * Which python. ROS and the `mujoco` environment are not the same
     interpreter, and `python -m src.vehicle.finals_drive` under the wrong
-    one fails with ModuleNotFoundError for either `src` or `rclpy`. It
-    defaults to the interpreter running this launch file, which is NOT the
-    activated environment: `ros2` carries its own shebang, so sys.executable
-    here is /usr/bin/python3 even after `conda activate mujoco`. That one
-    does have rclpy, and needs numpy and cv2 on top to import `src`. Pass
-    `python:=$(which python)` to run the laps under the conda environment
-    instead, which is how every other module in this repository is run.
+    one fails with ModuleNotFoundError for either `src` or `rclpy`. The
+    interpreter running this file is NOT the activated environment: `ros2`
+    carries its own shebang, so sys.executable here is /usr/bin/python3 even
+    after `conda activate mujoco`. `interpreter` below picks the one that
+    works and says which it picked; `python:=` overrides it.
 
 The command itself is built by finals_drive.runner_command, not here: an
 unset LaunchConfiguration substitutes to an empty string, which is still an
 argv element, and argparse stops on it after the sensors have come up.
 """
+import subprocess
 import sys
 from pathlib import Path
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction
+from launch.actions import (DeclareLaunchArgument, ExecuteProcess, LogInfo,
+                            OpaqueFunction)
 from launch.substitutions import LaunchConfiguration
-
-from hanyang_finals.sensor_launch import sensor_arguments, start_sensors
 
 ROOT = Path(__file__).resolve().parents[2]
 # `src` on the path before importing from it. `ros2` is a console script, so
@@ -56,20 +62,69 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.checks.ros_env import source_overlays  # noqa: E402
+
+# The workspaces a shell would have sourced. ~/ros2_ws carries the lidar
+# driver, ~/hanyang_finals the sensor launch and the motor. /opt/ros is left
+# out on purpose: without it there is no `ros2` command to have started this.
+OVERLAYS = ('~/ros2_ws/install', '~/hanyang_finals/install')
+PREFIXES = source_overlays(*OVERLAYS)
+
+from hanyang_finals.sensor_launch import sensor_arguments, start_sensors  # noqa: E402
 from src.vehicle.finals_drive import runner_command  # noqa: E402
+
+# Where `conda activate mujoco` would have pointed. Resolved rather than
+# trusted; see `interpreter`.
+CONDA_PYTHON = '~/miniforge3/envs/mujoco/bin/python'
 
 ARGUMENTS = ('camera_topic', 'lidar_topic', 'mode', 'confirmed', 'python',
              'lap1_speed', 'lap2_speed', 'cone_speed', 'bay_speed',
              'no_signal', 'log')
 
 
+def interpreter():
+    """The interpreter the laps run under, preferring the `mujoco` environment.
+
+    AGENTS.md puts every module in this repository in that environment, and
+    `python:=$(which python)` was the way to say so by hand - one more thing to
+    remember at the start line, and `conda` is not even initialised in a plain
+    ssh shell on the car, so `conda activate mujoco` there answers `command not
+    found`. This looks for the environment itself instead.
+
+    It is checked and not assumed, because the environment only works here if it
+    can see rclpy, which it gets from PYTHONPATH rather than from its own
+    site-packages: that depends on the overlays above and on the interpreter
+    being the 3.10 that Humble was built against. A wrong guess would turn a run
+    that works into ModuleNotFoundError at the start line, so when the check
+    fails this falls back to the interpreter running the launch file.
+
+    /usr/bin/python3 is a real fallback and not a last resort: measured on the
+    car 2026-12-31, it imports rclpy, numpy and cv2 and carried finals_drive all
+    the way to the sensor wait. mujoco itself is not installed on the car and
+    nothing under src/vehicle imports it.
+    """
+    found = Path(CONDA_PYTHON).expanduser()
+    if not found.is_file():
+        return sys.executable
+    try:
+        probe = subprocess.run([str(found), '-c', 'import rclpy, numpy, cv2'],
+                               capture_output=True, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return sys.executable
+    return str(found) if probe.returncode == 0 else sys.executable
+
+
 def start_run(context, *args, **kwargs):
     values = {name: LaunchConfiguration(name).perform(context)
               for name in ARGUMENTS}
-    return [ExecuteProcess(
-        cmd=runner_command(values, python=values['python'],
-                           module='src.vehicle.finals_drive'),
-        cwd=str(ROOT), output='screen', emulate_tty=True)]
+    return [
+        LogInfo(msg=f'인터프리터 {values["python"]} · 오버레이 '
+                    f'{", ".join(str(p) for p in PREFIXES) or "없음"}'),
+        ExecuteProcess(
+            cmd=runner_command(values, python=values['python'],
+                               module='src.vehicle.finals_drive'),
+            cwd=str(ROOT), output='screen', emulate_tty=True),
+    ]
 
 
 def generate_launch_description():
@@ -85,7 +140,7 @@ def generate_launch_description():
         DeclareLaunchArgument('no_signal', default_value='false',
                               choices=['true', 'false'],
                               description='2랩이 신호등을 기다리지 않는다'),
-        DeclareLaunchArgument('python', default_value=sys.executable,
+        DeclareLaunchArgument('python', default_value=interpreter(),
                               description='src와 rclpy가 둘 다 보이는 인터프리터'),
         DeclareLaunchArgument('lap1_speed', default_value=''),
         DeclareLaunchArgument('lap2_speed', default_value=''),
