@@ -794,3 +794,62 @@ class DividerGateTest(unittest.TestCase):
         self.assertAlmostEqual(finder.row_width(self.lines(bev, 0.0)), 0.035,
                                delta=0.006)
         self.assertLess(finder.row_width(self.speckle(bev, 0.0)), 0.010)
+
+
+class CornerHoldArmingTest(unittest.TestCase):
+    """What may start an odometry hold, after one started on the passing bay.
+
+    2026-12-31, 5.77 m into the first real lap: entering the two lane section
+    the finder read the bay as a bend, a right hand angle went in as the peak,
+    and the hold took 0.345 rad of right lock - steering byte 130, which is
+    what the log shows - and drove off the mat. Every corner on this loop is a
+    left turn, and nothing bends where the divider is painted, so both of those
+    were answerable before the wheel moved.
+    """
+
+    def lane(self, valid, curvature, *, divider=False):
+        return dict(valid=valid, error=0.0, forward=0.78, curvature=curvature,
+                    across=0.0, heading=0.0, divider=divider)
+
+    def arm(self, car, steering, *, divider=False):
+        """Round a corner with the wheel over, then lose the lane."""
+        for _ in range(3):
+            car.update(self.lane(True, 1.5, divider=divider), 1 / 30)
+            car.steering = steering
+        car.update(self.lane(False, 0.0, divider=divider), 1 / 30)
+        return car.hold
+
+    def test_a_left_corner_still_holds(self):
+        car = PurePursuit(0.270, corner_hold=True)
+        self.assertIsNotNone(self.arm(car, +0.30))
+        self.assertGreater(car.hold['steer'], 0, '좌회전인데 우측으로 물었다')
+
+    def test_a_right_hand_reading_never_starts_one(self):
+        car = PurePursuit(0.270, corner_hold=True)
+        self.assertIsNone(self.arm(car, -0.30))
+
+    def test_a_track_that_turns_both_ways_still_holds_either_side(self):
+        car = PurePursuit(0.270, corner_hold=True, turn_sign=0)
+        self.assertIsNotNone(self.arm(car, -0.30))
+        self.assertLess(car.hold['steer'], 0)
+
+    def test_the_divider_keeps_the_two_lane_section_from_arming(self):
+        car = PurePursuit(0.270, corner_hold=True)
+        self.assertIsNone(self.arm(car, +0.30, divider=True))
+
+    def test_a_hold_under_way_is_left_to_finish(self):
+        """Blocking the start is the fix; killing a live hold mid corner is not."""
+        car = PurePursuit(0.270, corner_hold=True)
+        self.assertIsNotNone(self.arm(car, +0.30))
+        car.update(self.lane(False, 0.0, divider=True), 1 / 30)
+        self.assertIsNotNone(car.hold)
+
+    def test_the_bay_curvature_that_caused_it_arms_nothing_now(self):
+        """Curvature 1.2 to 5.0 reads as valid and used to arm from the bay."""
+        car = PurePursuit(0.270, corner_hold=True)
+        for _ in range(3):
+            car.update(self.lane(True, 4.0, divider=True), 1 / 30)
+            car.steering = -0.30
+        car.update(self.lane(False, 0.0, divider=True), 1 / 30)
+        self.assertIsNone(car.hold)
+        self.assertEqual(car.peak_steer, 0.0)

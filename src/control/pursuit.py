@@ -31,7 +31,7 @@ class PurePursuit:
                  jump_frames=3, lost_speed=97, steer_scale=1.06,
                  corner_hold=True, corner_steer=0.345, corner_angle=math.pi / 2,
                  corner_curvature=1.20, corner_start_steer=0.12, corner_distance=1.9,
-                 arm_seconds=9.0, rearm_seconds=2.0, recover_frames=5,
+                 arm_seconds=9.0, rearm_seconds=2.0, recover_frames=5, turn_sign=1,
                  straight_curvature=0.50, hold_gain=0.6, hold_trim=0.08,
                  entry_bias=0.0, creep_speed=0.05):
         self.wheelbase, self.max_steer = wheelbase, max_steer
@@ -44,6 +44,16 @@ class PurePursuit:
         self.corner_start_steer, self.corner_distance = corner_start_steer, corner_distance
         self.arm_seconds, self.rearm_seconds = arm_seconds, rearm_seconds
         self.recover_frames = recover_frames
+        # Which way the track turns: +1 all left, -1 all right, 0 both ways.
+        # The ORDA loop is driven anticlockwise and every one of its four
+        # corners is a left turn, so a hold that wants to steer right is reading
+        # something that is not a corner. On 2026-12-31 one did: entering the
+        # two lane section the finder locked onto the passing bay, a right hand
+        # angle went in as the peak, and the car held 0.345 rad of right lock -
+        # steering byte 130, which is what the log shows - until it left the mat
+        # 5.77 m into the lap. Steering is positive to the left, as the byte
+        # conversion in src/control/command.py has it.
+        self.turn_sign = turn_sign
         self.straight_curvature = straight_curvature
         self.hold_gain, self.hold_trim = hold_gain, hold_trim
         self.entry_bias, self.creep_speed = entry_bias, creep_speed
@@ -129,6 +139,13 @@ class PurePursuit:
             return False
         curvature = lane.get('curvature', 0.0) if lane['valid'] else 0.0
         if self.hold is None:
+            # Nothing bends where the divider is painted. It runs the length of
+            # the bottom straight and nowhere else, so a curvature reading there
+            # is the passing bay being read as a bend, not a corner arriving.
+            # Letting it arm cost a run: see turn_sign above. A hold already
+            # under way is left to finish on its own terms.
+            if lane.get('divider'):
+                return False
             armed = self.clock <= self.armed_until
             if curvature >= self.corner_curvature and self.clock >= self.rearm_at:
                 if not armed:
@@ -150,7 +167,13 @@ class PurePursuit:
             # off the mat. Below the gate the larger magnitude simply wins.
             locked = abs(self.peak_steer) >= self.corner_start_steer
             same_way = not locked or self.steering * self.peak_steer > 0
-            if armed and same_way and abs(self.steering) > abs(self.peak_steer):
+            # And the way the track turns, which the sign rule above cannot
+            # supply: it keeps one corner consistent, but the first reading of
+            # a corner sets what it is consistent with, so a misread arriving
+            # first takes the whole hold with it. On a loop that only ever
+            # turns one way that first reading is checkable.
+            on_track = not self.turn_sign or self.steering * self.turn_sign > 0
+            if armed and same_way and on_track and abs(self.steering) > abs(self.peak_steer):
                 self.peak_steer = self.steering
             if lane['valid'] or not armed or abs(self.peak_steer) < self.corner_start_steer:
                 return False
