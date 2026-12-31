@@ -26,16 +26,21 @@ import numpy as np
 #
 # The mat reads V 113 to 119 near the car and brightens to 136 to 148 at the
 # far end of the grid, which is why the far half went solid. The paint is 255
-# throughout. Raising the floor to 200 costs the paint 0.4% of its pixels and
-# takes the far mat from 34.4% to 3.3%, and the grid from 22622 px to 4503,
-# against the 5600 two 0.035 m lines should make.
+# throughout. Raising the floor to 200 took the far mat from 34.4% to 3.3% and
+# the grid from 22622 px to 4503, against the 5600 two 0.035 m lines should make.
 #
 # That was the whole of the false finish: the stop line watcher counts
 # crossings in this grid, and on a grid that is a third blob it found a
 # checkerboard 6.79 m into a 19.3 m lap and stopped the car. The two frames
 # the approach fired on read `right` at +0.22 and +0.18 before and
 # `leftright` at -0.16 and -0.11 after.
-WHITE = (np.array([0, 0, 200]), np.array([180, 70, 255]))
+#
+# But 200 was only right for the light it was measured in, and the finals hall
+# is not this one. `paint_masks` sets the floor from each frame instead and
+# keeps these two as its bounds: WHITE[0][2] is where it may not go below.
+WHITE = (np.array([0, 0, 150]), np.array([180, 70, 255]))
+WHITE_KEEP = 4.0        # per cent of the frame the white mask aims to take
+WHITE_FLOOR = 150       # V the per-frame floor never goes below: bare mat tops out at 148
 YELLOW = (np.array([18, 90, 90]), np.array([38, 255, 255]))
 
 
@@ -155,9 +160,32 @@ class BirdsEye:
 
 
 def paint_masks(bgr):
-    """Split a BGR frame into white and yellow paint masks."""
+    """Split a BGR frame into white and yellow paint masks.
+
+    The white floor follows the frame rather than sitting at a number measured
+    in one hall's light. Paint is saturated: V 255 pixels are a steady 6.3% of
+    the frame on the drive and 7.0% on the push, so the brightest WHITE_KEEP
+    percent is the paint and nothing else, whatever the exposure. WHITE_FLOOR
+    holds it above bare mat, which reads 113 near the car and 148 at the far end
+    of the grid.
+
+    Measured on both sets of frames, with the light scaled to stand in for a
+    hall lit differently, by how often a lane is found at all and how near the
+    two lines sit to the 73 px a 0.365 m lane is in the grid:
+
+                            x0.6                x1.0                x1.5
+        fixed 200      0% valid    -       93% valid  2.3    98% valid 10.2
+        this mask     93% valid  1.6       93% valid  1.6    91% valid  2.4
+
+    A fixed floor is blind a fifth of the way down and takes in mat and hall
+    floor a half up, where the grid went from 4503 px to 48037 against the
+    5600 two 0.035 m lines should make. This one holds 2093 to 5979.
+    """
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
-    return cv2.inRange(hsv, *WHITE), cv2.inRange(hsv, *YELLOW)
+    floor = max(np.percentile(hsv[:, :, 2], 100 - WHITE_KEEP), WHITE_FLOOR)
+    low = WHITE[0].copy()
+    low[2] = floor
+    return cv2.inRange(hsv, low, WHITE[1]), cv2.inRange(hsv, *YELLOW)
 
 
 class LaneFinder:

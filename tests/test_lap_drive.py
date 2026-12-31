@@ -626,12 +626,50 @@ class PaintMaskTest(unittest.TestCase):
         for value in (121, 134, 140):
             self.assertEqual(self.taken(value), 0.0, f'바닥 V={value}를 차선으로 봤다')
 
-    def test_there_is_room_left_under_the_paint(self):
-        """Not so tight that a dimmer hall loses the line. The floor sits well
-        above the 148 the mat reached and well under the 255 paint reads."""
-        from src.perception.lane import WHITE
-        self.assertGreater(WHITE[0][2], 160)
-        self.assertLess(WHITE[0][2], 230)
+    def scene(self, paint=255, mat=118):
+        """Two painted lines on bare mat, which is what a band of the grid is."""
+        hsv = np.zeros((20, 20, 3), np.uint8)
+        hsv[:, :, 2] = mat
+        hsv[:, 4, 2] = hsv[:, 15, 2] = paint
+        return cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+
+    def lit(self, k, mat=118):
+        """The same scene under k times the light, as a longer exposure gives."""
+        from src.perception.lane import paint_masks
+        scene = self.scene(min(int(255 * k), 255), min(int(mat * k), 255))
+        white, _ = paint_masks(scene)
+        return white
+
+    def test_the_floor_sits_between_the_mat_and_the_paint_of_a_dimmer_hall(self):
+        """The mat tops out at 148 at the far end of the grid, so the floor must
+        clear it. It must also stay under the 153 paint reads once the hall is
+        a third dimmer, or a dimmer hall is a blind one."""
+        from src.perception.lane import WHITE_FLOOR
+        self.assertGreater(WHITE_FLOOR, 148)
+        self.assertLessEqual(WHITE_FLOOR, 153)
+
+    def test_the_same_lines_are_taken_whatever_the_hall_is_lit_to(self):
+        """A floor that follows the frame finds the paint and nothing else from a
+        third dimmer to half again brighter. Measured on both sets of frames, a
+        fixed 200 found no lane at all at 0.6 and took in mat and hall floor at
+        1.5, where the grid went from 4503 px to 48037."""
+        for k in (0.6, 0.8, 1.0, 1.25, 1.5):
+            taken = self.lit(k)
+            columns = sorted(set(taken.nonzero()[1]))
+            self.assertEqual(columns, [4, 15], f'빛 ×{k}에서 잡은 열이 다르다')
+
+    def test_a_brighter_mat_is_still_not_paint(self):
+        """At 1.5 the far mat reads 222, past any fixed floor that leaves room
+        for a dimmer hall. The frame's own brightest pixels settle it instead."""
+        taken = self.lit(1.5, mat=148)
+        self.assertEqual(sorted(set(taken.nonzero()[1])), [4, 15])
+
+    def test_the_mask_takes_about_what_it_is_asked_for(self):
+        """WHITE_KEEP is the share of the frame the floor aims to leave, so a
+        frame of nothing but mat yields nothing rather than its brightest few."""
+        from src.perception.lane import WHITE_KEEP
+        self.assertLess(WHITE_KEEP, 10)
+        self.assertEqual(self.taken(140), 0.0)
 
 
 if __name__ == '__main__':
