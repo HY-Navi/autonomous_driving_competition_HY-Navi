@@ -316,6 +316,14 @@ class LapRun:
         return self.state == 'stopped'
 
     @property
+    def stop_reason(self):
+        if self.stopped:
+            return '도착지 정지'
+        if self.state == 'distance_limit':
+            return '체커보드 미확인 · 주행 거리 한계'
+        return None
+
+    @property
     def travelled(self):
         """Metres the finish line thinks the car has covered, 0 without one.
 
@@ -542,10 +550,8 @@ def drive(args):
                               + (f'  주행 {run.travelled:5.2f} m  {run.state}'
                                  if finish is not None else ''), flush=True)
                         report_at = tick + 0.5
-                    if run.stopped:
-                        # The finish line has already clamped the speed to 90 and
-                        # watched the car settle; the neutral ramp below follows.
-                        stopped_by = '도착지 정지'
+                    if run.stop_reason is not None:
+                        stopped_by = run.stop_reason
                         break
                     time.sleep(max(0.0, tick + PERIOD - time.monotonic()))
                 for pair in run.limiter.neutral_steps():
@@ -683,11 +689,13 @@ def build_parser():
                              '(기본값은 속도에 맞춰 자동: 98이면 158초, 94면 302초)')
     parser.add_argument('--finish', action='store_true',
                         help='한 바퀴 뒤 체커보드와 흰 선 사이에서 스스로 멈춘다')
-    parser.add_argument('--arm-distance', type=float, default=5.0,
-                        help='이만큼 달리기 전에는 체커보드를 찾지 않는다 m (기본 5). '
-                             '출발선 통과만 걸러내면 되므로 짧다. src/control/finish.py 참고')
+    # The real car entered approach at 6.134 m in finals-lap1-4.csv.
+    # Leave room for speed estimation error before the finish at ~19.3 m.
+    parser.add_argument('--arm-distance', type=float, default=12.0,
+                        help='체커보드 접근 판정을 허용할 추정 주행 거리 m (기본 12)')
     parser.add_argument('--lap-distance', type=float, default=19.6,
-                        help='한 바퀴로 보는 거리 m. 체커보드를 못 보면 이 거리로 멈춘다 (기본 19.6)')
+                        help='한 바퀴로 보는 거리 m. 체커보드를 못 보면 '
+                             '이 거리 + 2.5 m에서 중단한다 (기본 19.6)')
     parser.add_argument('--slow-corners', action='store_true',
                         help='코너에서 속도 바이트를 94.5까지 줄인다. 기본은 끔 — '
                              '차선 추종은 lookahead_max로 코너를 잡고, 줄인 바이트가 '

@@ -119,8 +119,14 @@ class FinishLine:
     def update(self, crossings, dt, velocity):
         """One 30 Hz step. Returns (speed byte or None, state)."""
         self.travelled += abs(velocity) * dt
-        if self.state == 'stopped':
+        if self.state in ('stopped', 'distance_limit'):
             return SPEED_STOP, self.state
+        if (self.to_checker is None
+                and self.travelled >= self.lap_distance + self.overrun):
+            self.state = 'distance_limit'
+            return SPEED_STOP, self.state
+        if not self.armed:
+            return None, self.state
 
         # Carry the last reading forward on odometry, then correct it with the
         # camera whenever a marking is actually in frame.
@@ -128,7 +134,7 @@ class FinishLine:
             self.to_checker -= abs(velocity) * dt
         seen = self.sighting(crossings)
         self.run = self.run + 1 if seen is not None else 0
-        if self.armed and seen is not None:
+        if seen is not None:
             if self.state != 'approach':
                 # Entry: only a run of consecutive sightings gets in, which is
                 # what keeps the junction and the right straight's white bar out.
@@ -137,12 +143,6 @@ class FinishLine:
             elif self.to_checker is None or abs(seen - self.to_checker) < 0.35:
                 self.to_checker = seen
 
-        if self.to_checker is None:
-            # Never saw the markings. Do not start another lap: stop on odometry.
-            if self.armed and self.travelled >= self.lap_distance + self.overrun:
-                self.state = 'stopped'
-                return SPEED_STOP, self.state
-            return None, self.state
         if self.state != 'approach':
             return None, self.state
 

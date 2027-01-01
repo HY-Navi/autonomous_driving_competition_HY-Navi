@@ -88,7 +88,7 @@ def drive(*, seconds=180.0, image=None, margin=0.6, section=None, quiet=False):
                   f'{clock:6.2f} s   x {x:+.3f}  y {y:+.3f}')
         path.append((x, y))
         trace.append((clock, speed, velocity, zone_state))
-        if state == 'stopped':
+        if state in ('stopped', 'distance_limit'):
             break
     else:
         print(f'gave up after {seconds:.0f} s without finishing')

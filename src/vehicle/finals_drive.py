@@ -213,15 +213,18 @@ class FrameSaver:
         self.due = now + self.every
 
 
+def lap1_outcome(run):
+    reason = run.stop_reason
+    return (reason, run.stopped) if reason is not None else None
+
+
 def run_loop(*, node, rclpy, send, run, step, finished, blind_limit,
              blind_now, limit, scan_timeout, latest, label, save=None,
              tag=None):
     """One lap. Returns (why it ended, seconds, whether it ended well).
 
-    The two laps differ in what they read, when a blind run is fatal and what
-    counts as finishing, so those arrive as arguments. Everything else - the
-    clock, the operator's Enter, the sensor watchdogs, the half second report
-    - is the same for both and is written once.
+    `finished` returns (reason, success) for a terminal state, or None.
+    Both laps share the clock, operator input, sensor watchdogs and reporting.
     """
     started = report_at = time.monotonic()
     print(f'{label} 출발', flush=True)
@@ -247,8 +250,9 @@ def run_loop(*, node, rclpy, send, run, step, finished, blind_limit,
         if save is not None:
             save(tag, latest['frame'], run, tick)
         done = finished(run)
-        if done:
-            return f'{label} {done}', elapsed, True
+        if done is not None:
+            reason, success = done
+            return f'{label} {reason}', elapsed, success
         if tick >= report_at:
             row = run.rows[-1] if run.rows else None
             if row is not None:
@@ -300,7 +304,7 @@ def drive(args):
                 results.append(run_loop(
                     node=node, rclpy=rclpy, send=send, run=lap1, latest=latest,
                     step=lambda t: lap1.step(latest['frame'], t),
-                    finished=lambda r: '도착지 정지' if r.stopped else None,
+                    finished=lap1_outcome,
                     blind_limit=one.blind_limit, blind_now=lambda r: True,
                     limit=one.seconds, scan_timeout=None, label='1랩',
                     save=saver, tag='lap1'))
@@ -315,7 +319,7 @@ def drive(args):
                         latest=latest,
                         step=lambda t: lap2.step(latest['frame'],
                                                  latest['scan'], t),
-                        finished=lambda r: ('체커보드 통과'
+                        finished=lambda r: (('체커보드 통과', True)
                                             if r.finished else None),
                         blind_limit=two.blind_limit,
                         # Inside the corridor there is no paint to find and

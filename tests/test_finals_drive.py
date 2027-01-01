@@ -7,7 +7,7 @@ import numpy as np
 
 from src.vehicle import lap_drive
 from src.vehicle.finals_drive import (
-    FrameSaver, build_parser, lap_arguments, runner_command)
+    FrameSaver, build_parser, lap1_outcome, lap_arguments, runner_command)
 
 LAUNCH = dict(camera_topic='/camera/image_raw', lidar_topic='/scan',
               mode='preview', confirmed='false', no_signal='false',
@@ -108,6 +108,38 @@ class LapArgumentsTest(unittest.TestCase):
         self.assertFalse(two.no_signal)
         _, waived = self.split(['--preview', '--no-signal'])
         self.assertTrue(waived.no_signal)
+
+
+class Lap1OutcomeTest(unittest.TestCase):
+    def test_false_checkerboard_near_the_first_corner_cannot_end_the_lap(self):
+        one, _ = lap_arguments(build_parser().parse_args(['--preview']))
+        _, _, _, finish = lap_drive.build_controller(one)
+        checker = [dict(forward=0.8, length=0.10, fill=0.51)]
+        finish.travelled = 6.1
+        for _ in range(90):
+            self.assertEqual(finish.update(checker, 1 / 30, 0.2563), (None, 'lap'))
+        self.assertEqual(finish.run, 0)
+
+        finish.travelled = 19.0
+        for _ in range(finish.confirm_frames):
+            _, state = finish.update(checker, 1 / 30, 0.2563)
+        self.assertEqual(state, 'approach')
+
+    def test_only_a_finish_line_stop_allows_lap_two(self):
+        one, _ = lap_arguments(build_parser().parse_args(['--preview']))
+        finder, _, driver, finish = lap_drive.build_controller(one)
+        run = lap_drive.LapRun(finder, driver, finish=finish)
+        self.assertIsNone(lap1_outcome(run))
+
+        finish.travelled = finish.lap_distance + finish.overrun
+        for _ in range(2):
+            speed, run.state = finish.update([], 1 / 30, 0.2563)
+            self.assertEqual(speed, lap_drive.SPEED_STOP)
+            self.assertEqual(run.state, 'distance_limit')
+            self.assertFalse(lap1_outcome(run)[1])
+
+        run.state = 'stopped'
+        self.assertTrue(lap1_outcome(run)[1])
 
 
 class ParserTest(unittest.TestCase):

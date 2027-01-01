@@ -117,7 +117,7 @@ def drive(*, seconds=120.0, image=None, quiet=False, base_speed=None,
         if watch:
             next_frame += 1 / HZ
             time.sleep(max(0.0, next_frame - time.monotonic()))
-        if state == 'stopped':
+        if state in ('stopped', 'distance_limit'):
             break
     else:
         print(f'gave up after {seconds:.0f} s without finishing')
