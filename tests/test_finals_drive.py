@@ -13,6 +13,7 @@ LAUNCH = dict(camera_topic='/camera/image_raw', lidar_topic='/scan',
               mode='preview', confirmed='false', no_signal='false',
               lap1_speed='', lap2_speed='', cone_speed='',
               bay_speed='', log='', save='', save_every='')
+RUN_ID = '20270102-153045'
 
 
 class RunnerCommandTest(unittest.TestCase):
@@ -75,9 +76,11 @@ class LapArgumentsTest(unittest.TestCase):
         self.assertGreater(slow.seconds, fast.seconds)
 
     def test_one_log_name_becomes_two(self):
-        one, two = self.split(['--preview', '--log', 'results/finals'])
-        self.assertEqual(one.log, 'results/finals-lap1.csv')
-        self.assertEqual(two.log, 'results/finals-lap2.csv')
+        command = runner_command(dict(LAUNCH, log='results/finals',
+                                      run_id=RUN_ID), python='py')
+        one, two = self.split(command[3:])
+        self.assertEqual(one.log, f'results/finals-lap1-{RUN_ID}.csv')
+        self.assertEqual(two.log, f'results/finals-lap2-{RUN_ID}.csv')
 
     def test_the_mode_reaches_both_laps(self):
         one, two = self.split(['--drive', '--confirmed'])
@@ -280,10 +283,11 @@ class FrameSaverTest(unittest.TestCase):
         run = self.run_for()
         frame = np.zeros((480, 640, 3), np.uint8)
         with tempfile.TemporaryDirectory() as folder:
-            saver = FrameSaver(folder, 0.5)
+            saver = FrameSaver(folder, 0.5, RUN_ID)
             saver('lap1', frame, run, 0.0)
             written = sorted(p.name for p in Path(folder).iterdir())
-        self.assertEqual(written, ['lap1-000-bev.png', 'lap1-000-camera.png'])
+        self.assertEqual(written, [f'lap1-000-bev-{RUN_ID}.png',
+                                   f'lap1-000-camera-{RUN_ID}.png'])
 
     def test_the_lap_is_in_the_name(self):
         """Both laps write into one folder, so the tag is what tells them
@@ -291,19 +295,19 @@ class FrameSaverTest(unittest.TestCase):
         run = self.run_for()
         frame = np.zeros((480, 640, 3), np.uint8)
         with tempfile.TemporaryDirectory() as folder:
-            saver = FrameSaver(folder, 0.0)
+            saver = FrameSaver(folder, 0.0, RUN_ID)
             saver('lap1', frame, run, 0.0)
             saver('lap2', frame, run, 1.0)
             written = sorted(p.name for p in Path(folder).iterdir())
-        self.assertIn('lap1-000-camera.png', written)
-        self.assertIn('lap2-001-camera.png', written)
+        self.assertIn(f'lap1-000-camera-{RUN_ID}.png', written)
+        self.assertIn(f'lap2-001-camera-{RUN_ID}.png', written)
 
     def test_it_keeps_to_its_interval(self):
         """A drive loop has 33 ms a tick. Saving every tick would eat it."""
         run = self.run_for()
         frame = np.zeros((480, 640, 3), np.uint8)
         with tempfile.TemporaryDirectory() as folder:
-            saver = FrameSaver(folder, 0.5)
+            saver = FrameSaver(folder, 0.5, RUN_ID)
             for tick in np.arange(0.0, 1.0, 1 / 30):
                 saver('lap1', frame, run, float(tick))
             self.assertEqual(saver.saved, 2)
@@ -312,7 +316,7 @@ class FrameSaverTest(unittest.TestCase):
         """run_loop saves right after the first step, but a lap held at the
         light steps nothing at all."""
         with tempfile.TemporaryDirectory() as folder:
-            saver = FrameSaver(folder, 0.0)
+            saver = FrameSaver(folder, 0.0, RUN_ID)
             saver('lap2', np.zeros((480, 640, 3), np.uint8),
                   self.run_for(blank=True), 0.0)
             saver('lap1', None, self.run_for(), 0.0)

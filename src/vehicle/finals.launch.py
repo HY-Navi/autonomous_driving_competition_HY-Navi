@@ -88,7 +88,7 @@ DEVICES = {'camera_device': '/dev/video0', 'lidar_port': '/dev/ttyUSB0'}
 
 ARGUMENTS = ('camera_topic', 'lidar_topic', 'mode', 'confirmed', 'python',
              'lap1_speed', 'lap2_speed', 'cone_speed', 'bay_speed',
-             'no_signal', 'log', 'save', 'save_every')
+             'no_signal', 'log', 'save', 'save_every', 'run_id')
 
 
 def interpreter():
@@ -191,6 +191,8 @@ def generate_launch_description():
                               description='주행 중 사진을 저장할 폴더'),
         DeclareLaunchArgument('save_every', default_value='',
                               description='save:= 저장 간격 초 (기본 0.5)'),
+        DeclareLaunchArgument('run_id', default_value='',
+                              description='CSV와 사진에 붙일 실행 시각'),
         *sensor_devices(),
         OpaqueFunction(function=start_sensors),
         OpaqueFunction(function=start_run),

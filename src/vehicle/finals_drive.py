@@ -32,6 +32,7 @@ sensors up with it.
 import argparse
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 import cv2
@@ -60,7 +61,8 @@ PASS_THROUGH = (('camera_topic', '--camera-topic'),
                 ('bay_speed', '--bay-speed'),
                 ('log', '--log'),
                 ('save', '--save'),
-                ('save_every', '--save-every'))
+                ('save_every', '--save-every'),
+                ('run_id', '--run-id'))
 
 
 def runner_command(values, python=None, module=__name__):
@@ -113,7 +115,11 @@ def build_parser():
     parser.add_argument('--save-every', type=float, default=0.5,
                         help='--save 저장 간격 초 (기본 0.5)')
     parser.add_argument('--log', default=None,
-                        help='CSV 경로의 앞부분. -lap1.csv와 -lap2.csv가 붙는다')
+                        help='CSV 경로의 앞부분. 랩 번호와 실행 시각이 붙는다')
+    stamp = datetime.now()
+    parser.add_argument('--run-id',
+                        default=f'{stamp:%Y%m%d-%H%M%S}-{stamp.microsecond // 1000:03d}',
+                        help='CSV와 사진 이름에 붙일 실행 시각')
     return parser
 
 
@@ -140,7 +146,7 @@ def lap_arguments(args):
     if args.lap1_speed is not None:
         first += ['--speed', str(args.lap1_speed)]
     if args.log:
-        first += ['--log', f'{args.log}-lap1.csv']
+        first += ['--log', f'{args.log}-lap1-{args.run_id}.csv']
 
     second = list(shared) + ['--lidar-topic', args.lidar_topic]
     if args.lap2_speed is not None:
@@ -152,7 +158,7 @@ def lap_arguments(args):
     if args.no_signal:
         second.append('--no-signal')
     if args.log:
-        second += ['--log', f'{args.log}-lap2.csv']
+        second += ['--log', f'{args.log}-lap2-{args.run_id}.csv']
 
     one = lap_drive.build_parser().parse_args(first)
     two = lap2_drive.build_parser().parse_args(second)
@@ -196,8 +202,9 @@ class FrameSaver:
 
     PNG = (cv2.IMWRITE_PNG_COMPRESSION, 1)
 
-    def __init__(self, folder, every):
+    def __init__(self, folder, every, run_id):
         self.folder, self.every = Path(folder), every
+        self.run_id = run_id
         self.due, self.saved = 0.0, 0
 
     def __call__(self, tag, frame, run, now):
@@ -205,8 +212,9 @@ class FrameSaver:
             return
         self.folder.mkdir(parents=True, exist_ok=True)
         stem = f'{tag}-{self.saved:03d}'
-        cv2.imwrite(str(self.folder / f'{stem}-camera.png'), frame, self.PNG)
-        cv2.imwrite(str(self.folder / f'{stem}-bev.png'),
+        cv2.imwrite(str(self.folder / f'{stem}-camera-{self.run_id}.png'),
+                    frame, self.PNG)
+        cv2.imwrite(str(self.folder / f'{stem}-bev-{self.run_id}.png'),
                     lap_drive.draw_lane(run.finder.bev, run.last_lane),
                     self.PNG)
         self.saved += 1
@@ -283,7 +291,7 @@ def drive(args):
     # own time limit. Give the loop both and let the light arrive.
     two_limit = two.seconds + (0.0 if args.no_signal else args.signal_limit)
 
-    saver = FrameSaver(args.save, args.save_every) if args.save else None
+    saver = FrameSaver(args.save, args.save_every, args.run_id) if args.save else None
     latest = {'frame': None, 'scan': None, 'frame_at': 0.0, 'scan_at': 0.0,
               'bad': 0}
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
