@@ -68,6 +68,22 @@ def _dark_housing(patch):
     return bool(patch.size and (patch.max(axis=2) < DARK).mean() > DARK_SHARE)
 
 
+def _main_lenses(boxes):
+    """Ignore small fragments at the same level as a larger nearby lens."""
+    selected = []
+    for x, y, dx, dy in sorted(boxes, key=lambda box: box[2] * box[3], reverse=True):
+        cx, cy = x + dx / 2, y + dy / 2
+        duplicate = any(
+            dx * dy <= width * height / 2
+            and abs(cx - (left + width / 2)) <= 1.5 * width
+            and abs(cy - (top + height / 2)) <= 0.6 * height
+            for left, top, width, height in selected
+        )
+        if not duplicate:
+            selected.append((x, y, dx, dy))
+    return selected
+
+
 def _upper_lamps(hsv, highlights, box):
     """Check the red and amber positions in the same stack as a green candidate."""
     x, y, dx, dy = box
@@ -100,7 +116,7 @@ def lamps(bgr):
     red = cv2.inRange(hsv, *RED) | cv2.inRange(hsv, *RED_WRAP)
     green = cv2.inRange(hsv, *GREEN)
     highlights = cv2.inRange(hsv, *HIGHLIGHT) > 0
-    candidates = list(_lens_boxes(green, highlights))
+    candidates = _main_lenses(_lens_boxes(green, highlights))
     if not candidates:
         blank['red'] = any(_dark_housing(top[y + dy:y + 2 * dy, x:x + dx])
                            for x, y, dx, dy in _lens_boxes(red))

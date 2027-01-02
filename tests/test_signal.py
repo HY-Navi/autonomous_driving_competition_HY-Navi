@@ -4,7 +4,7 @@ import unittest
 import cv2
 import numpy as np
 
-from src.perception.signal import DARK, SignalWatch, lamps
+from src.perception.signal import DARK, SignalWatch, _main_lenses, lamps
 
 # Lighter than the housing test's threshold, so a lens drawn on bare
 # background is NOT taken for a lamp unless a housing is drawn as well.
@@ -60,6 +60,21 @@ class LampTest(unittest.TestCase):
         image = frame(GREEN, at=(470, 110))
         cv2.circle(image, (595, 65), 12, AMBER, -1)
         self.assertTrue(lamps(image)['green'])
+
+    def test_small_green_fragments_at_the_same_stack_are_deduplicated(self):
+        lens = (596, 106, 28, 28)
+        fragments = [(572, 123, 9, 6), (572, 107, 7, 11)]
+        distant = (480, 106, 15, 15)
+        self.assertEqual(_main_lenses([*fragments, distant, lens]), [lens, distant])
+
+    def test_green_fragment_does_not_veto_its_own_main_lens(self):
+        image = frame(GREEN, at=(470, 110))
+        cv2.circle(image, (437, 118), 5, GREEN, -1)
+        cv2.circle(image, (437, 102), 4, (255, 255, 255), -1)
+        self.assertTrue(lamps(image)['green'])
+        cv2.circle(image, (470, 65), 12, AMBER, -1)
+        self.assertTrue(lamps(image)['amber'])
+        self.assertFalse(lamps(image)['green'])
 
     def test_a_lens_with_no_housing_is_not_a_lamp(self):
         """A green cone is a green blob. What it has not got is a stack of
