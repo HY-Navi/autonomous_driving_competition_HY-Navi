@@ -40,6 +40,7 @@ class PurePursuit:
         self.steering_jump, self.jump_frames = steering_jump, jump_frames
         self.lost_speed, self.steer_scale = lost_speed, steer_scale
         self.use_hold, self.corner_steer = corner_hold, corner_steer
+        self.hold_exhausted = False
         self.corner_angle, self.corner_curvature = corner_angle, corner_curvature
         self.corner_start_steer, self.corner_distance = corner_start_steer, corner_distance
         self.arm_seconds, self.rearm_seconds = arm_seconds, rearm_seconds
@@ -214,11 +215,19 @@ class PurePursuit:
         # byte has. Past that the car runs off the inside: 75 and 85 both failed
         # at the first corner, and a looser corner_steer of 0.307 or 0.320 did
         # not save them.
-        flat = lane['valid'] and lane.get('curvature', 0.0) <= self.straight_curvature
-        self.hold['seen'] = self.hold['seen'] + 1 if flat else 0
+        frame_id = lane.get('frame_id')
+        if frame_id is None or frame_id != self.hold.get('last_frame'):
+            self.hold['last_frame'] = frame_id
+            flat = (lane['valid'] and lane.get('boundary_confirmed', True)
+                    and lane.get('curvature', 0.0) <= self.straight_curvature)
+            self.hold['seen'] = self.hold['seen'] + 1 if flat else 0
         recovered = self.hold['seen'] >= self.recover_frames
-        if (recovered or self.hold['turn'] >= self.corner_angle
-                or self.hold['distance'] >= self.corner_distance):
+        exhausted = (self.hold['turn'] >= self.corner_angle
+                     or self.hold['distance'] >= self.corner_distance)
+        if exhausted and not recovered and 'boundary_confirmed' in lane:
+            self.hold_exhausted = True
+            return True
+        if recovered or exhausted:
             self.hold = None
             self.armed_until, self.peak_steer = -1e9, 0.0
             self.rearm_at = self.clock + self.rearm_seconds
@@ -252,6 +261,8 @@ class PurePursuit:
         return clip((curvature - low) / (high - low), 0.0, 1.0)
 
     def update(self, lane, dt, yaw_rate=0.0, velocity=0.0):
+        if self.hold_exhausted:
+            return 0.0, SPEED_STOP
         self.clock += dt
         ramp = self.curvature_ramp(lane, yaw_rate, velocity)
         if lane['valid']:
@@ -273,6 +284,8 @@ class PurePursuit:
                 self.suspect, self.steering = 0, desired
 
         holding = self.corner_hold(lane, dt, yaw_rate, velocity)
+        if self.hold_exhausted:
+            return 0.0, SPEED_STOP
         # Slow on the curvature that is visible, not on the steering already applied,
         # which only grows once the corner has started.
         speed = self.base_speed - ramp * (self.base_speed - self.corner_speed)
@@ -288,7 +301,7 @@ class PurePursuit:
             # measured, the car left the hold 113 mm wide. The lane result is only
             # trusted for a small correction here, never for the angle itself,
             # because mid-corner it is often one line found in the wrong place.
-            if lane['valid'] and self.hold_gain:
+            if lane['valid'] and lane.get('boundary_confirmed', True) and self.hold_gain:
                 wanted += clip(self.hold_gain * lane['error'],
                                -self.hold_trim, self.hold_trim)
         else:

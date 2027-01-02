@@ -228,7 +228,7 @@ class LaneFinder:
                  refit_tolerance=0.02, smoothing=0.55, extrapolate=0.25,
                  max_curvature=5.0, lookahead_gain=1.80, lookahead_max=0.90,
                  lookahead_smoothing=0.08, forget_after=15,
-                 divider_width=0.015, name_drift=0.02):
+                 divider_width=0.015, name_drift=0.02, check_boundaries=False):
         self.bev, self.lane_width = bev, lane_width
         self.windows, self.margin = windows, margin
         self.minimum_pixels, self.refit_tolerance = minimum_pixels, refit_tolerance
@@ -255,6 +255,8 @@ class LaneFinder:
         self.divider = False          # yellow centre line in view this frame
         self.expected_offset = 0.0    # metres right of the lane centre the car is held at
         self.last_lone_line = None    # name, curve, observed span, and corner continuity
+        self.check_boundaries = check_boundaries
+        self.tracked_boundaries = {}
 
     def find_starts(self, grid):
         """Columns to start the lowest window on, from a histogram of the near rows."""
@@ -325,15 +327,67 @@ class LaneFinder:
         name, previous, previous_span, was_corner = self.last_lone_line
         if not was_corner:
             return None
-        low = max(span[0], previous_span[0])
-        high = min(span[1], previous_span[1])
-        if high - low < 0.16 * self.bev.height_px:
-            return None
-        rows = np.linspace(low, high, 5)
-        difference = np.abs(np.polyval(fit - previous, rows))
-        if difference.max() <= self.margin * self.bev.scale:
+        if self.boundary_matches(fit, span, previous, previous_span):
             return name
         return None
+
+    def boundary_matches(self, fit, span, previous, previous_span, *, tracking=False):
+        low = max(span[0], previous_span[0])
+        high = min(span[1], previous_span[1])
+        if high - low < (0.12 if tracking else 0.16) * self.bev.height_px:
+            return False
+        rows = np.linspace(low, high, 5)
+        difference = np.abs(np.polyval(fit - previous, rows))
+        # The boundary can shift quickly as the camera rotates through a corner.
+        # For tracking, allow that displacement only if the tangents also agree.
+        if difference.max() > (0.15 if tracking else self.margin) * self.bev.scale:
+            return False
+        if not tracking:
+            return True
+        scale = self.bev.scale * self.bev.row_m
+        angle = np.arctan(np.polyval(np.polyder(fit), rows) / scale)
+        previous_angle = np.arctan(np.polyval(np.polyder(previous), rows) / scale)
+        return bool(np.median(np.abs(angle - previous_angle)) <= math.radians(20))
+
+    def compatible_boundaries(self, fits, spans):
+        """Require a measured lane-width gap and similar directions over shared paint."""
+        low = max(span[0] for span in spans.values())
+        high = min(span[1] for span in spans.values())
+        if high - low < 0.16 * self.bev.height_px:
+            return False
+        rows = np.linspace(low, high, 5)
+        left, right = fits['left'], fits['right']
+        scale = self.bev.scale
+        left_slope, right_slope = (
+            np.polyval(np.polyder(fit), rows) / (scale * self.bev.row_m)
+            for fit in (left, right))
+        angle = np.abs(np.arctan(left_slope) - np.arctan(right_slope))
+        width = (np.polyval(right - left, rows) / scale
+                 / np.hypot(1, (left_slope + right_slope) / 2))
+        return bool(np.median(np.abs(width - self.lane_width)) <= 0.12
+                    and np.median(angle) <= math.radians(25))
+
+    def checked_boundaries(self, fits, spans):
+        """Keep tracked boundaries through misses and verify any proposed partner."""
+        matched = {}
+        for side, (previous, previous_span) in self.tracked_boundaries.items():
+            for candidate, fit in fits.items():
+                if candidate not in matched.values() and self.boundary_matches(
+                        fit, spans[candidate], previous, previous_span, tracking=True):
+                    matched[side] = candidate
+                    break
+        confirmed = bool(matched)
+        if len(fits) == 2 and self.compatible_boundaries(fits, spans):
+            # A credible pair can add the other boundary, provided it agrees
+            # with the identities that carried forward from earlier frames.
+            if not self.tracked_boundaries or (
+                    confirmed and all(side == candidate for side, candidate in matched.items())):
+                return fits, spans, confirmed
+        if not self.tracked_boundaries and len(fits) == 1:
+            return fits, spans, False
+        return ({side: fits[candidate] for side, candidate in matched.items()},
+                {side: spans[candidate] for side, candidate in matched.items()},
+                confirmed)
 
     def name_single(self, fit):
         """Name the only line in sight so that the lane centre stays continuous.
@@ -651,6 +705,11 @@ class LaneFinder:
             if continuing is not None:
                 fits, spans = {continuing: fits[side]}, {continuing: spans[side]}
         fits, spans = self.name_by_yellow(fits, spans, bev.warp(yellow))
+        if self.check_boundaries:
+            checked_fits, checked_spans, confirmed = self.checked_boundaries(fits, spans)
+            result['boundary_confirmed'] = confirmed
+            if not self.divider:
+                fits, spans = checked_fits, checked_spans
         self.last_lone_line = None
         result.update(fits=fits, spans=spans)
         if not fits:
@@ -705,6 +764,8 @@ class LaneFinder:
             # Keep its corner identity until the observed boundary stops matching.
             corner = continuing is not None or result['curvature'] >= 1.0
             self.last_lone_line = side, fits[side], spans[side], corner
+        if self.check_boundaries and result['valid']:
+            self.tracked_boundaries = {side: (fit, spans[side]) for side, fit in fits.items()}
         return result
 
     def remember_centre(self, centre, lines):

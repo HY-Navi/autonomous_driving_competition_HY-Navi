@@ -311,7 +311,7 @@ def drive(args):
 
                 results.append(run_loop(
                     node=node, rclpy=rclpy, send=send, run=lap1, latest=latest,
-                    step=lambda t: lap1.step(latest['frame'], t),
+                    step=lambda t: lap1.step(latest['frame'], t, frame_id=latest['frame_at']),
                     finished=lap1_outcome,
                     blind_limit=one.blind_limit, blind_now=lambda r: True,
                     limit=one.seconds, scan_timeout=None, label='1랩',

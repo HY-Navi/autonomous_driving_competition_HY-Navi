@@ -306,6 +306,7 @@ class LapRun:
         self.frames = 0
         self.blind = 0          # frames in a row with no usable lane
         self.last_lane = None
+        self.last_frame_id = None
         self.state = 'lap' if finish is not None else 'free'
         # The byte sent last frame, which is the only thing the car's speed can
         # be guessed from. It starts stopped, so the first lookahead is the floor.
@@ -321,6 +322,8 @@ class LapRun:
             return '도착지 정지'
         if self.state == 'distance_limit':
             return '체커보드 미확인 · 주행 거리 한계'
+        if self.state == 'corner_unconfirmed':
+            return '코너 차선 재확인 실패'
         return None
 
     @property
@@ -332,13 +335,17 @@ class LapRun:
         """
         return 0.0 if self.finish is None else self.finish.travelled
 
-    def step(self, bgr, elapsed):
+    def step(self, bgr, elapsed, *, frame_id=None):
         """Return the (steer, speed) bytes for one frame."""
         # Last frame's byte, not the base speed, so the finish line's own stop
         # feeds back and it can see the car come to rest.
         velocity = command.speed_mps(self.sent_speed)
-        self.finder.follow_speed(velocity)
-        lane = self.finder.find(bgr)
+        if frame_id is not None and frame_id == self.last_frame_id:
+            lane = self.last_lane
+        else:
+            self.finder.follow_speed(velocity)
+            lane = self.finder.find(bgr)
+            lane['frame_id'] = self.last_frame_id = frame_id
         rate = command.yaw_rate(self.driver.output, velocity, self.wheelbase)
         angle, speed = self.driver.update(lane, 1 / self.hz,
                                           yaw_rate=rate, velocity=velocity)
@@ -348,6 +355,8 @@ class LapRun:
                 1 / self.hz, velocity)
             if allowed is not None:
                 speed = min(speed, allowed)
+        if getattr(self.driver, 'hold_exhausted', False):
+            self.state = 'corner_unconfirmed'
         pair = self.limiter.step(angle, speed)
         self.sent_speed = pair[1]
         self.frames += 1
@@ -404,7 +413,7 @@ def build_controller(args):
                           args.camera_pitch, args.camera_fovy,
                           (args.width, args.height))
     bev = apply_distortion(BirdsEye(camera), args.k1, args.k2)
-    finder = LaneFinder(bev, lane_width=args.lane_width)
+    finder = LaneFinder(bev, lane_width=args.lane_width, check_boundaries=True)
     driver = PurePursuit(
         args.wheelbase, max_steer=args.max_steer, base_speed=args.speed,
         corner_speed=(command.speed_fraction(args.speed, 0.5625)
@@ -539,7 +548,7 @@ def drive(args):
                     if run.blind >= args.blind_limit:
                         stopped_by = f'차선 미검출 {run.blind}프레임 연속'
                         break
-                    send(run.step(latest['frame'], elapsed))
+                    send(run.step(latest['frame'], elapsed, frame_id=latest['at']))
                     if tick >= report_at:
                         lane = run.last_lane
                         print(f'  {elapsed:6.2f}s  조향 {run.limiter.steer:3d}  '

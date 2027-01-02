@@ -329,6 +329,28 @@ class CornerHoldExitTest(unittest.TestCase):
             car.update(self.lane(True, 0.02), 1 / 30)
         self.assertIsNone(car.hold)
 
+    def test_hold_needs_distinct_frames_of_the_confirmed_boundary(self):
+        car = self.driver()
+        lane = dict(self.lane(True, 0.02), boundary_confirmed=False)
+        for frame in range(car.recover_frames):
+            car.update(dict(lane, frame_id=frame), 1 / 30)
+        self.assertEqual(car.hold['seen'], 0)
+
+        lane['boundary_confirmed'] = True
+        for _ in range(car.recover_frames):
+            car.update(dict(lane, frame_id=10), 1 / 30)
+        self.assertEqual(car.hold['seen'], 1)
+        for frame in range(11, 10 + car.recover_frames):
+            car.update(dict(lane, frame_id=frame), 1 / 30)
+        self.assertIsNone(car.hold)
+
+    def test_unconfirmed_boundary_at_hold_limit_commands_a_stop(self):
+        car = self.driver()
+        car.hold['distance'] = car.corner_distance
+        lane = dict(self.lane(True, 0.02), boundary_confirmed=False, frame_id=1)
+        self.assertEqual(car.update(lane, 1 / 30), (0.0, SPEED_STOP))
+        self.assertTrue(car.hold_exhausted)
+
     def test_the_threshold_sits_between_two_populations(self):
         """0.05 to 2.50 all gave the same lap to three decimals, because the
         good and bad readings are a hundred times apart. Pin that the default
@@ -688,6 +710,25 @@ class LoneLineNameTest(unittest.TestCase):
                          'right')
         finder.divider = True
         self.assertIsNone(finder.continuing_corner_line(shifted, span))
+
+    def test_tracked_left_line_rejects_an_incompatible_right_partner(self):
+        finder, bev = self.finder()
+        span = (200.0, 390.0)
+        left = self.line_at(50)
+        right = self.line_at(50 + finder.lane_width * bev.scale)
+        spans = {'left': span, 'right': span}
+        finder.tracked_boundaries = {'left': (left, span)}
+        fits, _, confirmed = finder.checked_boundaries(dict(left=left, right=right), spans)
+        self.assertTrue(confirmed)
+        self.assertEqual(set(fits), {'left', 'right'})
+
+        for border in (right + [0, 0, 50], right + [0, 0.5, -150]):
+            fits, _, confirmed = finder.checked_boundaries(dict(left=left, right=border), spans)
+            self.assertTrue(confirmed)
+            self.assertEqual(set(fits), {'left'})
+            fits, _, confirmed = finder.checked_boundaries({'right': border}, {'right': span})
+            self.assertFalse(confirmed)
+            self.assertFalse(fits)
 
 
 class PaintMaskTest(unittest.TestCase):
