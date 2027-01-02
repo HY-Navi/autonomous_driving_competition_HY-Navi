@@ -304,6 +304,10 @@ class PurePursuit:
             if lane['valid'] and lane.get('boundary_confirmed', True) and self.hold_gain:
                 wanted += clip(self.hold_gain * lane['error'],
                                -self.hold_trim, self.hold_trim)
+        elif not lane['valid'] and 'boundary_confirmed' in lane:
+            # Between observations keep the angle that was actually being sent.
+            # The separate blind-frame watchdog still limits this continuation.
+            wanted = self.output
         else:
             wanted = self.steering
         step = self.steering_rate * dt

@@ -396,6 +396,40 @@ class LaneFinder:
                 {side: spans[candidate] for side, candidate in matched.items()},
                 confirmed)
 
+    def tracked_fragments(self, fragments):
+        """Update an existing curve from short paint without fitting new curvature."""
+        fits, spans = {}, {}
+        for side, (previous, previous_span) in self.tracked_boundaries.items():
+            best = None
+            for y, x in fragments:
+                overlap = (y >= previous_span[0]) & (y <= previous_span[1])
+                if np.count_nonzero(overlap) < 3 * self.minimum_pixels:
+                    continue
+                y, x = y[overlap], x[overlap]
+                if np.ptp(y) < 0.07 * self.bev.height_px:
+                    continue
+                residual = x - np.polyval(previous, y)
+                close = np.abs(residual) <= self.margin * self.bev.scale
+                if close.sum() < 3 * self.minimum_pixels or close.mean() < 0.75:
+                    continue
+                y, residual = y[close], residual[close]
+                if np.ptp(y) < 0.07 * self.bev.height_px:
+                    continue
+                correction = np.polyfit(y, residual, 1)
+                if np.max(np.abs(np.polyval(correction, previous_span))) > self.margin * self.bev.scale:
+                    continue
+                scale = self.bev.scale * self.bev.row_m
+                slope = np.polyval(np.polyder(previous), y) / scale
+                angle = np.arctan(slope + correction[0] / scale) - np.arctan(slope)
+                if np.median(np.abs(angle)) > math.radians(15):
+                    continue
+                if best is None or len(y) > best[0]:
+                    fit = previous + np.r_[0.0, correction]
+                    best = len(y), fit, (float(y.min()), float(y.max()))
+            if best is not None:
+                _, fits[side], spans[side] = best
+        return fits, spans
+
     def name_single(self, fit):
         """Name the only line in sight so that the lane centre stays continuous.
 
@@ -755,12 +789,15 @@ class LaneFinder:
                       grid=grid, boxes=[], fits={}, spans={}, centres={}, targets={},
                       across=0.0, heading=0.0, divider=self.divider)
         fits, spans, counts = {}, {}, {}
+        fragments = []
         for side, start in self.find_starts(grid).items():
             picked = self.sliding_window(rows, cols, start, side, result['boxes'])
             if len(picked) < 3 * self.minimum_pixels:
                 continue
             y, x = rows[picked], cols[picked]
             if np.ptp(y) < 0.16 * bev.height_px:      # too short a stub to trust as a curve
+                if self.check_boundaries and not self.divider:
+                    fragments.append((y, x))
                 continue
             fit = np.polyfit(y, x, 2)
             # Drop pixels the fit disagrees with and fit again: a stop line touching
@@ -784,6 +821,9 @@ class LaneFinder:
             result['boundary_confirmed'] = confirmed
             if not self.divider:
                 fits, spans = checked_fits, checked_spans
+                if not fits and fragments:
+                    fits, spans = self.tracked_fragments(fragments)
+                    result['tracked_fragment'] = bool(fits)
         self.last_lone_line = None
         result.update(fits=fits, spans=spans)
         if not fits:
@@ -796,7 +836,13 @@ class LaneFinder:
 
         targets = {}
         for side, fit in fits.items():
-            centres = self.centre_points(side, fit, spans[side])
+            span = spans[side]
+            if result.get('tracked_fragment'):
+                # The fragment corrects the last observed curve. Keep that
+                # curve's observed reach for pursuit, without extending it
+                # from the fragment or recording it as a fresh observation.
+                span = self.tracked_boundaries[side][1]
+            centres = self.centre_points(side, fit, span)
             if centres is None:
                 continue
             result['centres'][side] = centres
@@ -838,7 +884,7 @@ class LaneFinder:
             # Keep its corner identity until the observed boundary stops matching.
             corner = continuing is not None or result['curvature'] >= 1.0
             self.last_lone_line = side, fits[side], spans[side], corner
-        if self.check_boundaries and result['valid']:
+        if self.check_boundaries and result['valid'] and not result.get('tracked_fragment'):
             self.tracked_boundaries = {side: (fit, spans[side]) for side, fit in fits.items()}
         return result
 

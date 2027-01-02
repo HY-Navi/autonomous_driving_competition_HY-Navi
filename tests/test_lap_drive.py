@@ -351,6 +351,13 @@ class CornerHoldExitTest(unittest.TestCase):
         self.assertEqual(car.update(lane, 1 / 30), (0.0, SPEED_STOP))
         self.assertTrue(car.hold_exhausted)
 
+    def test_blind_lap_one_keeps_the_applied_angle_without_a_corner_hold(self):
+        car = PurePursuit(0.270, corner_hold=False, lost_speed=96)
+        car.steering, car.output = -0.20, 0.12
+        lost = dict(self.lane(False, 0.0), boundary_confirmed=False)
+        for _ in range(5):
+            self.assertEqual(car.update(lost, 1 / 30), (0.12, 96))
+
     def test_the_threshold_sits_between_two_populations(self):
         """0.05 to 2.50 all gave the same lap to three decimals, because the
         good and bad readings are a hundred times apart. Pin that the default
@@ -729,6 +736,18 @@ class LoneLineNameTest(unittest.TestCase):
             fits, _, confirmed = finder.checked_boundaries({'right': border}, {'right': span})
             self.assertFalse(confirmed)
             self.assertFalse(fits)
+
+    def test_short_paint_only_updates_a_matching_tracked_curve(self):
+        finder, _ = self.finder()
+        previous = np.array([0.001, -0.2, 82.0])
+        rows = np.repeat(np.arange(300, 344), 5)
+        cols = np.polyval(previous, rows) + np.tile(np.arange(-2, 3), 44)
+        finder.tracked_boundaries = {'right': (previous, (250, 390))}
+        fits, spans = finder.tracked_fragments([(rows, cols + 4)])
+        np.testing.assert_allclose(fits['right'], previous + [0, 0, 4])
+        self.assertEqual(spans['right'], (300, 343))
+        self.assertFalse(finder.tracked_fragments([(rows, cols + 60)])[0])
+        self.assertFalse(finder.tracked_fragments([(rows, cols + rows - 322)])[0])
 
 
 class PaintMaskTest(unittest.TestCase):
