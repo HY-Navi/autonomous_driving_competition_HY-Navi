@@ -9,7 +9,7 @@ from src.perception.signal import DARK, SignalWatch, lamps
 # Lighter than the housing test's threshold, so a lens drawn on bare
 # background is NOT taken for a lamp unless a housing is drawn as well.
 BACKGROUND = (120, 120, 120)
-GREEN, RED = (40, 255, 50), (15, 20, 255)
+GREEN, RED, AMBER = (40, 255, 50), (15, 20, 255), (5, 170, 255)
 
 
 def frame(colour=None, *, at=(470, 70), radius=15, housing=True,
@@ -38,16 +38,28 @@ def frame(colour=None, *, at=(470, 70), radius=15, housing=True,
 class LampTest(unittest.TestCase):
     def test_a_missing_frame_is_nothing_lit(self):
         """The bench stubs drive with no camera at all."""
-        self.assertEqual(lamps(None), dict(red=False, green=False))
+        self.assertEqual(lamps(None), dict(red=False, amber=False, green=False))
 
     def test_an_empty_frame_is_nothing_lit(self):
-        self.assertEqual(lamps(frame()), dict(red=False, green=False))
+        self.assertEqual(lamps(frame()), dict(red=False, amber=False, green=False))
 
     def test_it_reads_the_green_lamp(self):
         self.assertTrue(lamps(frame(GREEN))['green'])
 
     def test_it_reads_the_red_lamp(self):
         self.assertTrue(lamps(frame(RED))['red'])
+
+    def test_green_ring_with_a_clipped_white_centre(self):
+        image = frame(GREEN, at=(470, 110))
+        cv2.circle(image, (470, 110), 10, (255, 255, 255), -1)
+        self.assertTrue(lamps(image)['green'])
+        cv2.circle(image, (470, 110), 16, (255, 255, 255), -1)
+        self.assertEqual(lamps(image), dict(red=False, amber=False, green=False))
+
+    def test_unrelated_warm_lamp_does_not_veto_the_green_stack(self):
+        image = frame(GREEN, at=(470, 110))
+        cv2.circle(image, (595, 65), 12, AMBER, -1)
+        self.assertTrue(lamps(image)['green'])
 
     def test_a_lens_with_no_housing_is_not_a_lamp(self):
         """A green cone is a green blob. What it has not got is a stack of
@@ -89,6 +101,26 @@ class WatchTest(unittest.TestCase):
         for _ in range(20):
             self.assertFalse(watch.update(frame(RED)))
         self.assertTrue(watch.saw_red)
+
+    def test_a_lit_upper_lens_resets_the_green_run(self):
+        green = frame(GREEN, at=(470, 110))
+        cv2.circle(green, (470, 110), 10, (255, 255, 255), -1)
+        for name, y, colour in (('red', 25, RED), ('amber', 65, AMBER),
+                                ('amber', 65, (255, 255, 255))):
+            with self.subTest(name=name, colour=colour):
+                mixed = green.copy()
+                cv2.circle(mixed, (470, y), 12, colour, -1)
+                self.assertTrue(lamps(mixed)[name])
+                self.assertFalse(lamps(mixed)['green'])
+                watch = SignalWatch(confirm_frames=4)
+                for _ in range(3):
+                    self.assertFalse(watch.update(green))
+                for _ in range(5):
+                    self.assertFalse(watch.update(mixed))
+                self.assertEqual(watch.run, 0)
+                for _ in range(3):
+                    self.assertFalse(watch.update(green))
+                self.assertTrue(watch.update(green))
 
     def test_once_it_has_gone_it_stays_gone(self):
         """The light leaves the frame as soon as the car moves off, and the

@@ -43,42 +43,54 @@ DARK_SHARE = 0.45
 RED = ((0, 110, 110), (10, 255, 255))
 RED_WRAP = ((170, 110, 110), (179, 255, 255))
 GREEN = ((55, 110, 110), (87, 255, 255))
+GREEN_MIN_FILL = 0.30  # a clipped highlight still needs enough green lens pixels
+HIGHLIGHT = ((0, 0, 245), (180, 44, 255))
 
 
-def _lit(mask, bgr, above):
-    """Boxes in `mask` that look like a lit lens with its housing attached.
-
-    `above` is where the rest of the stack sits: the green lens is at the
-    bottom of the light, so its housing is above it, and the red lens is at
-    the top, so its housing is below.
-    """
-    height, width = mask.shape[:2]
-    found = []
+def _lens_boxes(mask, highlights=None):
+    """Find coloured lens candidates, filling clipped highlights only inside them."""
+    width = mask.shape[1]
     for contour in cv2.findContours(mask, cv2.RETR_EXTERNAL,
                                     cv2.CHAIN_APPROX_SIMPLE)[0]:
         x, y, dx, dy = cv2.boundingRect(contour)
         if min(dx, dy) < MIN_SIDE or x + dx / 2 < RIGHT_OF * width:
             continue
-        if np.count_nonzero(mask[y:y + dy, x:x + dx]) / (dx * dy) < FILL:
-            continue
         if not ASPECT[0] < dx / dy < ASPECT[1] or dx > MAX_WIDTH * width:
             continue
-        if above:
-            housing = bgr[max(0, y - dy):y, x:x + dx]
-        else:
-            housing = bgr[y + dy:y + dy + dy, x:x + dx]
-        if housing.size and (housing.max(axis=2) < DARK).mean() > DARK_SHARE:
-            found.append((x + dx // 2, y + dy // 2, dx, dy))
-    return found
+        colour = mask[y:y + dy, x:x + dx] > 0
+        if highlights is not None and colour.mean() >= GREEN_MIN_FILL:
+            colour |= highlights[y:y + dy, x:x + dx]
+        if colour.mean() >= FILL:
+            yield x, y, dx, dy
+
+
+def _dark_housing(patch):
+    return bool(patch.size and (patch.max(axis=2) < DARK).mean() > DARK_SHARE)
+
+
+def _upper_lamps(hsv, highlights, box):
+    """Check the red and amber positions in the same stack as a green candidate."""
+    x, y, dx, dy = box
+    centre = y + dy / 2
+    left, right = max(0, x - dx // 5), x + dx + dx // 5
+    seen = []
+    for near, far in ((2.15, 3.55), (0.65, 2.15)):
+        lo, hi = max(0, round(centre - far * dy)), max(0, round(centre - near * dy))
+        hue, sat, value = hsv[lo:hi, left:right].transpose(2, 0, 1)
+        warm = ((hue <= 42) | (hue >= 170)) & (sat >= 100) & (value >= 200)
+        bright = warm | highlights[lo:hi, left:right]
+        # A few pixels at the rim of another lens are not a second lit lamp.
+        seen.append(np.count_nonzero(bright) >= max(10, 0.08 * dx * dy))
+    return seen
 
 
 def lamps(bgr):
-    """Which lamps are lit: `dict(red=bool, green=bool)`.
+    """Report the lit lenses. Green is permissive only with both upper lamps off.
 
     A frame of None, which the stubs in the tests pass, reads as nothing lit
     rather than raising, so a run without a camera simply never sees a signal.
     """
-    blank = dict(red=False, green=False)
+    blank = dict(red=False, amber=False, green=False)
     if bgr is None:
         return blank
     if bgr.ndim != 3 or bgr.shape[2] != 3 or bgr.dtype != np.uint8:
@@ -87,8 +99,22 @@ def lamps(bgr):
     hsv = cv2.cvtColor(cv2.GaussianBlur(top, (3, 3), .55), cv2.COLOR_BGR2HSV)
     red = cv2.inRange(hsv, *RED) | cv2.inRange(hsv, *RED_WRAP)
     green = cv2.inRange(hsv, *GREEN)
-    return dict(red=bool(_lit(red, top, above=False)),
-                green=bool(_lit(green, top, above=True)))
+    highlights = cv2.inRange(hsv, *HIGHLIGHT) > 0
+    candidates = list(_lens_boxes(green, highlights))
+    if not candidates:
+        blank['red'] = any(_dark_housing(top[y + dy:y + 2 * dy, x:x + dx])
+                           for x, y, dx, dy in _lens_boxes(red))
+        return blank
+
+    for box in candidates:
+        x, y, dx, dy = box
+        red_on, amber_on = _upper_lamps(hsv, highlights, box)
+        blank['red'] |= red_on
+        blank['amber'] |= amber_on
+        if _dark_housing(top[max(0, y - dy):y, x:x + dx]):
+            blank['green'] = True
+    blank['green'] &= not (blank['red'] or blank['amber'])
+    return blank
 
 
 class SignalWatch:
