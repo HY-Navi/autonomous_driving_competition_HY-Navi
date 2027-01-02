@@ -677,17 +677,17 @@ class LoneLineNameTest(unittest.TestCase):
         curve = np.array([0.002, -0.004 * row, 0.002 * row**2 + cutoff + 6])
         shifted = curve - [0, 0, 12]
         span = (0.45 * bev.height_px, bev.height_px - 1)
-        finder.last_lone_line = 'right', curve, span
-
-        def label(fit):
-            fits, _ = finder.label_lines({'left': fit}, {'left': span}, {'left': 100})
-            return next(iter(fits))
+        finder.last_lone_line = 'right', curve, span, True
 
         self.assertEqual(finder.name_single(shifted), 'left')
-        self.assertEqual(label(shifted), 'right')
-        self.assertEqual(label(curve - [0, 0, 40]), 'left')
+        self.assertEqual(finder.continuing_corner_line(shifted, span), 'right')
+        self.assertIsNone(finder.continuing_corner_line(curve - [0, 0, 40], span))
+        # The shortened fit can look straight while still overlapping the corner line.
+        straight = np.array([0.0, 0.0, cutoff + 6])
+        self.assertEqual(finder.continuing_corner_line(straight, (row - 70, row + 30)),
+                         'right')
         finder.divider = True
-        self.assertEqual(label(shifted), 'left')
+        self.assertIsNone(finder.continuing_corner_line(shifted, span))
 
 
 class PaintMaskTest(unittest.TestCase):

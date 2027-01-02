@@ -254,7 +254,7 @@ class LaneFinder:
         self.blind = 0                # frames in a row with no fit at all
         self.divider = False          # yellow centre line in view this frame
         self.expected_offset = 0.0    # metres right of the lane centre the car is held at
-        self.last_lone_line = None    # name, curve and observed span from the last valid frame
+        self.last_lone_line = None    # name, curve, observed span, and corner continuity
 
     def find_starts(self, grid):
         """Columns to start the lowest window on, from a histogram of the near rows."""
@@ -312,9 +312,6 @@ class LaneFinder:
         if len(fits) == 1:
             side = next(iter(fits))
             name = self.name_single(fits[side])
-            previous_name = self.continuing_corner_line(fits[side], spans[side])
-            if previous_name is not None:
-                name = previous_name
             return {name: fits[side]}, {name: spans[side]}
         if near['left'] > near['right']:              # searches crossed over
             fits = dict(left=fits['right'], right=fits['left'])
@@ -325,13 +322,12 @@ class LaneFinder:
         """Keep the name of a curved boundary that matches the last observation."""
         if self.last_lone_line is None or self.divider or self.expected_offset:
             return None
-        name, previous, previous_span = self.last_lone_line
+        name, previous, previous_span, was_corner = self.last_lone_line
+        if not was_corner:
+            return None
         low = max(span[0], previous_span[0])
         high = min(span[1], previous_span[1])
         if high - low < 0.16 * self.bev.height_px:
-            return None
-        if min(self.line_curvature(fit, span),
-               self.line_curvature(previous, previous_span)) < 1.0:
             return None
         rows = np.linspace(low, high, 5)
         difference = np.abs(np.polyval(fit - previous, rows))
@@ -362,7 +358,7 @@ class LaneFinder:
         drive 10 of the 28 lone line frames carried such a name, and on the push
         6 of 60; the car read `right` at +0.22 to +0.38 for 266 of 800 rows while
         the line it could see was to its left. Position settles those and centre
-        memory settles ambiguous positions. In a corner, label_lines can keep
+        memory settles ambiguous positions. In a corner, find can keep
         the previous name when the observed curve itself matches.
 
         Measured on both sets, naming only:
@@ -648,6 +644,12 @@ class LaneFinder:
             fits[side], spans[side] = fit, (float(y.min()), float(y.max()))
             counts[side] = len(y)
         fits, spans = self.label_lines(fits, spans, counts)
+        continuing = None
+        if len(fits) == 1:
+            side = next(iter(fits))
+            continuing = self.continuing_corner_line(fits[side], spans[side])
+            if continuing is not None:
+                fits, spans = {continuing: fits[side]}, {continuing: spans[side]}
         fits, spans = self.name_by_yellow(fits, spans, bev.warp(yellow))
         self.last_lone_line = None
         result.update(fits=fits, spans=spans)
@@ -699,7 +701,10 @@ class LaneFinder:
                           curvature=0.0)
         elif len(fits) == 1 and not self.divider and not self.expected_offset:
             side = next(iter(fits))
-            self.last_lone_line = side, fits[side], spans[side]
+            # A short visible arc can fit almost straight as the car turns.
+            # Keep its corner identity until the observed boundary stops matching.
+            corner = continuing is not None or result['curvature'] >= 1.0
+            self.last_lone_line = side, fits[side], spans[side], corner
         return result
 
     def remember_centre(self, centre, lines):
