@@ -670,6 +670,25 @@ class LoneLineNameTest(unittest.TestCase):
         self.assertEqual(finder.name_single(self.line_at(middle - 1)), 'left')
         self.assertEqual(finder.name_single(self.line_at(middle + 1)), 'right')
 
+    def test_a_matching_corner_boundary_keeps_its_name_across_the_cutoff(self):
+        finder, bev = self.finder()
+        row = 0.8 * bev.height_px
+        cutoff = (bev.width_px - 1) / 2 - finder.lane_width * bev.scale / 2
+        curve = np.array([0.002, -0.004 * row, 0.002 * row**2 + cutoff + 6])
+        shifted = curve - [0, 0, 12]
+        span = (0.45 * bev.height_px, bev.height_px - 1)
+        finder.last_lone_line = 'right', curve, span
+
+        def label(fit):
+            fits, _ = finder.label_lines({'left': fit}, {'left': span}, {'left': 100})
+            return next(iter(fits))
+
+        self.assertEqual(finder.name_single(shifted), 'left')
+        self.assertEqual(label(shifted), 'right')
+        self.assertEqual(label(curve - [0, 0, 40]), 'left')
+        finder.divider = True
+        self.assertEqual(label(shifted), 'left')
+
 
 class PaintMaskTest(unittest.TestCase):
     """The mat the lane is painted on must not read as paint.
