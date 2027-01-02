@@ -506,7 +506,13 @@ def drive(args):
     if not args.confirmed:
         raise SystemExit('--drive에는 --confirmed가 필요합니다. '
                          '주행로를 비우고 즉시 차단 수단을 확인하세요.')
+    from datetime import datetime
+    from .finals_drive import FrameSaver
+
     finder, bev, driver, cones, change, checker, signal = build_controller(args)
+    saver = (FrameSaver(args.save, args.save_every,
+                        datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
+             if args.save else None)
     run = Lap2Run(finder, driver, cones, change, speed=args.speed,
                   wheelbase=args.wheelbase, checker=checker,
                   run_on=args.run_on, signal=signal,
@@ -558,6 +564,8 @@ def drive(args):
                         stopped_by = f'차선 미검출 {run.blind}프레임 연속'
                         break
                     send(run.step(latest['frame'], latest['scan'], elapsed))
+                    if saver is not None:
+                        saver('lap2', latest['frame'], run, tick)
                     if run.finished:
                         stopped_by = (f'체커보드 통과 후 {args.run_on:.1f}초 주행, '
                                       f'2랩 종료')
@@ -580,6 +588,8 @@ def drive(args):
     print(f'\n정지 사유        : {stopped_by}')
     print(f'경과             : {elapsed:.2f} 초 · 프레임 {run.frames}')
     print(f'미션             : {run.report()}')
+    if saver is not None:
+        print(f'사진             : {saver.saved}쌍 · {saver.folder.resolve()}')
     if run.passed_at is not None:
         print(f'체커보드 통과    : {run.passed_at:.2f} 초')
     if args.log and run.rows:
@@ -672,6 +682,9 @@ def build_parser():
                         help='세로 화각 도 (기본 60)')
     parser.add_argument('--log', default='results/lap2-drive.csv',
                         help='--drive에서 프레임별 기록을 저장할 CSV')
+    parser.add_argument('--save', help='주행 중 카메라·BEV 사진을 저장할 폴더')
+    parser.add_argument('--save-every', type=float, default=0.5,
+                        help='사진 저장 간격 초 (기본 0.5)')
     return parser
 
 
