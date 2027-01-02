@@ -413,7 +413,8 @@ def build_controller(args):
                           args.camera_pitch, args.camera_fovy,
                           (args.width, args.height))
     bev = apply_distortion(BirdsEye(camera), args.k1, args.k2)
-    finder = LaneFinder(bev, lane_width=args.lane_width, check_boundaries=True)
+    finder = LaneFinder(bev, lane_width=args.lane_width, check_boundaries=True,
+                        divider_by_shape=True)
     driver = PurePursuit(
         args.wheelbase, max_steer=args.max_steer, base_speed=args.speed,
         corner_speed=(command.speed_fraction(args.speed, 0.5625)

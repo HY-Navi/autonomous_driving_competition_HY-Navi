@@ -9,6 +9,7 @@ ORDA mentoring answer.py. The pipeline shape is theirs; the geometry, the paint
 colours and the lane widths are this track's.
 """
 import math
+from itertools import combinations
 
 import cv2
 import numpy as np
@@ -190,10 +191,14 @@ def paint_masks(bgr):
     the honest answer: by then there was no lane in view to find.
     """
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    return white_paint(hsv), cv2.inRange(hsv, *YELLOW)
+
+
+def white_paint(hsv):
     floor = max(np.percentile(hsv[:, :, 2], 100 - WHITE_KEEP), WHITE_FLOOR)
     low = WHITE[0].copy()
     low[2] = floor
-    return cv2.inRange(hsv, low, WHITE[1]), cv2.inRange(hsv, *YELLOW)
+    return cv2.inRange(hsv, low, WHITE[1])
 
 
 class LaneFinder:
@@ -228,7 +233,8 @@ class LaneFinder:
                  refit_tolerance=0.02, smoothing=0.55, extrapolate=0.25,
                  max_curvature=5.0, lookahead_gain=1.80, lookahead_max=0.90,
                  lookahead_smoothing=0.08, forget_after=15,
-                 divider_width=0.015, name_drift=0.02, check_boundaries=False):
+                 divider_width=0.015, name_drift=0.02, check_boundaries=False,
+                 divider_by_shape=False):
         self.bev, self.lane_width = bev, lane_width
         self.windows, self.margin = windows, margin
         self.minimum_pixels, self.refit_tolerance = minimum_pixels, refit_tolerance
@@ -256,6 +262,7 @@ class LaneFinder:
         self.expected_offset = 0.0    # metres right of the lane centre the car is held at
         self.last_lone_line = None    # name, curve, observed span, and corner continuity
         self.check_boundaries = check_boundaries
+        self.divider_by_shape = divider_by_shape
         self.tracked_boundaries = {}
 
     def find_starts(self, grid):
@@ -588,6 +595,66 @@ class LaneFinder:
         counts = counts[counts > 0]
         return float(counts.mean()) / self.bev.scale if len(counts) else 0.0
 
+    def dashed_divider(self, bright):
+        """Find repeated, aligned short paint strips without using their hue."""
+        _, labels, stats, centres = cv2.connectedComponentsWithStats(bright)
+        units = np.array([1 / self.bev.scale, self.bev.row_m])
+        ids = [i for i, (_, _, width, height, area) in enumerate(stats) if i
+               and area >= 24 and 0.035 <= np.hypot(*(units * [width, height])) <= 0.23]
+        # In a cluttered frame, leave the divider unconfirmed and bound the
+        # number of strip combinations searched in a control tick.
+        if not 3 <= len(ids) <= 32:
+            return np.zeros_like(bright)
+        points = centres[ids] * units
+        best = []
+        for a, b, c in combinations(np.argsort(points[:, 1]), 3):
+            axis = points[c] - points[a]
+            length = np.linalg.norm(axis)
+            if not 0.23 <= length <= 0.64 or axis[1] < 0.40 * length:
+                continue
+            along = axis / length
+            normal = np.array([-along[1], along[0]])
+            offsets = points - points[a]
+            pitch = length / 2
+            if (abs(offsets[b] @ along - pitch) > 0.035
+                    or abs(offsets[b] @ normal) > 0.020):
+                continue
+            progress = offsets @ along
+            aligned = ((np.abs(offsets @ normal) <= 0.020)
+                       & (np.abs(progress - np.round(progress / pitch) * pitch) <= 0.035))
+            found = []
+            for index in np.flatnonzero(aligned):
+                label = ids[index]
+                x, y, w, h, _ = stats[label]
+                rows, cols = np.where(labels[y:y+h, x:x+w] == label)
+                pixels = np.column_stack((cols, rows)) * units
+                width = np.ptp(pixels @ normal)
+                span = np.ptp(pixels @ along)
+                if 0.012 <= width <= 0.068 and 0.032 <= span <= min(0.20, pitch - 0.018):
+                    found.append(label)
+            if len(found) > len(best) and self.divider_has_edge(
+                    bright, points[a], points[c], normal, units):
+                best = found
+        if len(best) < 3:
+            return np.zeros_like(bright)
+        return np.isin(labels, best).astype(np.uint8) * 255
+
+    def divider_has_edge(self, bright, first, last, normal, units):
+        """Confirm continuous paint at a lane-width offset on at least one side."""
+        samples = np.linspace(first, last, 24)
+        reach = max(1, round(0.04 * self.bev.scale))
+        for offset in (-0.11, -0.055, 0.0, 0.055, 0.11):
+            for side in (-1, 1):
+                edge = samples + side * (self.lane_width + offset) * normal
+                cols, rows = np.rint(edge / units).astype(int).T
+                inside = ((cols >= 0) & (cols < self.bev.width_px)
+                          & (rows >= 0) & (rows < self.bev.height_px))
+                hits = sum(bright[y, max(0, x-reach):x+reach+1].any()
+                           for x, y in zip(cols[inside], rows[inside]))
+                if hits >= 18:
+                    return True
+        return False
+
     def keep_inside_yellow(self, white, yellow):
         """Join the two paint grids, dropping everything beyond the yellow line.
 
@@ -674,8 +741,15 @@ class LaneFinder:
     def find(self, bgr):
         """One frame to a lane result. `forward` and `error` are from the rear axle."""
         bev = self.bev
-        white, yellow = paint_masks(bgr)
-        grid = self.keep_inside_yellow(bev.warp(white), bev.warp(yellow))
+        if self.divider_by_shape:
+            hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+            white = white_paint(hsv)
+            bright = bev.warp(cv2.inRange(hsv[:, :, 2], 185, 255))
+            divider = self.dashed_divider(bright)
+        else:
+            white, yellow = paint_masks(bgr)
+            divider = bev.warp(yellow)
+        grid = self.keep_inside_yellow(bev.warp(white), divider)
         rows, cols = grid.nonzero()
         result = dict(valid=False, error=0.0, forward=self.pursuit_distance, curvature=0.0,
                       grid=grid, boxes=[], fits={}, spans={}, centres={}, targets={},
@@ -704,7 +778,7 @@ class LaneFinder:
             continuing = self.continuing_corner_line(fits[side], spans[side])
             if continuing is not None:
                 fits, spans = {continuing: fits[side]}, {continuing: spans[side]}
-        fits, spans = self.name_by_yellow(fits, spans, bev.warp(yellow))
+        fits, spans = self.name_by_yellow(fits, spans, divider)
         if self.check_boundaries:
             checked_fits, checked_spans, confirmed = self.checked_boundaries(fits, spans)
             result['boundary_confirmed'] = confirmed

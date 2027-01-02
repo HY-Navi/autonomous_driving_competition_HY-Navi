@@ -1052,6 +1052,18 @@ class DividerGateTest(unittest.TestCase):
         self.assertEqual(cv2.bitwise_and(kept, white).sum(), white.sum(),
                          '흰 선이 지워졌다')
 
+    def test_divider_shape_needs_repeated_strips_and_a_continuous_boundary(self):
+        finder, bev = self.finder()
+        strips = np.zeros((bev.height_px, bev.width_px), np.uint8)
+        x = bev.width_px // 2
+        for row in (40, 95, 150, 205):
+            strips[row:row + 32, x-3:x+4] = 255
+        edge = self.lines(bev, -finder.lane_width)
+        self.assertFalse(finder.dashed_divider(strips).any())
+        self.assertFalse(finder.dashed_divider(self.lines(bev, 0, finder.lane_width)).any())
+        found = finder.dashed_divider(strips | edge)
+        np.testing.assert_array_equal(found, strips)
+
     def test_a_painted_yellow_line_still_hides_the_bay(self):
         finder, bev = self.finder()
         # Loop lane on the left of the divider, passing bay beyond it.
